@@ -89,7 +89,6 @@
   <div class="kpis" id="kpis"></div>
   <div class="filters" id="filters">
     <select id="fCust"><option value="">All customers</option></select>
-    <select id="fStat"><option value="">All status</option><option>LATE</option><option>AT RISK</option><option>ON TRACK</option><option>COMPLETE</option></select>
     <input id="fQ" placeholder="Search PO / style / color / line" style="min-width:220px;" />
   </div>
   <div id="view"></div>
@@ -98,7 +97,7 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';
   const REFRESH_SEC = 60;
-  const RISK_DAYS = 7, RISK_PCT = 85;            // AT RISK = delivery within 7 days and fill below 85 %
+  const SOON_DAYS = 7;                           // delivery within 7 days is shown in amber
   let DEMO_FN = null;                            // (the sample page puts made-up data here)
 
   // the dashboard key comes from the link:  .../#k=KEY   (remembered on this device afterwards)
@@ -117,14 +116,9 @@
   function analyse(g) {
     const pct = fillPct(g);
     const left = g.deliveryDate ? daysBetween(todayStr(), g.deliveryDate) : null;   // negative = overdue
-    let st = 'ON TRACK';
-    if (g.planned > 0 && g.packed >= g.planned) st = 'COMPLETE';
-    else if (left !== null && left < 0) st = 'LATE';
-    else if (left !== null && left <= RISK_DAYS && pct < RISK_PCT) st = 'AT RISK';
-    return { pct, left, st };
+    return { pct, left, full: g.planned > 0 && g.packed >= g.planned };
   }
-  const stPill = st => '<span class="pill ' + ({ 'COMPLETE':'p-done', 'LATE':'p-bad', 'AT RISK':'p-warn', 'ON TRACK':'p-ok' }[st]) + '">' + st + '</span>';
-  const barColor = st => ({ 'COMPLETE':'#38bdf8', 'LATE':'#ef4444', 'AT RISK':'#f59e0b', 'ON TRACK':'#22c55e' }[st]);
+  const barColor = a => a.full ? '#38bdf8' : (a.left !== null && a.left < 0) ? '#ef4444' : '#22c55e';
   const chips = l => '<div class="chips">' + (l.length ? l.map(x => '<span class="chip">' + esc(x) + '</span>').join('') : '<span class="sub">not cut yet</span>') + '</div>';
   const bar = (p, c) => '<div class="bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%; background:' + c + ';"></i></div><div class="pct" style="font-size:12px;">' + p.toFixed(0) + '%</div>';
 
@@ -137,7 +131,7 @@
   function dueCell(g, a) {
     if (!g.deliveryDate) return '-';
     let t = '';
-    if (a.st !== 'COMPLETE' && a.left !== null) t = a.left < 0 ? '<div class="late">' + (-a.left) + ' d overdue</div>' : '<div class="' + (a.left <= RISK_DAYS ? 'soon' : 'sub') + '">' + a.left + ' d left</div>';
+    if (!a.full && a.left !== null) t = a.left < 0 ? '<div class="late">' + (-a.left) + ' d overdue</div>' : '<div class="' + (a.left <= SOON_DAYS ? 'soon' : 'sub') + '">' + a.left + ' d left</div>';
     return esc(g.deliveryDate) + t;
   }
 
@@ -155,21 +149,20 @@
   const kpiHtml = list => '<div class="kpis">' + list.map(k => '<div class="kpi"><div class="l">' + k[0] + '</div><div class="v"' + (k[2] ? ' style="color:' + k[2] + '"' : '') + '>' + k[1] + '</div></div>').join('') + '</div>';
   const matchQ = (q, arr) => !q || arr.join(' ').toUpperCase().includes(q);
 
-  function renderOngoing(fc, fs, q) {
-    const list = groups.map(g => ({ g, a: analyse(g) })).filter(x => (!fc || x.g.customer === fc) && (!fs || x.a.st === fs) && matchQ(q, [x.g.customer, x.g.poNo, x.g.color, x.g.styles.join(' '), x.g.lines.join(' ')]));
-    let pl = 0, pk = 0, late = 0, risk = 0, dn = 0;
-    list.forEach(x => { pl += x.g.planned; pk += x.g.packed; if (x.a.st === 'LATE') late++; else if (x.a.st === 'AT RISK') risk++; else if (x.a.st === 'COMPLETE') dn++; });
-    $('kpis').innerHTML = kpiHtml([['Planned pcs', fmt(pl)], ['Packed good pcs', fmt(pk), '#4ade80'], ['Shipment fill', (pl ? Math.round(pk / pl * 100) : 0) + '%', '#38bdf8'],
-      ['Late', late, late ? '#f87171' : ''], ['At risk', risk, risk ? '#fbbf24' : ''], ['Fully packed', dn, '#7dd3fc'], ['Cust / PO / Color', list.length]]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
+  function renderOngoing(fc, q) {
+    const list = groups.map(g => ({ g, a: analyse(g) })).filter(x => (!fc || x.g.customer === fc) && matchQ(q, [x.g.customer, x.g.poNo, x.g.color, x.g.styles.join(' '), x.g.lines.join(' ')]));
+    let pl = 0, pk = 0;
+    list.forEach(x => { pl += x.g.planned; pk += x.g.packed; });
+    $('kpis').innerHTML = kpiHtml([['Planned pcs', fmt(pl)], ['Packed good pcs', fmt(pk), '#4ade80'], ['Balance pcs', fmt(Math.max(0, pl - pk)), '#fbbf24'], ['Shipment fill', (pl ? Math.round(pk / pl * 100) : 0) + '%', '#38bdf8'], ['Cust / PO / Color', list.length]]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
     if (!list.length) return '<div class="tbl-wrap"><div class="msg">' + (loaded ? 'No ongoing rows.' : 'Loading...') + '</div></div>';
-    return '<div class="tbl-wrap"><table><thead><tr><th></th><th>Customer</th><th>PO</th><th>Color</th><th>Style</th><th>Delivery</th><th>Lines</th><th class="n">Planned</th><th class="n">Packed (good)</th><th class="n">Balance</th><th style="min-width:150px;">Shipment fill</th><th>Status</th></tr></thead><tbody>' +
+    return '<div class="tbl-wrap"><table><thead><tr><th></th><th>Customer</th><th>PO</th><th>Color</th><th>Style</th><th>Delivery</th><th>Lines</th><th class="n">Planned</th><th class="n">Packed (good)</th><th class="n">Balance</th><th style="min-width:150px;">Shipment fill</th></tr></thead><tbody>' +
       list.map(x => {
         const g = x.g, a = x.a, k = 'o|' + g.customer + '|' + g.poNo + '|' + g.color, isOpen = !!open[k];
         return '<tr class="g' + (isOpen ? ' open' : '') + '" data-k="' + esc(k) + '"><td><span class="car">&#9656;</span></td><td><b>' + esc(g.customer) + '</b></td><td>' + esc(g.poNo) + '</td><td>' + esc(g.color) + '</td>' +
           '<td>' + esc(g.styles.join(', ')) + '</td><td>' + dueCell(g, a) + '</td><td>' + chips(g.lines) + '</td>' +
           '<td class="n">' + fmt(g.planned) + '</td><td class="n">' + fmt(g.packed) + '</td><td class="n">' + fmt(g.planned - g.packed) + '</td>' +
-          '<td>' + bar(a.pct, barColor(a.st)) + '</td><td>' + stPill(a.st) + '</td></tr>' +
-          (isOpen ? '<tr class="sz"><td colspan="12">' + sizeTable(g) + '</td></tr>' : '');
+          '<td>' + bar(a.pct, barColor(a)) + '</td></tr>' +
+          (isOpen ? '<tr class="sz"><td colspan="11">' + sizeTable(g) + '</td></tr>' : '');
       }).join('') + '</tbody></table></div>';
   }
 
@@ -227,12 +220,11 @@
     const cust = $('fCust'), cur = cust.value;
     const names = Array.from(new Set(groups.map(g => g.customer).concat(done.map(d => d.customer)))).sort();
     cust.innerHTML = '<option value="">All customers</option>' + names.map(n => '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
-    const fc = cust.value, fs = $('fStat').value, q = $('fQ').value.trim().toUpperCase();
-    $('fStat').style.display = view === 'ongoing' ? '' : 'none';
+    const fc = cust.value, q = $('fQ').value.trim().toUpperCase();
     document.querySelectorAll('.vt').forEach(b => b.classList.toggle('on', b.dataset.v === view));
     $('nOn').textContent = groups.length ? '(' + groups.length + ')' : ''; $('nDone').textContent = done.length ? '(' + done.length + ')' : ''; $('nLine').textContent = byLine.length ? '(' + byLine.length + ')' : '';
     corner();
-    $('view').innerHTML = view === 'ongoing' ? renderOngoing(fc, fs, q) : view === 'done' ? renderDone(fc, q) : renderLines(fc, q);
+    $('view').innerHTML = view === 'ongoing' ? renderOngoing(fc, q) : view === 'done' ? renderDone(fc, q) : renderLines(fc, q);
   }
 
   $('view').addEventListener('click', e => {
@@ -240,7 +232,7 @@
     const k = tr.getAttribute('data-k'); open[k] = !open[k]; render();
   });
   document.querySelectorAll('.vt').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
-  ['fCust', 'fStat'].forEach(id => $(id).addEventListener('change', render));
+  $('fCust').addEventListener('change', render);
   $('fQ').addEventListener('input', render);
   $('fsBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
 
