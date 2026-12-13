@@ -212,6 +212,12 @@
       .print-page { width: 198.2mm; margin: 0 auto; padding-top: 6mm; display: grid; grid-template-columns: repeat(2, 99.1mm); grid-auto-rows: 57mm; break-after: page; page-break-after: always; }
       .print-page:last-child { break-after: auto; page-break-after: auto; }
     }
+    .reason-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:6px; }
+    .reason-opt { border:1px solid var(--border); border-radius:8px; padding:8px 10px; cursor:pointer; display:flex; gap:7px; align-items:center; font-size:13px; font-weight:600; user-select:none; }
+    .reason-opt:hover { background:var(--panel-2); }
+    .reason-opt:has(input:checked) { border-color:var(--warn); background:rgba(245,158,11,.16); color:#fff; }
+    .reason-opt { text-transform:none; letter-spacing:0; }
+    .reason-opt input { width:auto; margin:0; }
   </style>
 </head>
 <body>
@@ -528,6 +534,11 @@
             <div class="field"><label>Barcode No</label><input type="text" class="caps" id="secBarcode" placeholder="Scan Barcode No" autocomplete="off" autocapitalize="characters" spellcheck="false" /></div>
             <div class="field"><label>2nd Garment Qty (pcs)</label><input type="number" id="secQty" min="1" placeholder="Qty, then Enter" /></div>
           </div>
+          <div class="field" style="margin-top:12px;">
+            <label>Reason (tick one) <span style="color:var(--danger);">*</span></label>
+            <div class="reason-grid" id="secReasons"></div>
+            <input type="text" id="secOther" class="hidden" maxlength="80" placeholder="Type the defect" autocomplete="off" style="margin-top:8px;" />
+          </div>
           <div style="margin-top:10px;"><button type="button" class="btn-ghost btn-sm" id="secAddBtn">+ Add to list</button></div>
           <div class="quick-chips" id="secondsQuickChips"></div>
           <div class="q-head"><span id="secQCount">0 scanned</span><button type="button" class="btn-ghost btn-sm" id="secQClear">Clear list</button></div>
@@ -549,15 +560,24 @@
             <div id="corrResult"></div>
           </details>
         </div>
-        <div class="card">
-          <div class="card-title"><span>2nd Garment Log</span><button class="btn-ghost btn-sm" id="secRefresh">Refresh</button></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Time</th><th>Barcode</th><th>Line</th><th>2nd Added</th><th>Total 2nd</th><th>Good Left</th><th>By</th><th>Note</th></tr></thead>
-              <tbody id="secondsLogBody"></tbody>
-            </table>
-          </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>2nd Garments with reason</span>
+          <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label style="font-size:12px; color:var(--muted);">From <input type="date" id="secFrom" style="width:auto;" /></label>
+            <label style="font-size:12px; color:var(--muted);">To <input type="date" id="secTo" style="width:auto;" /></label>
+            <button class="btn-primary btn-sm" id="secExport" type="button">Export to Excel</button>
+            <button class="btn-ghost btn-sm" id="secRefresh">Refresh</button>
+          </span>
         </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Barcode</th><th>Line</th><th>2nd Qty</th><th>Reason</th><th>Total 2nd</th><th>Good Left</th><th>By</th></tr></thead>
+            <tbody id="secondsLogBody"></tbody>
+          </table>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:8px;">The list shows the latest 50 entries. Export to Excel gives every entry between the From and To dates (with Order / Style / PO / Color / Size / Customer) and a total by reason.</div>
       </div>
     </section>
 
@@ -688,7 +708,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-13.21';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-13.23';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1077,8 +1097,9 @@
       $('secondsLogBody').innerHTML = logs.length ? logs.map(s => `<tr>
         <td>${esc(fmtTime(s.time))}</td><td><strong>${esc(s.barcode)}</strong></td><td>${esc(s.lineNo)}</td>
         <td style="color:var(--warn); font-weight:700;">${Number(s.added) > 0 ? '+' : ''}${esc(s.added)}</td>
+        <td>${esc(s.reason || '-')}</td>
         <td>${esc(s.totalSecond)}</td><td style="color:var(--accent-2); font-weight:700;">${esc(s.goodLeft)}</td>
-        <td>${esc(s.user)}</td><td>${esc(s.reason)}</td></tr>`).join('')
+        <td>${esc(s.user)}</td></tr>`).join('')
         : `<tr><td colspan="8" style="color:var(--muted);">No 2nd entries yet</td></tr>`;
     }
 
@@ -1148,7 +1169,7 @@
       seconds: {
         input: 'secBarcode', list: 'secQList', count: 'secQCount', go: 'secQGo', clear: 'secQClear', result: 'secResult',
         label: 'Deduct All', title: '2ND GARMENT', action: 'addSecondsMany', load: () => loadSeconds(),
-        build: items => ({ entries: items.map(i => ({ barcode: i.code, qty: i.qty })) }),
+        build: items => ({ entries: items.map(i => ({ barcode: i.code, qty: i.qty, reason: i.reason, other: i.other })) }),
         okMsg: (it, r) => `-${r.qty} → ${r.goodQty} good left`,
         refresh: rf => renderSeconds(rf.chips, rf.logs)
       },
@@ -1167,7 +1188,7 @@
       if (!session || !session.user) return;
       try {
         const o = {};
-        Object.keys(Q).forEach(k => { o[k] = Q[k].filter(i => i.state === '').map(i => ({ code: i.code, qty: i.qty })); });
+        Object.keys(Q).forEach(k => { o[k] = Q[k].filter(i => i.state === '').map(i => ({ code: i.code, qty: i.qty, reason: i.reason, other: i.other })); });
         sessionStorage.setItem(qKey(), JSON.stringify(o));
       } catch (e) {}
     }
@@ -1175,7 +1196,7 @@
       Object.keys(Q).forEach(k => { Q[k] = []; });
       try {
         const o = JSON.parse(sessionStorage.getItem(qKey()) || 'null');
-        if (o) Object.keys(Q).forEach(k => { Q[k] = (o[k] || []).filter(i => i && BARCODE_RE.test(i.code)).map(i => ({ code: i.code, qty: i.qty || null, state: '', msg: '' })); });
+        if (o) Object.keys(Q).forEach(k => { Q[k] = (o[k] || []).filter(i => i && BARCODE_RE.test(i.code)).map(i => ({ code: i.code, qty: i.qty || null, reason: i.reason, other: i.other, state: '', msg: '' })); });
       } catch (e) {}
       Object.keys(Q).forEach(qRender);
     }
@@ -1195,13 +1216,13 @@
       go.disabled = n === 0;
       $(cfg.clear).classList.toggle('hidden', list.length === 0);
       $(cfg.list).innerHTML = list.length ? list.map((it, i) => ({ it: it, i: i })).reverse().map(x =>
-        `<div class="q-row ${x.it.state}"><span class="q-n">#${x.i + 1}</span><b>${esc(x.it.code)}</b>${x.it.qty ? `<span class="q-qty">${esc(x.it.qty)} pcs</span>` : ''}<span class="q-msg">${esc(x.it.msg)}</span><button type="button" data-qdel="${stage}:${x.i}" title="Remove">✕</button></div>`).join('')
+        `<div class="q-row ${x.it.state}"><span class="q-n">#${x.i + 1}</span><b>${esc(x.it.code)}</b>${x.it.qty ? `<span class="q-qty">${esc(x.it.qty)} pcs</span>` : ''}${x.it.reason ? `<span class="q-qty" style="color:var(--warn);">${esc(x.it.reason === 'Other' ? 'Other - ' + (x.it.other || '') : x.it.reason)}</span>` : ''}<span class="q-msg">${esc(x.it.msg)}</span><button type="button" data-qdel="${stage}:${x.i}" title="Remove">✕</button></div>`).join('')
         : '<div class="q-empty">Nothing scanned yet</div>';
       qRenderChips(stage);
     }
 
     // returns '' when added, otherwise the reason
-    function qAdd(stage, code, qty) {
+    function qAdd(stage, code, qty, extra) {
       code = String(code || '').trim().toUpperCase();
       if (!BARCODE_RE.test(code)) return 'Invalid Barcode No';
       Q[stage] = Q[stage].filter(i => i.state !== 'ok');            // finished rows are cleared by the next scan
@@ -1211,7 +1232,7 @@
         else return `${code} is already in the list`;
       }
       if (Q[stage].length >= MAX_BATCH) return `List is full (max ${MAX_BATCH}). Press the button first.`;
-      Q[stage].push({ code: code, qty: qty || null, state: '', msg: '' });
+      Q[stage].push(Object.assign({ code: code, qty: qty || null, state: '', msg: '' }, extra || {}));
       qRender(stage); qSave();
       return '';
     }
@@ -1241,6 +1262,58 @@
     }
 
     // 2nd garment: barcode -> cursor jumps to Qty -> Enter adds the pair to the list
+    const SECOND_REASONS = ['Fabric defect', 'Print defect', 'Color shading', 'Stain', 'Press Shining', 'Fabric defect from sewing', 'Scissors cutting', 'Sewing defect'];
+    function secReasonsInit() {
+      $('secReasons').innerHTML = SECOND_REASONS.concat(['Other']).map(r => `<label class="reason-opt"><input type="radio" name="secReason" value="${esc(r)}" /> ${esc(r)}</label>`).join('');
+      $('secReasons').addEventListener('change', () => {
+        const o = secReasonPick().reason === 'Other';
+        $('secOther').classList.toggle('hidden', !o);
+        if (o) $('secOther').focus(); else $('secBarcode').focus();
+      });
+    }
+    function secReasonPick() {
+      const r = document.querySelector('input[name=secReason]:checked');
+      return { reason: r ? r.value : '', other: r && r.value === 'Other' ? $('secOther').value.trim().replace(/\s+/g, ' ') : '' };
+    }
+    // Excel export: every 2nd entry between the dates, with order details and a total by reason
+    function loadXlsxLib() {
+      return new Promise((res, rej) => {
+        if (window.XLSX) return res();
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        s.onload = () => (window.XLSX ? res() : rej(new Error('lib'))); s.onerror = () => rej(new Error('lib'));
+        document.head.appendChild(s);
+      });
+    }
+    async function secExport() {
+      await guarded($('secExport'), async () => {
+        try {
+          const r = await api('secondsReport', { from: $('secFrom').value, to: $('secTo').value });
+          if (!r.rows.length) { toast('No 2nd garment entries between these dates.', 'warn'); return; }
+          const head = ['Date', 'Time', 'Barcode', 'Line', 'Order', 'Style', 'PO', 'Color', 'Size', 'Customer', 'Type', '2nd Qty', 'Reason', 'By'];
+          const data = r.rows.map(x => [String(x.time).slice(0, 10), String(x.time).slice(11, 19), x.barcode, x.lineNo, x.orderNo, x.styleNo, x.poNo, x.color, x.size, x.customer, x.kind, x.added, x.reason, x.user]);
+          const tot = r.byReason.reduce((a, x) => a + x.pcs, 0);
+          const sum = [['Reason', '2nd pcs', 'Entries', '% of pcs']].concat(r.byReason.map(x => [x.reason, x.pcs, x.entries, tot ? Math.round(x.pcs / tot * 1000) / 10 : 0])).concat([['TOTAL', tot, r.byReason.reduce((a, x) => a + x.entries, 0), 100]]);
+          const name = '2nd-garments-' + r.from + '-to-' + r.to;
+          try {
+            await loadXlsxLib();
+            const wb = XLSX.utils.book_new();
+            const ws1 = XLSX.utils.aoa_to_sheet([head].concat(data)); ws1['!cols'] = [12, 9, 13, 6, 12, 12, 12, 12, 7, 16, 13, 8, 30, 12].map(w => ({ wch: w }));
+            const ws2 = XLSX.utils.aoa_to_sheet(sum); ws2['!cols'] = [32, 10, 9, 9].map(w => ({ wch: w }));
+            XLSX.utils.book_append_sheet(wb, ws1, '2nd Garments');
+            XLSX.utils.book_append_sheet(wb, ws2, 'By Reason');
+            XLSX.writeFile(wb, name + '.xlsx');
+          } catch (e) {                                 // the Excel library could not be loaded: a CSV opens in Excel too
+            const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob(['\ufeff' + [head].concat(data).map(l => l.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
+            a.download = name + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+            toast('Excel library could not load, so a CSV file was saved (opens in Excel).', 'warn');
+          }
+          if (r.capped) toast('Only the first 20,000 entries were exported. Use a shorter date range.', 'warn');
+        } catch (err) { toast(err.message); }
+      });
+    }
     function secBarcodeInput() {
       const el = $('secBarcode');
       el.value = el.value.toUpperCase().trim();
@@ -1251,7 +1324,10 @@
       const qty = Number($('secQty').value);
       if (!BARCODE_RE.test(code)) { toast('Invalid Barcode No'); $('secBarcode').focus(); return; }
       if (!Number.isInteger(qty) || qty < 1) { toast('Enter the 2nd garment Qty (whole number, 1 or more).'); $('secQty').focus(); return; }
-      const why = qAdd('seconds', code, qty);
+      const rs = secReasonPick();
+      if (!rs.reason) { toast('Tick the reason first.', 'warn'); return; }
+      if (rs.reason === 'Other' && rs.other.length < 2) { toast('Type the defect for "Other".', 'warn'); $('secOther').focus(); return; }
+      const why = qAdd('seconds', code, qty, rs);
       if (why) { toast(why, 'warn'); $('secBarcode').value = ''; $('secQty').value = ''; $('secBarcode').focus(); return; }
       $('secBarcode').value = ''; $('secQty').value = '';
       $('secBarcode').focus();
@@ -1788,6 +1864,9 @@
       $('bcLine').addEventListener('change', bcCheckLine);
       $('bcCode').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); bcCheckBarcode(); } });
       $('regRefresh').addEventListener('click', loadRegister);
+      secReasonsInit();
+      { const d = new Date(), p = n => String(n).padStart(2, '0'), f = x => x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()); $('secTo').value = f(d); d.setDate(d.getDate() - 30); $('secFrom').value = f(d); }
+      $('secExport').addEventListener('click', secExport);
       $('shRefresh').addEventListener('click', loadShipment);
       $('shSearch').addEventListener('input', renderShipment);
       $('tab-shipment').addEventListener('click', onShipClick);
