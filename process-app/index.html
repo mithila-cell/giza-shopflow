@@ -688,7 +688,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-13.20';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-13.21';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1707,7 +1707,10 @@
       try {
         const r = await api('ping');
         if (r.version !== EXPECTED_API_VERSION) {
-          el.innerHTML = `<div class="alert alert-warn">Server code is a different version (${esc(r.version)}). In Apps Script: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.</div>`;
+          const newer = String(r.version) > String(EXPECTED_API_VERSION);
+          el.innerHTML = '<div class="alert alert-warn">Versions do not match: Google server = ' + esc(r.version) + ', this page = ' + esc(EXPECTED_API_VERSION) + '. ' + (newer
+            ? 'The server is NEWER: upload the latest process-app/index.html to GitHub, then press Ctrl+F5.'
+            : 'The server is OLDER: in Apps Script paste the latest Code.gs, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.') + '</div>';
         } else if (r.problem) {
           el.innerHTML = `<div class="alert alert-warn">Google Sheet problem: ${esc(r.problem)}</div>`;
         } else { el.innerHTML = ''; }
