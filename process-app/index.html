@@ -132,6 +132,13 @@
 
     /* overlays */
     .hidden { display: none !important; }
+    #offBar { position: sticky; top: 0; z-index: 900; padding: 8px 14px; font-weight: 700; font-size: 14px; cursor: pointer; text-align: center; }
+    #offBar.off { background: #b91c1c; color: #fff; animation: offblink 2s infinite; }
+    #offBar.sync { background: #b45309; color: #fff; }
+    #offBar.bad { background: #7c2d12; color: #fff; }
+    @keyframes offblink { 50% { background: #7f1d1d; } }
+    #offPanel { position: fixed; top: 44px; right: 12px; width: min(560px, 94vw); max-height: 70vh; overflow: auto; z-index: 901; background: var(--card, #111827); border: 1px solid #b91c1c; border-radius: 10px; padding: 12px; font-size: 13px; }
+    #offPanel .orow { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
     #splashOverlay { position: fixed; inset: 0; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; z-index: 10000; opacity: 1; transition: opacity .45s ease; }
     #splashOverlay.fade-out { opacity: 0; pointer-events: none; }
     .splash-logo-card { background: #fff; border-radius: 24px; padding: 40px 56px 34px; box-shadow: 0 28px 80px rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; max-width: 95vw; border: 1px solid #e2e8f0; }
@@ -342,6 +349,8 @@
     </div>
   </div>
 
+  <div id="offBar" class="hidden"></div>
+  <div id="offPanel" class="hidden"></div>
   <header>
     <div class="brand">
       <div class="logo-plate"><img data-logo="hij" alt="HIJ Consultants" /></div>
@@ -399,6 +408,7 @@
                 <div id="plTotal" class="plan-total"></div>
               </div>
               <div class="field"><label>SMV</label><input type="number" id="plSmv" min="0.001" max="999" step="0.001" required /></div>
+              <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="plExtra" min="0" max="20" step="0.5" value="6" required /></div>
               <div class="field"><label>Customer</label><input type="text" class="caps" id="plCustomer" maxlength="60" required /></div>
               <div class="field"><label>Country</label><input type="text" class="caps" id="plCountry" maxlength="40" required /></div>
               <div class="field"><label>Delivery Date</label><input type="date" id="plDate" required /></div>
@@ -420,7 +430,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Sizes / Qty</th><th>Total Qty</th><th>SMV</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
+              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Sizes / Qty</th><th>Total Qty</th><th>SMV</th><th>Extra %</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
               <tbody id="planBody"></tbody>
             </table>
           </div>
@@ -649,6 +659,8 @@
         <div class="card-title">
           <span>Summary</span>
           <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label style="font-size:12px; color:var(--muted);">From <input type="date" id="regFrom" /></label>
+            <label style="font-size:12px; color:var(--muted);">To <input type="date" id="regTo" /></label>
             <select id="regStatus">
               <option value="">All status</option><option value="CUT">CUT</option><option value="LINE_WIP">LINE_WIP</option><option value="PACKED">PACKED</option>
             </select>
@@ -658,6 +670,7 @@
             <span style="font-size:12px; color:var(--muted);" id="regCount"></span>
           </span>
         </div>
+        <div id="regTotals" class="alert alert-ok" style="margin:0 0 10px; font-weight:700;"></div>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Barcode</th><th>Order</th><th>Style / PO / Country</th><th>Color</th><th>Cut No</th><th>Line</th><th>Size</th><th>Bundle</th><th>Orig Qty</th><th>2nd Qty</th><th>Good Qty</th><th>Status</th><th>Reprints</th><th>Created</th></tr></thead>
@@ -683,7 +696,7 @@
             <tbody id="shBody"></tbody>
           </table>
         </div>
-        <div style="font-size:12px; color:var(--muted); margin-top:8px;">Confirm = this shipment is complete. It leaves the DIFOT "Ongoing" list and goes to "Completed". If packed is less than planned, a remark is required.</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:8px;">Confirm = this shipment is complete. It leaves the DIFOT "Ongoing" list and goes to "Completed". The remark is optional.</div>
       </div>
       <div class="card">
         <div class="card-title"><span>Recently confirmed</span></div>
@@ -708,7 +721,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-14.24';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-16.27';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -742,23 +755,45 @@
     }
     function setMsg(id, type, html) { $(id).innerHTML = `<div class="alert alert-${type}">${html}</div>`; }
 
+    const READ_CACHE = ['listPlanning', 'latestBatch', 'listBundles', 'lineWip', 'getLogs', 'listCuts'];
+    const rcKey = (action, payload) => 'gf_rc_' + (session && session.user ? session.user.username : '') + '_' + action + '_' + JSON.stringify(payload || {});
     async function api(action, payload) {
       if (API_URL.indexOf('PASTE_') === 0) throw new Error('API_URL is not set in index.html yet.');
+      const cached = READ_CACHE.indexOf(action) >= 0;
+      if (cached && OFF.offline) {                       // network is known to be down: answer from the last good copy
+        const c = lsGet(rcKey(action, payload), null);
+        if (c !== null) { OFF.stale = true; return c; }
+      }
       let res;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const to = ctl ? setTimeout(() => ctl.abort(), 30000) : 0;
       try {
         res = await fetch(API_URL, {
-          method: 'POST',
+          method: 'POST', signal: ctl ? ctl.signal : undefined,
           body: JSON.stringify(Object.assign({ action: action, token: session ? session.token : '' }, payload || {}))
         });
-      } catch (e) { throw new Error('Cannot reach the server. Check Wi-Fi / internet and try again.'); }
+      } catch (e) {
+        clearTimeout(to);
+        if (cached) {
+          const c = lsGet(rcKey(action, payload), null);
+          offSetOffline(true);
+          if (c !== null) { OFF.stale = true; return c; }
+        } else if (OFFLINE_ACTIONS.indexOf(action) >= 0) offSetOffline(true);
+        const ne = new Error('Cannot reach the server. Check Wi-Fi / internet and try again.');
+        ne.network = true;
+        throw ne;
+      }
+      clearTimeout(to);
       let j;
-      try { j = await res.json(); } catch (e) { throw new Error('Unexpected response from the server.'); }
+      try { j = await res.json(); } catch (e) { const ne = new Error('Unexpected response from the server.'); ne.network = !res.ok; throw ne; }
+      if (OFF.offline) offSetOffline(false);
       if (!j.ok) {
-        if (j.code === 'AUTH') forceLogout(j.error);
+        if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : j.error);
         const err = new Error(j.error || 'Error');
         err.code = j.code;
         throw err;
       }
+      if (cached) { try { const s = JSON.stringify(j.data); if (s.length < 900000) localStorage.setItem(rcKey(action, payload), s); } catch (e) {} if (action === 'listBundles') OFF.snapMap = null; }
       return j.data;
     }
 
@@ -767,6 +802,262 @@
       if (btn) btn.disabled = true;
       try { await fn(); } finally { if (btn) btn.disabled = false; }
     }
+
+    /* ================= OFFLINE MODE =================
+       Works for: Barcode Generate (reserved block), Line In, 2nd Garment, Sub Stores (Trims).
+       Everything scanned while the internet is down is kept on THIS PC (localStorage) with its real time,
+       shown with a red banner, and sent to the server automatically (in the same order) when the internet is back. */
+    /* ---- OFFLINE UNLOCK: a user who has logged in on this PC before can unlock it without internet.
+       Only a salted PBKDF2 hash of the password is kept on this PC (never the password itself). ---- */
+    const b64e = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+    const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const ouKey = u => 'gf_ou_v1_' + String(u).trim().toLowerCase();
+    async function ouHash(pw, saltB64) {
+      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+      return b64e(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(saltB64), iterations: 150000, hash: 'SHA-256' }, key, 256));
+    }
+    async function ouSave(username, pw, user) {
+      try {
+        if (!(window.crypto && crypto.subtle)) return;
+        const salt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+        lsSet(ouKey(username), { salt: salt, hash: await ouHash(pw, salt), user: user, savedAt: Date.now() });
+      } catch (e) { /* offline unlock simply stays unavailable */ }
+    }
+    async function ouTry(username, pw) {                      // -> { user } or { error }
+      const tk = 'gf_ou_tries', tr = lsGet(tk, { n: 0, until: 0 });
+      if (tr.until > Date.now()) return { error: `Too many wrong passwords. Try again in ${Math.ceil((tr.until - Date.now()) / 60000)} minute(s).` };
+      const rec = lsGet(ouKey(username), null);
+      if (!rec || !(window.crypto && crypto.subtle)) return { error: 'Offline unlock is only possible for a user who has already logged in on this PC while online.' };
+      let good = false;
+      try { good = (await ouHash(pw, rec.salt)) === rec.hash; } catch (e) {}
+      if (!good) {
+        tr.n++; if (tr.n >= 5) { tr.until = Date.now() + 5 * 60000; tr.n = 0; }
+        lsSet(tk, tr);
+        return { error: 'Wrong username or password (offline).' };
+      }
+      lsSet(tk, { n: 0, until: 0 });
+      return { user: rec.user };
+    }
+
+    const OFFLINE_ACTIONS = ['createCut', 'lineInMany', 'addSecondsMany', 'trimsReady', 'trimsNotReady', 'printOriginal', 'reserveBarcodes', 'ping'];
+    const OFF = { offline: false, stale: false, ops: [], loc: {}, busy: false, lastSnap: 0, snapMap: null };
+    const offUser = () => (session && session.user ? session.user.username : '');
+    const offKey = k => 'gf_off_v1_' + k + '_' + offUser();
+    function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+    const p2 = n => String(n).padStart(2, '0');
+    function localNow() { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`; }
+    const offAge = at => Date.now() - new Date(String(at).replace(' ', 'T')).getTime();
+    const offHas = k => !!(session && session.user && (session.user.tabs || []).indexOf(k) >= 0);
+
+    function offLoad() { OFF.ops = lsGet(offKey('ops'), []); OFF.loc = lsGet(offKey('loc'), {}); OFF.snapMap = null; offBanner(); }
+    function offSave() { lsSet(offKey('ops'), OFF.ops); lsSet(offKey('loc'), OFF.loc); offBanner(); }
+    function offSetOffline(f) {
+      if (OFF.offline === f) return;
+      OFF.offline = f; OFF.stale = false;
+      offBanner();
+      if (!f) offSync();
+    }
+    function offOpText(o) {
+      if (o.type === 'cut') return `CUT ${o.codes.length} barcode(s) ${o.codes[0]}… (${o.fields.orderNo} ${o.fields.size})`;
+      if (o.type === 'linein') return `LINE IN ${o.code}`;
+      if (o.type === 'second') return `2ND ${o.code} −${o.qty} (${o.reason})`;
+      if (o.type === 'trims') return `TRIMS ${o.ready ? 'READY' : 'NOT READY'} (${o.ids.length} lines)`;
+      return `PRINT ${o.first}`;
+    }
+    function offBanner() {
+      const el = $('offBar'), pn = $('offPanel');
+      if (!el) return;
+      const n = OFF.ops.filter(o => o.state !== 'fail').length, f = OFF.ops.filter(o => o.state === 'fail').length;
+      if (!session || (!OFF.offline && !OFF.ops.length)) { el.classList.add('hidden'); pn.classList.add('hidden'); return; }
+      el.classList.remove('hidden', 'off', 'sync', 'bad');
+      if (OFF.offline) { el.classList.add('off'); el.textContent = `⚠ OFFLINE — no internet. Scans are being SAVED ON THIS PC (${n} waiting). Do not close this page. Click for details.`; }
+      else if (f) { el.classList.add('bad'); el.textContent = `${f} saved scan(s) were REJECTED by the server — click to check them.`; }
+      else { el.classList.add('sync'); el.textContent = `Sending ${n} saved scan(s) to the server…`; }
+      if (!pn.classList.contains('hidden')) offPanel();
+    }
+    function offPanel() {
+      const pn = $('offPanel');
+      pn.classList.remove('hidden');
+      pn.innerHTML = `<div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>Saved on this PC: ${OFF.ops.length}</b><span><button type="button" class="btn-ghost btn-sm" id="offRetry">Retry now</button> <button type="button" class="btn-ghost btn-sm" id="offClose">Close</button></span></div>` +
+        (OFF.ops.length ? OFF.ops.slice(-200).reverse().map(o => `<div class="orow"><span style="flex:1;">${esc(fmtTime(o.at))} · ${esc(offOpText(o))}${o.msg ? `<div class="sizes-line" style="color:${o.state === 'fail' ? '#fca5a5' : '#fcd34d'};">${esc(o.msg)}</div>` : ''}</span>${o.state === 'fail' ? `<button type="button" class="btn-ghost btn-sm" data-offdel="${esc(o.id)}">Remove</button>` : ''}</div>`).join('') : '<div>Nothing waiting.</div>');
+      $('offClose').onclick = () => pn.classList.add('hidden');
+      $('offRetry').onclick = () => { OFF.ops.forEach(o => { if (o.state === 'fail') { o.state = ''; o.msg = ''; } o.holdUntil = 0; }); offSave(); offSync(); };
+      pn.querySelectorAll('[data-offdel]').forEach(b => { b.onclick = () => { OFF.ops = OFF.ops.filter(o => o.id !== b.dataset.offdel); offSave(); offPanel(); }; });
+    }
+
+    /* ---- what we know about bundles (last good copy from the server + our own offline changes) ---- */
+    function offSnapMap() {
+      if (OFF.snapMap) return OFF.snapMap;
+      const m = {};
+      ['CUT', 'LINE_WIP'].forEach(st => lsGet(rcKey('listBundles', { status: st, limit: 500 }), []).forEach(b => { m[b.barcode] = b; }));
+      OFF.snapMap = m;
+      return m;
+    }
+    const offKnown = code => OFF.loc[code] || offSnapMap()[code] || null;
+    function offCheckLineIn(code) {
+      const b = offKnown(code);
+      if (!b) return '';                                   // not known on this PC: accepted, the server checks it later
+      if (b.status === 'LINE_WIP') return `Bundle ${code} is already in Line WIP (${b.lineNo}).`;
+      if (b.status === 'PACKED') return `Bundle ${code} is already scanned at Packing In.`;
+      const row = lsGet(rcKey('lineWip', {}), []).find(r => r.line === b.lineNo);
+      if (row) {
+        const queued = OFF.ops.filter(o => o.type === 'linein' && o.line === b.lineNo).reduce((a, o) => a + (o.qty || 0), 0);
+        if (Number(row.wip) + queued + b.origQty > Number(row.limit)) return `HOLD! ${b.lineNo} WIP (${Number(row.wip) + queued}, offline estimate) + ${b.origQty} would exceed STD WIP (${row.limit}). Line In blocked!`;
+      }
+      return '';
+    }
+    function offCheckSecond(it) {
+      const b = offKnown(it.code);
+      if (!b) return '';
+      if (b.status === 'PACKED') return `LOCKED! Bundle ${it.code} is already scanned at Packing In.`;
+      if (b.status !== 'LINE_WIP') return `Bundle ${it.code} has not been Line In yet. Scan it at Line In first.`;
+      if (Number(it.qty) > b.goodQty) return `Cannot deduct ${it.qty} pcs; only ${b.goodQty} good pcs remaining on ${it.code}.`;
+      return '';
+    }
+    // Line In / 2nd Garment while offline (or when the send failed): keep every scan on this PC
+    function offQueueItems(stage, items) {
+      let ok = 0;
+      items.forEach(it => {
+        const why = stage === 'linein' ? offCheckLineIn(it.code) : offCheckSecond(it);
+        if (why) { it.state = 'fail'; it.msg = why; return; }
+        const at = (stage === 'seconds' && it.at) || localNow(), b = offKnown(it.code);
+        if (stage === 'linein') {
+          OFF.ops.push({ id: offId(), type: 'linein', code: it.code, at: at, line: b ? b.lineNo : '', qty: b ? b.origQty : 0 });
+          if (b) OFF.loc[it.code] = Object.assign({}, b, { status: 'LINE_WIP' });
+        } else {
+          OFF.ops.push({ id: offId(), type: 'second', code: it.code, qty: Number(it.qty), reason: it.reason, other: it.other, at: at });
+          if (b) OFF.loc[it.code] = Object.assign({}, b, { status: 'LINE_WIP', secondQty: (b.secondQty || 0) + Number(it.qty), goodQty: b.goodQty - Number(it.qty) });
+        }
+        it.state = 'ok'; it.msg = 'saved OFFLINE — will be sent automatically'; ok++;
+      });
+      offSave();
+      const bad = items.length - ok;
+      $(QCFG[stage].result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>OFFLINE: ${ok} saved on this PC${bad ? `, ${bad} FAILED` : ''}.</strong> They are sent to the server automatically when the internet is back.${bad ? ' Failed ones stay in red with the reason.' : ''}</div>`;
+    }
+    const offId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+    /* ---- Barcode Generate offline (uses the reserved block of numbers) ---- */
+    async function offTopUp() {
+      if (!offHas('cutting') || OFF.offline) return;
+      const b = lsGet(offKey('block'), null), left = b ? b.end - b.next + 1 : 0;
+      if (left >= 250) return;
+      try {
+        const r = await api('reserveBarcodes', { count: 500 });
+        lsSet(offKey('block'), { next: Number(r.first.slice(2)), end: Number(r.last.slice(2)) });
+      } catch (e) { /* tried again at the next refresh */ }
+    }
+    function offCut(f) {
+      const plans = planRows.length ? planRows : lsGet(rcKey('listPlanning', undefined), []);
+      if (!plans.length) throw new Error('OFFLINE: the Planning list is not saved on this PC yet. Open this screen once while online.');
+      const U = s => String(s || '').trim().toUpperCase();
+      const plan = plans.find(p => U(p.orderNo) === U(f.orderNo) && U(p.styleNo) === U(f.styleNo) && U(p.poNo) === U(f.poNo) && U(p.color) === U(f.color));
+      if (!plan) throw new Error('Order No / Style No / PO No / Color do not match Planning. Barcode NOT generated. Ask Planning to enter this order first.');
+      const names = sizeEntries(plan).map(z => z.size.toUpperCase());
+      if (names.length && names.indexOf(U(f.size)) < 0) throw new Error(`Size ${U(f.size)} is not planned for this Order / Style / PO / Color (planned: ${names.join(', ')}). Barcode NOT generated.`);
+      const qty = Number(f.cutQty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 100000) throw new Error('Qty must be a whole number above 0.');
+      const split = [];
+      for (let i = 0; i < Math.floor(qty / BUNDLE_SIZE); i++) split.push(BUNDLE_SIZE);
+      if (qty % BUNDLE_SIZE > 0) split.push(qty % BUNDLE_SIZE);
+      if (split.length > 500) throw new Error('Too many bundles in one go (max 500). Split the cut.');
+      const blk = lsGet(offKey('block'), null);
+      if (!blk || blk.end - blk.next + 1 < split.length) throw new Error(`OFFLINE: the reserved barcode numbers are used up (${blk ? blk.end - blk.next + 1 : 0} left, ${split.length} needed). Barcodes can be generated again when the internet is back.`);
+      const codes = split.map((_, i) => 'MT' + String(blk.next + i).padStart(8, '0'));
+      blk.next += split.length; lsSet(offKey('block'), blk);
+      const at = localNow();
+      const rows = split.map((q, i) => ({
+        barcode: codes[i], orderNo: U(f.orderNo), styleNo: U(f.styleNo), poNo: U(f.poNo), color: U(f.color), cutNo: U(f.cutNo),
+        customer: U(plan.customer), country: U(plan.country), deliveryDate: plan.deliveryDate, size: U(f.size), lineNo: f.lineNo,
+        bundleNo: i + 1, bundleOf: split.length, origQty: q, secondQty: 0, goodQty: q, status: 'CUT', reprints: 0, createdAt: at, createdBy: offUser(), printedAt: '', _off: true
+      }));
+      OFF.ops.push({ id: offId(), type: 'cut', at: at, fields: f, codes: codes, rows: rows });
+      rows.forEach(b => { OFF.loc[b.barcode] = b; });
+      offSave();
+      return { rows: rows, split: split, cutQty: qty };
+    }
+
+    /* ---- sending to the server ---- */
+    function offDone(op) { OFF.ops = OFF.ops.filter(o => o !== op); }
+    function offRetryLater(op, msg) {
+      if (offAge(op.at) < 24 * 3600 * 1000) { op.holdUntil = Date.now() + 60000; op.msg = msg; }
+      else { op.state = 'fail'; op.msg = msg + ' (gave up after 24 hours)'; }
+    }
+    function offResult(op, x) {
+      if (x && x.ok) { offDone(op); return; }
+      const msg = x ? x.error : 'No answer for this item';
+      if (/not found/i.test(msg)) return offRetryLater(op, 'Waiting: this barcode is not on the server yet (made on another PC that has not synced). ' + msg);
+      if (op.type === 'linein' && /already in Line WIP|already scanned at Packing/i.test(msg)) { offDone(op); return; }
+      if (op.type === 'second' && /has not been Line In yet/i.test(msg)) return offRetryLater(op, 'Waiting for its Line In. ' + msg);
+      op.state = 'fail'; op.msg = msg;
+    }
+    async function offSync() {
+      if (OFF.busy || !session || OFF.offline) return;
+      if (!OFF.ops.some(o => o.state !== 'fail')) { offBanner(); return; }
+      OFF.busy = true; offBanner();
+      let changed = false;
+      try {
+        for (let guard = 0; guard < 600; guard++) {
+          const pend = OFF.ops.filter(o => o.state !== 'fail' && !(o.holdUntil > Date.now()));
+          if (!pend.length) break;
+          const first = pend[0];
+          const run = [first];
+          if (first.type === 'linein' || first.type === 'second') for (const o of pend.slice(1)) { if (o.type !== first.type || run.length >= 100) break; run.push(o); }
+          try {
+            if (first.type === 'linein') {
+              const r = await api('lineInMany', { barcodes: run.map(o => o.code), times: run.map(o => o.at), offline: true });
+              r.results.forEach((x, i) => offResult(run[i], x));
+            } else if (first.type === 'second') {
+              const r = await api('addSecondsMany', { entries: run.map(o => ({ barcode: o.code, qty: o.qty, reason: o.reason, other: o.other, at: o.at })) });
+              r.results.forEach((x, i) => offResult(run[i], x));
+            } else if (first.type === 'cut') {
+              await api('createCut', Object.assign({}, first.fields, { codes: first.codes, at: first.at }));
+              offDone(first);
+            } else if (first.type === 'trims') {
+              await api(first.ready ? 'trimsReady' : 'trimsNotReady', { ids: first.ids, remark: first.remark, at: first.at });
+              offDone(first);
+            } else if (first.type === 'print') {
+              try { await api('printOriginal', { first: first.first }); } catch (e) { if (e.network) throw e; }
+              offDone(first);
+            }
+            changed = true;
+          } catch (e) {
+            if (e.network || !session) break;
+            if (e.code === 'AUTH') break;
+            if (/not found/i.test(e.message) && first.type === 'trims') offRetryLater(first, 'Waiting: ' + e.message);
+            else { first.state = 'fail'; first.msg = e.message; }
+          }
+          offSave();
+        }
+      } finally {
+        OFF.busy = false;
+        if (!OFF.ops.length) OFF.loc = {};
+        offSave();
+        if (changed && session) { OFF.snapMap = null; offSnapshot(true); const t = document.querySelector('.tab-btn.active'); if (t && LOADERS[t.dataset.tab]) LOADERS[t.dataset.tab](); }
+      }
+    }
+    async function offSnapshot(force) {
+      if (!session || OFF.offline) return;
+      if (!force && Date.now() - OFF.lastSnap < 180000) return;
+      OFF.lastSnap = Date.now();
+      const jobs = [];
+      if (offHas('linein') || offHas('seconds')) jobs.push(api('listBundles', { status: 'CUT', limit: 500 }), api('listBundles', { status: 'LINE_WIP', limit: 500 }), api('lineWip'));
+      if (offHas('seconds')) jobs.push(api('getLogs', { type: 'seconds', limit: 50 }));
+      if (offHas('cutting')) jobs.push(api('listPlanning'), api('latestBatch'));
+      if (offHas('trims')) jobs.push(api('listCuts', { status: 'OPEN', line: '', q: '' }));
+      await Promise.all(jobs.map(p => p.catch(() => {})));
+      OFF.snapMap = null;
+      offTopUp();
+    }
+    function offProbe() {
+      if (!session || OFF.busy) return;
+      if (OFF.offline || OFF.ops.length) api('ping').then(() => offSync()).catch(() => {});
+    }
+    window.addEventListener('online', offProbe);
+    window.addEventListener('offline', () => offSetOffline(true));
+    setInterval(offProbe, 15000);
+    setInterval(() => { if (session && !document.hidden && !OFF.offline) offSnapshot(false); }, 60000);
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 
     // everything typed in .caps fields becomes CAPITAL letters
     function wireCaps() {
@@ -925,10 +1216,10 @@
       $('planBody').innerHTML = rows.length ? rows.map(p => `<tr>
         <td><strong>${esc(p.orderNo)}</strong></td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
         <td class="wrap">${esc(sizeEntries(p).map(z => z.qty ? `${z.size}: ${z.qty}` : z.size).join(' · ') || '—')}</td>
-        <td><strong>${sizeEntries(p).some(z => z.qty) ? esc(fmtN(sizeTotal(sizeEntries(p)))) : '—'}</strong></td><td>${esc(p.smv || '—')}</td>
+        <td><strong>${sizeEntries(p).some(z => z.qty) ? esc(fmtN(sizeTotal(sizeEntries(p)))) : '—'}</strong></td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
         <td>${esc(p.customer)}</td><td>${esc(p.country)}</td><td>${esc(fmtDate(p.deliveryDate))}</td>
         <td class="wo"><button type="button" class="btn-ghost btn-sm" data-edit="${planRows.indexOf(p)}">Edit</button></td></tr>`).join('')
-        : `<tr><td colspan="11" style="color:var(--muted);">No orders yet</td></tr>`;
+        : `<tr><td colspan="12" style="color:var(--muted);">No orders yet</td></tr>`;
     }
 
     async function loadPlanning() {
@@ -945,7 +1236,7 @@
         try {
           const r = await api('savePlanning', {
             orderNo: $('plOrder').value, styleNo: $('plStyle').value, poNo: $('plPo').value, color: $('plColor').value,
-            sizes: planSizes, smv: $('plSmv').value,
+            sizes: planSizes, smv: $('plSmv').value, extraPct: $('plExtra').value,
             customer: $('plCustomer').value, country: $('plCountry').value, deliveryDate: $('plDate').value,
             orig: planEdit
           });
@@ -961,7 +1252,7 @@
       if (!p) return;
       planEdit = { orderNo: p.orderNo, styleNo: p.styleNo, poNo: p.poNo, color: p.color };
       $('plOrder').value = p.orderNo; $('plStyle').value = p.styleNo; $('plPo').value = p.poNo; $('plColor').value = p.color;
-      $('plCustomer').value = p.customer; $('plCountry').value = p.country; $('plDate').value = p.deliveryDate; $('plSmv').value = p.smv || '';
+      $('plCustomer').value = p.customer; $('plCountry').value = p.country; $('plDate').value = p.deliveryDate; $('plSmv').value = p.smv || ''; $('plExtra').value = p.extraPct === '' || p.extraPct == null ? 6 : p.extraPct;
       planSizes = sizeEntries(p); $('plSize').value = ''; $('plQty').value = ''; renderPlanSizes();
       setMsg('planMsg', 'warn', `Editing ${esc(p.orderNo)} / ${esc(p.poNo)} / ${esc(p.color)}`);
       $('plOrder').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -990,6 +1281,8 @@
 
     // the newest batch of this user, with its printed state, straight from the server
     async function loadCutting() {
+      const cutOp = OFF.ops.slice().reverse().find(o => o.type === 'cut');
+      if (cutOp) { lastBatch = cutOp.rows; renderBatch(); return; }                 // made offline, not sent yet
       try { lastBatch = await api('latestBatch'); renderBatch(); } catch (e) { toast(e.message); }
     }
 
@@ -997,6 +1290,13 @@
       if (!lastBatch.length || batchPrinted()) return;
       const btn = $('printBatchBtn');
       btn.disabled = true;
+      if (lastBatch[0]._off || OFF.offline) {                                        // offline: print now, tell the server later
+        const at = localNow();
+        lastBatch.forEach(b => { b.printedAt = at; b.printedBy = offUser(); });
+        OFF.ops.push({ id: offId(), type: 'print', first: lastBatch[0].barcode, at: at });
+        offSave(); renderBatch(); printStickers(lastBatch, true);
+        return;
+      }
       try {
         const list = await api('printOriginal', { first: lastBatch[0].barcode });   // the server records it before anything is printed
         lastBatch = list; renderBatch();
@@ -1011,16 +1311,25 @@
       e.preventDefault();
       await guarded(e.submitter, async () => {
         const v = id => $(id).value;
+        const fields = { orderNo: v('gOrder'), styleNo: v('gStyle'), poNo: v('gPo'), color: v('gColor'), cutNo: v('gCut'), lineNo: v('gLine'), size: v('gSize'), cutQty: v('gQty') };
         try {
-          const r = await api('createCut', {
-            orderNo: v('gOrder'), styleNo: v('gStyle'), poNo: v('gPo'), color: v('gColor'), cutNo: v('gCut'),
-            lineNo: v('gLine'), size: v('gSize'), cutQty: v('gQty')
-          });
+          if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
+          const r = await api('createCut', fields);
           lastBatch = r.bundles;
           renderBatch();
           setMsg('cutMsg', 'ok', `Created ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs: [${esc(r.split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
           $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
-        } catch (err) { setMsg('cutMsg', 'err', esc(err.message)); }
+          offTopUp();
+        } catch (err) {
+          if (err.network) {
+            try {
+              const r = offCut(fields);
+              lastBatch = r.rows; renderBatch();
+              setMsg('cutMsg', 'warn', `<strong>OFFLINE:</strong> ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs made from the reserved numbers and saved on this PC. Print the tickets now; the cut is sent to the server (and Sub Stores) automatically when the internet is back.`);
+              $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
+            } catch (e2) { setMsg('cutMsg', 'err', esc(e2.message)); }
+          } else setMsg('cutMsg', 'err', esc(err.message));
+        }
       });
     }
 
@@ -1169,7 +1478,7 @@
       seconds: {
         input: 'secBarcode', list: 'secQList', count: 'secQCount', go: 'secQGo', clear: 'secQClear', result: 'secResult',
         label: 'Deduct All', title: '2ND GARMENT', action: 'addSecondsMany', load: () => loadSeconds(),
-        build: items => ({ entries: items.map(i => ({ barcode: i.code, qty: i.qty, reason: i.reason, other: i.other })) }),
+        build: items => ({ entries: items.map(i => { i.at = i.at || localNow(); return { barcode: i.code, qty: i.qty, reason: i.reason, other: i.other, at: i.at }; }) }),
         okMsg: (it, r) => `-${r.qty} → ${r.goodQty} good left`,
         refresh: rf => renderSeconds(rf.chips, rf.logs)
       },
@@ -1338,6 +1647,7 @@
       const items = qPending(stage);
       if (!items.length) return;
       await guarded($(cfg.go), async () => {
+        if (OFF.offline && (stage === 'linein' || stage === 'seconds')) { offQueueItems(stage, items); qRender(stage); qSave(); $(cfg.input).focus(); return; }
         try {
           const r = await api(cfg.action, cfg.build(items));
           items.forEach((it, i) => {
@@ -1349,8 +1659,8 @@
           $(cfg.result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>${cfg.title}: ${good} OK, ${bad} FAILED</strong>${bad ? ' — failed barcodes stay in the list in red with the reason. Remove them with ✕.' : ''}</div>`;
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
         } catch (err) {
-         
-          setMsg(cfg.result, 'err', esc(err.message) + ' — nothing was lost, the list is still here. Press the button again.');
+          if (err.network && (stage === 'linein' || stage === 'seconds')) offQueueItems(stage, items);
+          else setMsg(cfg.result, 'err', esc(err.message) + ' — nothing was lost, the list is still here. Press the button again.');
         }
         qRender(stage); qSave();
         $(cfg.input).focus();
@@ -1378,10 +1688,19 @@
     }
 
     /* ================= 6. TRACEABILITY REGISTER ================= */
+    function regDefaultDates() {
+      if ($('regFrom').value || $('regTo').value) return;
+      const d = new Date(), f = new Date(Date.now() - 6 * 86400000);
+      const iso = x => `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`;
+      $('regFrom').value = iso(f); $('regTo').value = iso(d);
+    }
     async function loadRegister() {
+      regDefaultDates();
       try {
-        const rows = await api('listBundles', { status: $('regStatus').value, line: $('regLine').value, q: $('regSearch').value, limit: 200 });
-        $('regCount').textContent = `${rows.length} shown`;
+        const r = await api('registerList', { from: $('regFrom').value, to: $('regTo').value, status: $('regStatus').value, line: $('regLine').value, q: $('regSearch').value });
+        const rows = r.rows, t = r.total;
+        $('regCount').textContent = r.truncated ? `first ${rows.length} of ${t.bundles} shown` : `${rows.length} shown`;
+        $('regTotals').innerHTML = `TOTAL (filtered): ${fmtN(t.bundles)} bundles &nbsp;|&nbsp; Cut qty ${fmtN(t.pcs)} pcs &nbsp;|&nbsp; <span style="color:var(--warn);">2nd ${fmtN(t.second)} pcs</span> &nbsp;|&nbsp; Good ${fmtN(t.good)} pcs &nbsp;|&nbsp; Packed (good) ${fmtN(t.packedPcs)} pcs` + (r.truncated ? ' &nbsp;<span style="font-weight:500;">(the table shows only the first 1000 rows; the totals count all)</span>' : '');
         $('regBody').innerHTML = rows.length ? rows.map(b => `<tr>
           <td><strong>${esc(b.barcode)}</strong></td><td>${esc(b.orderNo)}</td>
           <td>${esc(b.styleNo)} / ${esc(b.poNo)} / ${esc(b.country)}</td><td>${esc(b.color)}</td><td>${esc(b.cutNo)}</td>
@@ -1410,7 +1729,7 @@
         return `<tr><td><strong>${esc(g.customer)}</strong></td><td>${esc(g.poNo)}</td><td>${esc(g.color)}</td><td>${esc(g.styles.join(', '))}</td><td>${esc(g.deliveryDate)}</td>
           <td>${esc(g.lines.join(', '))}</td><td>${esc(fmtN(g.planned))}</td><td style="color:var(--accent-2); font-weight:700;">${esc(fmtN(g.packed))}</td>
           <td style="color:${short ? 'var(--warn)' : 'var(--accent-2)'};">${esc(fmtN(g.planned - g.packed))}</td><td>${shBar(shPct(g))}</td>
-          <td><input type="text" id="shRem${i}" maxlength="200" placeholder="${short ? 'Remark (required)' : 'Remark (optional)'}" style="min-width:150px;" /></td>
+          <td><input type="text" id="shRem${i}" maxlength="200" placeholder="Remark (optional)" style="min-width:150px;" /></td>
           <td><button type="button" class="btn-success btn-sm" data-shconf="${i}">${shArm === String(i) ? 'Click again to confirm' : 'Shipment Complete'}</button></td></tr>`;
       }).join('') : '<tr><td colspan="12" style="color:var(--muted);">Nothing in Packing In yet.</td></tr>';
       const mine = session && session.user && session.user.isAdmin;
@@ -1426,7 +1745,6 @@
       if (c) {
         const i = c.dataset.shconf, g = shData.ongoing[Number(i)];
         const remark = ($('shRem' + i).value || '').trim();
-        if (g.packed < g.planned && remark.length < 3) { toast('Packed is less than planned - write a remark first.'); $('shRem' + i).focus(); return; }
         if (shArm !== String(i)) { shArm = String(i); renderShipment(); $('shRem' + i).value = remark; setTimeout(() => { if (shArm === String(i)) { shArm = ''; renderShipment(); } }, 5000); return; }
         shArm = '';
         await guarded(c, async () => {
@@ -1614,7 +1932,22 @@
       const btn = ready ? $('trReady') : $('trNotReady');
       await guarded(btn, async () => {
         try {
-          await api(ready ? 'trimsReady' : 'trimsNotReady', { ids: sel.reduce((a, g) => a.concat(g.ids), []), remark: remark });
+          const ids = sel.reduce((a, g) => a.concat(g.ids), []);
+          try {
+            if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
+            await api(ready ? 'trimsReady' : 'trimsNotReady', { ids: ids, remark: remark, at: localNow() });
+          } catch (e) {
+            if (!e.network) throw e;
+            OFF.ops.push({ id: offId(), type: 'trims', ready: ready, ids: ids, remark: remark, at: localNow() });
+            offSave();
+            const ck = rcKey('listCuts', { status: $('trStatus').value, line: $('trLine').value, q: $('trSearch').value });
+            const cd = lsGet(ck, null);
+            if (cd && cd.groups) {
+              cd.groups.forEach(g => { if (ids.some(i => g.ids.indexOf(i) >= 0)) { g.trimsStatus = ready ? 'READY' : 'NOT_READY'; g.trimsRemark = remark; g.trimsAt = localNow(); } });
+              if (ready && $('trStatus').value === 'OPEN') cd.groups = cd.groups.filter(g => g.trimsStatus !== 'READY');
+              lsSet(ck, cd);
+            }
+          }
           sel.forEach(g => trSelected.delete(g.key));
           if (!ready) $('trRemark').value = '';
           setMsg('trMsg', ready ? 'ok' : 'warn', ready ? `<strong>${sel.length} line(s) marked TRIMS READY.</strong>` : `<strong>${sel.length} line(s) marked TRIMS NOT READY.</strong>`);
@@ -1642,13 +1975,17 @@
 
     /* ================= AUTH / SESSION ================= */
     let idleTimerId = null, lastIdleReset = 0;
+    function idleFire() {
+      if (OFF.offline || OFF.ops.length) { idleTimerId = setTimeout(idleFire, IDLE_TIMEOUT_MS); return; }   // cannot log in again without internet
+      forceLogout('Signed out automatically after 5 minutes of inactivity.');
+    }
     function resetIdle() {
       if (!session) return;
       const now = Date.now();
       if (idleTimerId && now - lastIdleReset < 1000) return;
       lastIdleReset = now;
       clearTimeout(idleTimerId);
-      idleTimerId = setTimeout(() => forceLogout('Signed out automatically after 5 minutes of inactivity.'), IDLE_TIMEOUT_MS);
+      idleTimerId = setTimeout(idleFire, IDLE_TIMEOUT_MS);
     }
     ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, resetIdle, { passive: true }));
 
@@ -1658,6 +1995,7 @@
       sessionStorage.removeItem(SESSION_KEY);
       ['adminModal', 'limitsModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
       lastBatch = []; renderBatch();
+      offBanner();
       Object.keys(Q).forEach(k => { Q[k] = []; qRender(k); });
       trSelected.clear(); trGroups = [];
       $('loginOverlay').classList.remove('hidden');
@@ -1697,7 +2035,10 @@
     function enterApp() {
       $('loginOverlay').classList.add('hidden');
       const tab = applyUser(session.user);
+      offLoad();
       qLoad();
+      offSnapshot(true);
+      offSync();
       if (tab) activateTab(tab);
       else toast('This user has no screens assigned. Ask the admin.', 'warn');
       resetIdle();
@@ -1725,7 +2066,21 @@
       e.preventDefault();
       await guarded(e.submitter, async () => {
         try {
-          const r = await api('login', { username: $('loginUser').value.trim(), password: $('loginPass').value });
+          const uname = $('loginUser').value.trim(), pw = $('loginPass').value;
+          let r;
+          try { r = await api('login', { username: uname, password: pw }); }
+          catch (e) {
+            if (!e.network) throw e;
+            const o = await ouTry(uname, pw);                    // no internet: unlock with the password used here before
+            if (o.error) throw new Error('No internet. ' + o.error);
+            $('loginPass').value = ''; $('loginError').innerHTML = '';
+            session = { token: '', user: o.user, offline: true };
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+            OFF.offline = true;
+            showSplashThen(enterApp);
+            return;
+          }
+          ouSave(uname, pw, r.user);
           $('loginPass').value = '';
           $('loginError').innerHTML = '';
           session = { token: r.token, user: r.user };
@@ -1735,7 +2090,10 @@
       });
     }
 
-    function onLogout() { qClearMemory(); forceLogout(''); }
+    function onLogout() {
+      if (OFF.ops.length && !confirm(`${OFF.ops.length} scan(s) saved on this PC are not sent to the server yet. They stay saved, but are only sent after you log in again with internet. Log out?`)) return;
+      qClearMemory(); forceLogout('');
+    }
 
     async function onChangePw(e) {
       e.preventDefault();
@@ -1744,6 +2102,7 @@
         try {
           await api('changePassword', { oldPassword: $('pwOld').value, newPassword: $('pwNew').value });
           $('pwOld').value = ''; $('pwNew').value = ''; $('pwNew2').value = '';
+          ouSave(session.user.username, $('pwNew').value, session.user);
           setMsg('pwMsg', 'ok', 'Password changed. Use the new password next time you log in.');
           $('pwDueNote').innerHTML = '';
           if (session) { session.user.pwDue = false; sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
@@ -1809,6 +2168,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
       $('loginForm').addEventListener('submit', onLogin);
       $('logoutBtn').addEventListener('click', onLogout);
+      $('offBar').addEventListener('click', () => { if ($('offPanel').classList.contains('hidden')) offPanel(); else $('offPanel').classList.add('hidden'); });
 
       $('planForm').addEventListener('submit', onSavePlan);
       $('plClear').addEventListener('click', () => { resetPlanForm(); $('planMsg').innerHTML = ''; });
@@ -1872,6 +2232,8 @@
       $('tab-shipment').addEventListener('click', onShipClick);
       $('regStatus').addEventListener('change', loadRegister);
       $('regLine').addEventListener('change', loadRegister);
+      $('regFrom').addEventListener('change', loadRegister);
+      $('regTo').addEventListener('change', loadRegister);
       $('regSearch').addEventListener('keydown', ev => { if (ev.key === 'Enter') loadRegister(); });
 
       $('userMgrBtn').addEventListener('click', () => { $('adminMsg').innerHTML = ''; $('adminModal').classList.remove('hidden'); renderUsers(); });
@@ -1923,9 +2285,13 @@
       });
 
       // restore an existing session, otherwise show login
-      if (session && session.token) {
-        api('me').then(u => { session.user = u; sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); enterApp(); })
-                 .catch(e => { if (session) forceLogout(e.message); });
+      if (session && (session.token || session.offline)) {
+        api('me').then(u => { session.user = u; session.offline = false; sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); enterApp(); })
+                 .catch(e => {
+                   if (!session) return;
+                   if (e.network) { OFF.offline = true; enterApp(); return; }      // page reloaded without internet: stay in, work offline
+                   forceLogout(e.message);
+                 });
       } else {
         forceLogout('');
       }
