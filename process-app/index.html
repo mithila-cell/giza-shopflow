@@ -334,6 +334,18 @@
     </div>
   </div>
 
+  <!-- Shipment Confirmation: details + second confirmation -->
+  <div id="shipModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="card-title"><span>Confirm Shipment Complete</span><button type="button" class="btn-ghost btn-sm" id="shipModalClose">✕ Close</button></div>
+      <div id="shipModalBody"></div>
+      <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <button type="button" class="btn-success" id="shipModalOk">Yes, Shipment Complete</button>
+        <button type="button" class="btn-ghost" id="shipModalCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Change password modal -->
   <div id="pwModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:420px;">
@@ -696,7 +708,6 @@
             <tbody id="shBody"></tbody>
           </table>
         </div>
-        <div style="font-size:12px; color:var(--muted); margin-top:8px;">Confirm = this shipment is complete. It leaves the DIFOT "Ongoing" list and goes to "Completed". The remark is optional.</div>
       </div>
       <div class="card">
         <div class="card-title"><span>Recently confirmed</span></div>
@@ -721,7 +732,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-16.27';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-22.28';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1518,11 +1529,12 @@
 
     function qRender(stage) {
       const cfg = QCFG[stage], list = Q[stage];
+      const extra = stage === 'seconds' && secFormReady() ? 1 : 0;      // the entry being typed is added automatically by the button
       const n = qPending(stage).length;
       $(cfg.count).textContent = `${list.length} scanned` + (n !== list.length ? ` · ${n} waiting` : '');
       const go = $(cfg.go);
-      go.textContent = `${cfg.label} (${n})`;
-      go.disabled = n === 0;
+      go.textContent = `${cfg.label} (${n + extra})`;
+      go.disabled = n + extra === 0;
       $(cfg.clear).classList.toggle('hidden', list.length === 0);
       $(cfg.list).innerHTML = list.length ? list.map((it, i) => ({ it: it, i: i })).reverse().map(x =>
         `<div class="q-row ${x.it.state}"><span class="q-n">#${x.i + 1}</span><b>${esc(x.it.code)}</b>${x.it.qty ? `<span class="q-qty">${esc(x.it.qty)} pcs</span>` : ''}${x.it.reason ? `<span class="q-qty" style="color:var(--warn);">${esc(x.it.reason === 'Other' ? 'Other - ' + (x.it.other || '') : x.it.reason)}</span>` : ''}<span class="q-msg">${esc(x.it.msg)}</span><button type="button" data-qdel="${stage}:${x.i}" title="Remove">✕</button></div>`).join('')
@@ -1628,6 +1640,13 @@
       el.value = el.value.toUpperCase().trim();
       if (BARCODE_RE.test(el.value)) $('secQty').focus();
     }
+    // barcode + qty + reason all filled but "Add to list" not pressed yet
+    function secFormReady() {
+      const code = $('secBarcode').value.trim().toUpperCase(), qty = Number($('secQty').value);
+      if (!BARCODE_RE.test(code) || !Number.isInteger(qty) || qty < 1) return false;
+      const rs = secReasonPick();
+      return !!rs.reason && !(rs.reason === 'Other' && rs.other.length < 2);
+    }
     function secAdd() {
       const code = $('secBarcode').value.trim().toUpperCase();
       const qty = Number($('secQty').value);
@@ -1639,11 +1658,13 @@
       const why = qAdd('seconds', code, qty, rs);
       if (why) { toast(why, 'warn'); $('secBarcode').value = ''; $('secQty').value = ''; $('secBarcode').focus(); return; }
       $('secBarcode').value = ''; $('secQty').value = '';
+      qRender('seconds');
       $('secBarcode').focus();
     }
 
     async function qSubmit(stage) {
       const cfg = QCFG[stage];
+      if (stage === 'seconds' && secFormReady()) secAdd();
       const items = qPending(stage);
       if (!items.length) return;
       await guarded($(cfg.go), async () => {
@@ -1714,7 +1735,18 @@
     }
 
     /* ================= SHIPMENT CONFIRMATION ================= */
-    let shData = null, shArm = '';
+    let shData = null, shPending = null;
+    const shipModalHide = () => { $('shipModal').classList.add('hidden'); shPending = null; };
+    async function shipModalOk() {
+      if (!shPending) return;
+      const g = shPending.g, remark = shPending.remark;
+      await guarded($('shipModalOk'), async () => {
+        await api('shipConfirm', { customer: g.customer, poNo: g.poNo, color: g.color, remark });
+        toast('Shipment confirmed: ' + g.customer + ' / ' + g.poNo + ' / ' + g.color, 'ok');
+      });
+      shipModalHide();
+      loadShipment();
+    }
     async function loadShipment() {
       try { shData = await api('shipList'); renderShipment(); } catch (e) { toast(e.message); }
     }
@@ -1730,9 +1762,9 @@
           <td>${esc(g.lines.join(', '))}</td><td>${esc(fmtN(g.planned))}</td><td style="color:var(--accent-2); font-weight:700;">${esc(fmtN(g.packed))}</td>
           <td style="color:${short ? 'var(--warn)' : 'var(--accent-2)'};">${esc(fmtN(g.planned - g.packed))}</td><td>${shBar(shPct(g))}</td>
           <td><input type="text" id="shRem${i}" maxlength="200" placeholder="Remark (optional)" style="min-width:150px;" /></td>
-          <td><button type="button" class="btn-success btn-sm" data-shconf="${i}">${shArm === String(i) ? 'Click again to confirm' : 'Shipment Complete'}</button></td></tr>`;
+          <td><button type="button" class="btn-success btn-sm" data-shconf="${i}">Shipment Complete</button></td></tr>`;
       }).join('') : '<tr><td colspan="12" style="color:var(--muted);">Nothing in Packing In yet.</td></tr>';
-      const mine = session && session.user && session.user.isAdmin;
+      const mine = true;   // only the Planning Manager and the Admin can open this screen
       $('shDoneBody').innerHTML = shData.done.length ? shData.done.map((d, i) => {
         const p = shPct(d);
         return `<tr><td><strong>${esc(d.customer)}</strong></td><td>${esc(d.poNo)}</td><td>${esc(d.color)}</td><td>${esc(d.deliveryDate)}</td><td>${esc(fmtDT(d.confirmedAt))}</td>
@@ -1745,13 +1777,19 @@
       if (c) {
         const i = c.dataset.shconf, g = shData.ongoing[Number(i)];
         const remark = ($('shRem' + i).value || '').trim();
-        if (shArm !== String(i)) { shArm = String(i); renderShipment(); $('shRem' + i).value = remark; setTimeout(() => { if (shArm === String(i)) { shArm = ''; renderShipment(); } }, 5000); return; }
-        shArm = '';
-        await guarded(c, async () => {
-          await api('shipConfirm', { customer: g.customer, poNo: g.poNo, color: g.color, remark });
-          toast('Shipment confirmed: ' + g.customer + ' / ' + g.poNo + ' / ' + g.color, 'ok');
-        });
-        loadShipment();
+        const short = g.packed < g.planned, p = shPct(g);
+        const row = (k, v) => `<tr><td style="color:var(--muted); padding:5px 12px 5px 0; white-space:nowrap;">${k}</td><td style="padding:5px 0; font-weight:600;">${v}</td></tr>`;
+        $('shipModalBody').innerHTML = `<table style="width:100%;">
+          ${row('Customer', esc(g.customer))}${row('PO No', esc(g.poNo))}${row('Color', esc(g.color))}
+          ${row('Style', esc(g.styles.join(', ')))}${row('Order', esc(g.orders.join(', ')))}${row('Country', esc(g.country || '-'))}
+          ${row('Delivery Date', esc(g.deliveryDate || '-'))}${row('Lines', esc(g.lines.join(', ') || '-'))}
+          ${row('Planned Qty', esc(fmtN(g.planned)))}${row('Packed (good)', '<span style="color:var(--accent-2);">' + esc(fmtN(g.packed)) + '</span>')}
+          ${row('Balance', '<span style="color:' + (short ? 'var(--warn)' : 'var(--accent-2)') + ';">' + esc(fmtN(g.planned - g.packed)) + '</span>')}
+          ${row('Fill', p.toFixed(0) + '%')}${row('Remark', remark ? esc(remark) : '<span style="color:var(--muted); font-weight:400;">-</span>')}
+        </table>` + (short ? `<div style="margin-top:12px; padding:10px 12px; border:1px solid var(--warn); border-radius:10px; color:var(--warn); font-size:13px;">Only ${p.toFixed(0)}% of the planned Qty has reached Packing In (${esc(fmtN(g.planned - g.packed))} pcs short). Confirm only if this shipment is really complete.</div>` : '');
+        shPending = { g: g, remark: remark };
+        $('shipModal').classList.remove('hidden');
+        return;
       } else if (u) {
         const d = shData.done[Number(u.dataset.shundo)];
         if (!confirm('Put ' + d.customer + ' / ' + d.poNo + ' / ' + d.color + ' back to Ongoing?')) return;
@@ -2195,6 +2233,8 @@
       $('secBarcode').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if (BARCODE_RE.test($('secBarcode').value.trim())) $('secQty').focus(); else toast('Invalid Barcode No'); } });
       $('secQty').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); secAdd(); } });
       $('secAddBtn').addEventListener('click', secAdd);
+      ['secBarcode', 'secQty', 'secOther'].forEach(id => $(id).addEventListener('input', () => qRender('seconds')));
+      $('secReasons').addEventListener('change', () => qRender('seconds'));
       $('lineInRefresh').addEventListener('click', loadLineIn);
       $('corrForm').addEventListener('submit', onCorrection);
       $('secRefresh').addEventListener('click', loadSeconds);
@@ -2230,6 +2270,10 @@
       $('shRefresh').addEventListener('click', loadShipment);
       $('shSearch').addEventListener('input', renderShipment);
       $('tab-shipment').addEventListener('click', onShipClick);
+      $('shipModalOk').addEventListener('click', shipModalOk);
+      $('shipModalCancel').addEventListener('click', shipModalHide);
+      $('shipModalClose').addEventListener('click', shipModalHide);
+      $('shipModal').addEventListener('click', ev => { if (ev.target === $('shipModal')) shipModalHide(); });
       $('regStatus').addEventListener('change', loadRegister);
       $('regLine').addEventListener('change', loadRegister);
       $('regFrom').addEventListener('change', loadRegister);
