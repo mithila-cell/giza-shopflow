@@ -735,7 +735,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-22.32';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-22.33';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1366,6 +1366,7 @@
       const box = $('orderSizes'), f = { orderNo: $('gOrder').value.trim(), styleNo: $('gStyle').value.trim(), poNo: $('gPo').value.trim(), color: $('gColor').value.trim() };
       if (!f.orderNo || !f.styleNo || !f.poNo || !f.color || OFF.offline) { box.innerHTML = ''; return; }
       const my = ++osSeq;
+      box.innerHTML = `<div class="hint" style="margin:12px 0 0;">Loading size wise details…</div>`;
       let r;
       try { r = await api('orderSizes', f); } catch (e) { if (my === osSeq) box.innerHTML = ''; return; }
       if (my !== osSeq) return;
