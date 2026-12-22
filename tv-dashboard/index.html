@@ -41,6 +41,16 @@
   .line-tv-card.hold { border-color: var(--danger); box-shadow: 0 0 0 1px rgba(239,68,68,.35), inset 0 0 24px rgba(239,68,68,.10); }
   .line-tv-card.low { border-color: #f97316; animation: orangeBlink 2.2s infinite ease-in-out; }
   .line-tv-card.open { border-color: rgba(34,197,94,.65); box-shadow: 0 0 0 1px rgba(34,197,94,.25), inset 0 0 20px rgba(34,197,94,.06); }
+  /* a starved (orange) line that has had NO Line In for 5 minutes or more: the whole card flashes through 4 colours */
+  @keyframes starve4 {
+    0%, 100% { background: rgba(249,115,22,.55); border-color: #fdba74; box-shadow: 0 0 26px rgba(249,115,22,.95), inset 0 0 26px rgba(249,115,22,.55); }
+    25%      { background: rgba(239,68,68,.55);  border-color: #fca5a5; box-shadow: 0 0 26px rgba(239,68,68,.95),  inset 0 0 26px rgba(239,68,68,.55); }
+    50%      { background: rgba(250,204,21,.50); border-color: #fef08a; box-shadow: 0 0 26px rgba(250,204,21,.95), inset 0 0 26px rgba(250,204,21,.50); }
+    75%      { background: rgba(248,250,252,.42); border-color: #ffffff; box-shadow: 0 0 26px rgba(255,255,255,.90), inset 0 0 26px rgba(255,255,255,.40); }
+  }
+  .line-tv-card.starved { border-width: 3px; animation: starve4 2s infinite linear; }
+  .line-tv-card.starved .pill { background: #fff; color: #7c2d12; border-color: #fff; animation: none; }
+  .noinput { font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 0 6px rgba(0,0,0,.6); }
   .line-tv-card.nodata { opacity: .55; }
   .progress-bar { width: 100%; height: 8px; background: #0b1120; border-radius: 999px; overflow: hidden; margin-top: 4px; border: 1px solid var(--border); }
   .progress-fill { height: 100%; transition: width .25s ease; }
@@ -76,12 +86,23 @@
   const FAST_SEC = 5, SLOW_SEC = 15;            // refresh every 5 s; if the server answers slowly (> 3 s) it backs off to every 15 s
   const LINES = Array.from({ length: 27 }, (_, i) => 'B' + (i + 1));
 
+  // Colours follow the STD WIP set in Shop Flow for each line:
+  //   ORANGE  below 35.7% of STD WIP (the line needs input; the card blinks)     GREEN  from there up to STD WIP + 100 pcs     RED  above STD WIP + 100 pcs
+  const LOW_PCT = 0.357, HOLD_EXTRA = 100;
+  const STARVE_MIN = 5;          // orange and no Line In for this many minutes -> the card flashes in 4 colours
+  const ACTIVE_HOURS = 10;       // only a line that had a Line In within the last 10 hours is "running" (an idle line is not flashed all night)
   function getWipZone(wip, limit) {
-    const maxCap = 400;
-    const greenLimit = 360;                     // fixed TV rule: above 360 = red, whatever STD WIP is set to in the system
-    if (wip < 150) return { zone: 'low', pillClass: 'pill-low', color: '#fb923c', barColor: '#f97316', badge: 'LOW' };
-    if (wip <= greenLimit) return { zone: 'open', pillClass: 'pill-open', color: '#4ade80', barColor: 'var(--accent-2)', badge: 'OK' };
+    const std = Number(limit) > 0 ? Number(limit) : 360;
+    if (wip < std * LOW_PCT) return { zone: 'low', pillClass: 'pill-low', color: '#fb923c', barColor: '#f97316', badge: 'LOW' };
+    if (wip <= std + HOLD_EXTRA) return { zone: 'open', pillClass: 'pill-open', color: '#4ade80', barColor: 'var(--accent-2)', badge: 'OK' };
     return { zone: 'hold', pillClass: 'pill-hold', color: '#f87171', barColor: 'var(--danger)', badge: 'HOLD' };
+  }
+  // minutes since the last Line In of a line, measured with the SERVER's clock (feedAt and lastIn are both server time); null = unknown
+  let feedAt = '';
+  const serverMs = s => /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(String(s || '')) ? Date.parse(String(s).replace(' ', 'T') + 'Z') : NaN;
+  function minutesSinceIn(d) {
+    const a = serverMs(feedAt), b = serverMs(d && d.lastIn);
+    return isNaN(a) || isNaN(b) ? null : Math.max(0, (a - b) / 60000);
   }
 
   // small bar: trims status of the pcs already Line In and still in the line  (green = Ready, amber = Waiting, red = Not Ready)
@@ -107,17 +128,20 @@
       }
       const wip = Number(d.wip) || 0, limit = Number(d.limit) || 360;
       const z = getWipZone(wip, limit);
+      const gap = minutesSinceIn(d);
+      const starved = z.zone === 'low' && gap !== null && gap >= STARVE_MIN && gap <= ACTIVE_HOURS * 60;
       const pct = Math.min(100, Math.round((wip / 400) * 100));
       return `
-        <div class="line-tv-card ${z.zone}">
+        <div class="line-tv-card ${z.zone}${starved ? ' starved' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
             <span style="font-size:15px; font-weight:800;">${line}</span>
-            <span class="pill ${z.pillClass}" style="padding:2px 6px; font-size:10px;">${z.badge}</span>
+            <span class="pill ${z.pillClass}" style="padding:2px 6px; font-size:10px;">${starved ? 'NO INPUT' : z.badge}</span>
           </div>
           <div style="margin:4px 0;">
             <div style="font-size:26px; font-weight:800; line-height:1.1; color:${z.color};">${wip} <span style="font-size:11px; font-weight:600; color:var(--muted);">pcs</span></div>
           </div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%; background:${z.barColor};"></div></div>
+          ${starved ? `<div class="noinput">No Line In for ${Math.floor(gap)} min</div>` : ''}
           ${trimsBlock(d.trims)}
         </div>`;
     }).join('');
@@ -159,6 +183,7 @@
     try {
       const feed = await callApi({ action: 'tvWip' });
       data = {};
+      feedAt = feed.at || '';
       feed.lines.forEach(r => { data[r.line] = r; });
       loaded = true;
       slow = (Date.now() - t0) > 3000;
