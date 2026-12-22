@@ -1494,7 +1494,7 @@
     const QCFG = {
       linein: {
         input: 'lineInInput', list: 'lineInQList', count: 'lineInQCount', go: 'lineInQGo', clear: 'lineInQClear', result: 'lineInResult',
-        label: 'Line In All', title: 'LINE IN', action: 'lineInMany', load: () => loadLineIn(),
+        label: 'Line In All', title: 'LINE IN', action: 'lineInMany', load: () => loadLineIn(), clearOk: true,   // Line In: scanned bundles that went in are removed from the list at once (failed ones stay in red)
         build: items => ({ barcodes: items.map(i => i.code) }),
         okMsg: (it, r) => `${r.bundle.origQty} pcs → ${r.bundle.lineNo} (WIP ${r.newWip}/${r.limit})`,
         refresh: rf => renderLineIn(rf.wip, rf.chips)
@@ -1689,6 +1689,7 @@
             if (x && x.ok) { it.state = 'ok'; it.msg = cfg.okMsg(it, x); }
             else { it.state = 'fail'; it.msg = x ? x.error : 'No answer for this barcode'; }
           });
+          if (cfg.clearOk) Q[stage] = Q[stage].filter(i => i.state !== 'ok');
           const bad = r.failCount, good = r.okCount;
           $(cfg.result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>${cfg.title}: ${good} OK, ${bad} FAILED</strong>${bad ? ' — failed barcodes stay in the list in red with the reason. Remove them with ✕.' : ''}</div>`;
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
