@@ -467,6 +467,7 @@
             <div class="field"><label>Size</label><input type="text" class="caps" id="gSize" maxlength="20" required /></div>
             <div class="field"><label>Qty (pcs)</label><input type="number" id="gQty" min="1" required /></div>
           </div>
+          <div id="orderSizes"></div>
           <div id="splitPreview" class="hint" style="margin:12px 0 0;"></div>
           <div style="margin-top:14px;"><button type="submit" class="btn-primary btn-lg">Generate Bundles &amp; Barcodes</button></div>
         </form>
@@ -734,7 +735,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-22.31';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-22.32';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1230,18 +1231,46 @@
       const rows = planRows.filter(p => !q || [p.orderNo, p.styleNo, p.poNo, p.color, p.sizes, p.customer, p.country].join(' ').toLowerCase().indexOf(q) >= 0);
       $('plCount').textContent = `${rows.length} orders`;
       const total = p => sizeTotal(sizeEntries(p));
-      const line = p => `<tr>
-        <td><strong>${esc(p.orderNo)}</strong></td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
-        <td class="wrap">${esc(sizeEntries(p).map(z => z.qty ? `${z.size}: ${z.qty}` : z.size).join(' · ') || '—')}</td>
-        <td><strong>${sizeEntries(p).some(z => z.qty) ? esc(fmtN(total(p))) : '—'}</strong></td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
-        <td>${p.cutQty > 0 ? `<strong style="color:var(--accent-2);">${esc(fmtN(p.cutQty))}</strong>${total(p) ? ` <span style="font-size:11px; color:var(--muted);">(${Math.round(p.cutQty / total(p) * 100)}%)</span>` : ''}` : '<span style="color:var(--muted);">—</span>'}</td>
+      // one order can sit in BOTH groups: sizes already cut (barcodes made) go to GENERATED, what is still left to cut stays in NOT GENERATED
+      const split = p => {
+        const ents = sizeEntries(p), cs = p.cutSizes || {}, U = s => String(s).toUpperCase();
+        const gen = [], pend = [];
+        ents.forEach(z => {
+          const c = Number(cs[U(z.size)]) || 0;
+          if (c > 0) gen.push({ size: z.size, cut: c, planned: z.qty });
+          if (z.qty ? c < z.qty : c === 0) pend.push({ size: z.size, left: z.qty ? z.qty - c : null });
+        });
+        Object.keys(cs).forEach(k => { if (cs[k] > 0 && !ents.some(z => U(z.size) === k)) gen.push({ size: k, cut: cs[k], planned: null }); });
+        return { gen: gen, pend: pend };
+      };
+      const line = (p, mode, both) => {
+        const sp = split(p), pend = mode === 'pend';
+        const tag = both ? ` <span style="font-size:10px; font-weight:800; color:var(--warn); border:1px solid var(--warn); border-radius:6px; padding:0 5px;">PART</span>` : '';
+        const sizesTxt = pend
+          ? (sp.pend.some(z => z.left) ? 'Balance: ' : '') + (sp.pend.map(z => z.left ? `${z.size}: ${fmtN(z.left)}` : z.size).join(' · ') || '—')
+          : (sp.gen.map(z => `${z.size}: ${fmtN(z.cut)}${z.planned ? '/' + fmtN(z.planned) : ''}`).join(' · ') || '—');
+        const left = sp.pend.reduce((a, z) => a + (z.left || 0), 0);
+        const totTxt = pend ? (left ? `<strong style="color:var(--warn);">${esc(fmtN(left))}</strong> <span style="font-size:11px; color:var(--muted);">of ${esc(fmtN(total(p)))}</span>` : (sizeEntries(p).some(z => z.qty) ? esc(fmtN(total(p))) : '—'))
+          : (sizeEntries(p).some(z => z.qty) ? `<strong>${esc(fmtN(total(p)))}</strong>` : '—');
+        return `<tr>
+        <td><strong>${esc(p.orderNo)}</strong>${tag}</td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
+        <td class="wrap">${esc(sizesTxt)}</td>
+        <td>${totTxt}</td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
+        <td>${!pend && p.cutQty > 0 ? `<strong style="color:var(--accent-2);">${esc(fmtN(p.cutQty))}</strong>${total(p) ? ` <span style="font-size:11px; color:var(--muted);">(${Math.round(p.cutQty / total(p) * 100)}%)</span>` : ''}` : '<span style="color:var(--muted);">—</span>'}</td>
         <td>${esc(p.customer)}</td><td>${esc(p.country)}</td><td>${esc(fmtDate(p.deliveryDate))}</td>
         <td class="wo"><button type="button" class="btn-ghost btn-sm" data-edit="${planRows.indexOf(p)}">Edit</button></td></tr>`;
+      };
       const head = (txt, n, color) => `<tr><td colspan="13" style="background:var(--bg); font-weight:800; color:${color}; letter-spacing:.3px;">${txt} (${n})</td></tr>`;
-      const gen = rows.filter(p => p.cutQty > 0), notGen = rows.filter(p => !(p.cutQty > 0));
+      const notGen = [], gen = [], both = new Set();
+      rows.forEach(p => {
+        const sp = split(p), hasGen = sp.gen.length > 0, hasPend = sp.pend.length > 0;
+        if (hasGen && hasPend) both.add(p);
+        if (hasGen) gen.push(p);
+        if (hasPend || !hasGen) notGen.push(p);
+      });
       $('planBody').innerHTML = rows.length
-        ? (notGen.length ? head('BARCODES NOT GENERATED YET', notGen.length, 'var(--warn)') + notGen.map(line).join('') : '')
-          + (gen.length ? head('BARCODES GENERATED', gen.length, 'var(--accent-2)') + gen.map(line).join('') : '')
+        ? (notGen.length ? head('BARCODES NOT GENERATED YET', notGen.length, 'var(--warn)') + notGen.map(p => line(p, 'pend', both.has(p))).join('') : '')
+          + (gen.length ? head('BARCODES GENERATED', gen.length, 'var(--accent-2)') + gen.map(p => line(p, 'gen', both.has(p))).join('') : '')
         : `<tr><td colspan="13" style="color:var(--muted);">No orders yet</td></tr>`;
     }
 
@@ -1330,6 +1359,33 @@
       }
     }
 
+    // size wise Planned / Cut / Packing In / Balance for the order typed in the Generate form
+    let osTimer = null, osSeq = 0;
+    function orderSizesSoon() { clearTimeout(osTimer); osTimer = setTimeout(loadOrderSizes, 450); }
+    async function loadOrderSizes() {
+      const box = $('orderSizes'), f = { orderNo: $('gOrder').value.trim(), styleNo: $('gStyle').value.trim(), poNo: $('gPo').value.trim(), color: $('gColor').value.trim() };
+      if (!f.orderNo || !f.styleNo || !f.poNo || !f.color || OFF.offline) { box.innerHTML = ''; return; }
+      const my = ++osSeq;
+      let r;
+      try { r = await api('orderSizes', f); } catch (e) { if (my === osSeq) box.innerHTML = ''; return; }
+      if (my !== osSeq) return;
+      if (!r.found) { box.innerHTML = `<div class="hint" style="margin:12px 0 0; color:var(--warn);">This Order / Style / PO / Color is not in Planning.</div>`; return; }
+      let tp = 0, tc = 0, tk = 0;
+      const td = 'padding:6px 8px; text-align:right;';
+      const body = r.sizes.map(z => {
+        tp += z.planned; tc += z.cut; tk += z.packed;
+        const bal = z.balance, col = bal > 0 ? 'var(--warn)' : bal < 0 ? '#93c5fd' : 'var(--accent-2)';
+        const bg = bal > 0 && z.packed > 0 ? 'background:rgba(245,158,11,.10);' : '';
+        return `<tr data-ossize="${esc(z.size)}" style="cursor:pointer; ${bg}"><td style="padding:6px 8px;"><strong>${esc(z.size)}</strong></td>
+          <td style="${td}">${esc(fmtN(z.planned))}</td><td style="${td}">${esc(fmtN(z.cut))}</td><td style="${td} color:var(--accent-2); font-weight:700;">${esc(fmtN(z.packed))}</td>
+          <td style="${td} color:${col}; font-weight:800;">${esc(fmtN(bal))}</td><td style="${td} color:${z.toCut > 0 ? 'var(--warn)' : 'var(--muted)'};">${esc(fmtN(z.toCut))}</td></tr>`;
+      }).join('');
+      box.innerHTML = `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise · ${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(r.color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span></div>
+        <div style="overflow-x:auto; margin-top:6px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead><tr style="color:var(--muted); font-size:11.5px;"><th style="padding:6px 8px; text-align:left;">Size</th><th style="padding:6px 8px; text-align:right;">Planned</th><th style="padding:6px 8px; text-align:right;">Cut (barcodes)</th><th style="padding:6px 8px; text-align:right;">Packing In</th><th style="padding:6px 8px; text-align:right;">Balance</th><th style="padding:6px 8px; text-align:right;">Left to cut</th></tr></thead>
+        <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td}">${esc(fmtN(tc))}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td style="${td}"></td></tr></tbody></table></div>`;
+    }
+
     async function onCreateCut(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
@@ -1342,6 +1398,7 @@
           renderBatch();
           setMsg('cutMsg', 'ok', `Created ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs: [${esc(r.split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
           $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
+          loadOrderSizes();
           offTopUp();
         } catch (err) {
           if (err.network) {
@@ -2260,6 +2317,8 @@
 
       $('cutForm').addEventListener('submit', onCreateCut);
       $('gQty').addEventListener('input', onQtyInput);
+      ['gOrder', 'gStyle', 'gPo', 'gColor'].forEach(id => $(id).addEventListener('input', orderSizesSoon));
+      $('orderSizes').addEventListener('click', ev => { const tr = ev.target.closest('[data-ossize]'); if (tr) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); } });
       $('printBatchBtn').addEventListener('click', onPrintOriginal);
 
       Object.keys(QCFG).forEach(st => {
