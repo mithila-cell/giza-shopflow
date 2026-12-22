@@ -87,7 +87,7 @@
 
     /* scan lists (Line In / 2nd Garment In / Packing In) */
     .q-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; font-size: 13px; font-weight: 700; }
-    .q-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: #0d1526; }
+    .q-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: #0d1526; }
     .q-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid rgba(42,58,82,.6); font-size: 13px; }
     .q-row:last-child { border-bottom: 0; }
     .q-row .q-n { color: var(--muted); min-width: 30px; font-size: 11.5px; }
@@ -98,7 +98,7 @@
     .q-row.ok { background: rgba(34,197,94,.10); } .q-row.ok .q-msg { color: #86efac; }
     .q-row.fail { background: rgba(239,68,68,.12); } .q-row.fail .q-msg { color: #fca5a5; font-weight: 600; white-space: normal; }
     .q-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
-    .q-go { width: 100%; margin-top: 12px; font-size: 16px; padding: 14px 18px; }
+    .q-go { width: 100%; margin: 12px 0 8px; font-size: 16px; padding: 14px 18px; }
     .scan-big { width: 100%; font-size: 16px; padding: 12px 14px; }
     td.wrap { white-space: normal; min-width: 130px; max-width: 260px; }
     .user-profile-badge { display: inline-flex; flex-direction: column; padding: 4px 12px; border-radius: 10px; background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.45); line-height: 1.2; }
@@ -338,7 +338,7 @@
 
   <!-- Shipment Confirmation: details + second confirmation -->
   <div id="shipModal" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width:520px;">
+    <div class="modal-card" style="max-width:640px;">
       <div class="card-title"><span>Confirm Shipment Complete</span><button type="button" class="btn-ghost btn-sm" id="shipModalClose">✕ Close</button></div>
       <div id="shipModalBody"></div>
       <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
@@ -531,11 +531,11 @@
         <div class="card">
           <div class="card-title">Line In - Scan Barcodes</div>
           <input type="text" class="caps scan-big" id="lineInInput" placeholder="Scan Barcode No (each scan is added to the list)" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button type="button" class="btn-primary q-go" id="lineInQGo" disabled>Line In All (0)</button>
+          <div id="lineInResult"></div>
           <div class="quick-chips" id="lineInQuickChips"></div>
           <div class="q-head"><span id="lineInQCount">0 scanned</span><button type="button" class="btn-ghost btn-sm" id="lineInQClear">Clear list</button></div>
           <div class="q-list" id="lineInQList"></div>
-          <button type="button" class="btn-primary q-go" id="lineInQGo" disabled>Line In All (0)</button>
-          <div id="lineInResult"></div>
         </div>
         <div class="card">
           <div class="card-title"><span>Live Line WIP vs STD WIP</span><button class="btn-ghost btn-sm" id="lineInRefresh">Refresh</button></div>
@@ -564,11 +564,11 @@
             <input type="text" id="secOther" class="hidden" maxlength="80" placeholder="Type the defect" autocomplete="off" style="margin-top:8px;" />
           </div>
           <div style="margin-top:10px;"><button type="button" class="btn-ghost btn-sm" id="secAddBtn">+ Add to list</button></div>
+          <button type="button" class="btn-warn q-go" id="secQGo" disabled>Deduct All (0)</button>
+          <div id="secResult"></div>
           <div class="quick-chips" id="secondsQuickChips"></div>
           <div class="q-head"><span id="secQCount">0 scanned</span><button type="button" class="btn-ghost btn-sm" id="secQClear">Clear list</button></div>
           <div class="q-list" id="secQList"></div>
-          <button type="button" class="btn-warn q-go" id="secQGo" disabled>Deduct All (0)</button>
-          <div id="secResult"></div>
 
           <details>
             <summary>Correct a wrong 2nd entry (Authority Password)</summary>
@@ -611,11 +611,11 @@
       <div class="card">
         <div class="card-title">Packing In - Scan Barcodes</div>
         <input type="text" class="caps scan-big" id="packInput" placeholder="Scan Barcode No (each scan is added to the list)" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <button type="button" class="btn-success q-go" id="packQGo" disabled>Packing In All (0)</button>
+        <div id="packResult"></div>
         <div class="quick-chips" id="packingQuickChips"></div>
         <div class="q-head"><span id="packQCount">0 scanned</span><button type="button" class="btn-ghost btn-sm" id="packQClear">Clear list</button></div>
         <div class="q-list" id="packQList"></div>
-        <button type="button" class="btn-success q-go" id="packQGo" disabled>Packing In All (0)</button>
-        <div id="packResult"></div>
       </div>
       <div class="card">
         <div class="card-title"><span>Packing In History</span><button class="btn-ghost btn-sm" id="packRefresh">Refresh</button></div>
@@ -1494,7 +1494,7 @@
     const QCFG = {
       linein: {
         input: 'lineInInput', list: 'lineInQList', count: 'lineInQCount', go: 'lineInQGo', clear: 'lineInQClear', result: 'lineInResult',
-        label: 'Line In All', title: 'LINE IN', action: 'lineInMany', load: () => loadLineIn(),
+        label: 'Line In All', title: 'LINE IN', action: 'lineInMany', load: () => loadLineIn(), clearOk: true,   // Line In: scanned bundles that went in are removed from the list at once (failed ones stay in red)
         build: items => ({ barcodes: items.map(i => i.code) }),
         okMsg: (it, r) => `${r.bundle.origQty} pcs → ${r.bundle.lineNo} (WIP ${r.newWip}/${r.limit})`,
         refresh: rf => renderLineIn(rf.wip, rf.chips)
@@ -1508,7 +1508,7 @@
       },
       packing: {
         input: 'packInput', list: 'packQList', count: 'packQCount', go: 'packQGo', clear: 'packQClear', result: 'packResult',
-        label: 'Packing In All', title: 'PACKING IN', action: 'packOutMany', load: () => loadPacking(),
+        label: 'Packing In All', title: 'PACKING IN', action: 'packOutMany', load: () => loadPacking(), clearOk: true,
         build: items => ({ barcodes: items.map(i => i.code) }),
         okMsg: (it, r) => `${r.packedGood} good packed (${r.secondExcluded} 2nd), WIP −${r.wipCleared}`,
         refresh: rf => renderPacking(rf.stats, rf.chips, rf.logs)
@@ -1689,6 +1689,7 @@
             if (x && x.ok) { it.state = 'ok'; it.msg = cfg.okMsg(it, x); }
             else { it.state = 'fail'; it.msg = x ? x.error : 'No answer for this barcode'; }
           });
+          if (cfg.clearOk) Q[stage] = Q[stage].filter(i => i.state !== 'ok');
           const bad = r.failCount, good = r.okCount;
           $(cfg.result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>${cfg.title}: ${good} OK, ${bad} FAILED</strong>${bad ? ' — failed barcodes stay in the list in red with the reason. Remove them with ✕.' : ''}</div>`;
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
@@ -1785,6 +1786,35 @@
           <td>${mine ? `<button type="button" class="btn-ghost btn-sm" data-shundo="${i}">Undo</button>` : ''}</td></tr>`;
       }).join('') : '<tr><td colspan="11" style="color:var(--muted);">Nothing confirmed yet.</td></tr>';
     }
+    // size-wise Planned / Packed / Balance inside the confirm box; short sizes are highlighted
+    function shipSizesHtml(g) {
+      const m = {}, order = [];
+      (g.sizes || []).forEach(s => {
+        const k = [s.styleNo, s.orderNo, s.size].join('|');
+        if (!m[k]) { m[k] = { styleNo: s.styleNo, orderNo: s.orderNo, size: s.size, planned: 0, packed: 0 }; order.push(k); }
+        m[k].planned += Number(s.planned) || 0; m[k].packed += Number(s.packed) || 0;
+      });
+      const rows = order.map(k => m[k]);
+      if (!rows.length) return '';
+      const multi = new Set(rows.map(r => r.styleNo + '|' + r.orderNo)).size > 1;
+      let tp = 0, tk = 0;
+      const td = 'padding:6px 8px; text-align:right;';
+      const body = rows.map(r => {
+        tp += r.planned; tk += r.packed;
+        const bal = r.planned - r.packed, st = bal > 0 ? 'short' : bal < 0 ? 'over' : 'full';
+        const bg = st === 'short' ? 'background:rgba(245,158,11,.16);' : st === 'over' ? 'background:rgba(59,130,246,.14);' : '';
+        const col = st === 'short' ? 'var(--warn)' : st === 'over' ? '#93c5fd' : 'var(--accent-2)';
+        const tag = st === 'short' ? 'SHORT ' + esc(fmtN(bal)) : st === 'over' ? 'EXTRA ' + esc(fmtN(-bal)) : 'FULL';
+        return `<tr style="${bg}">${multi ? `<td style="padding:6px 8px; color:var(--muted);">${esc(r.styleNo)} / ${esc(r.orderNo)}</td>` : ''}<td style="padding:6px 8px;"><strong>${esc(r.size)}</strong></td>
+          <td style="${td}">${esc(fmtN(r.planned))}</td><td style="${td} color:var(--accent-2); font-weight:700;">${esc(fmtN(r.packed))}</td>
+          <td style="${td} color:${col}; font-weight:800;">${esc(fmtN(bal))}</td><td style="padding:6px 8px; color:${col}; font-weight:800; font-size:12px; white-space:nowrap;">${tag}</td></tr>`;
+      }).join('');
+      const shortN = rows.filter(r => r.planned > r.packed).length;
+      return `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise${shortN ? ` <span style="color:var(--warn);">· ${shortN} size(s) not complete</span>` : ' <span style="color:var(--accent-2);">· all sizes complete</span>'}</div>
+        <div style="overflow-x:auto; margin-top:6px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead><tr style="color:var(--muted); font-size:11.5px;">${multi ? '<th style="padding:6px 8px; text-align:left;">Style / Order</th>' : ''}<th style="padding:6px 8px; text-align:left;">Size</th><th style="padding:6px 8px; text-align:right;">Planned</th><th style="padding:6px 8px; text-align:right;">Packed</th><th style="padding:6px 8px; text-align:right;">Balance</th><th></th></tr></thead>
+        <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;">${multi ? '<td></td>' : ''}<td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td></td></tr></tbody></table></div>`;
+    }
     async function onShipClick(ev) {
       const c = ev.target.closest('[data-shconf]'), u = ev.target.closest('[data-shundo]');
       if (c) {
@@ -1799,7 +1829,7 @@
           ${row('Planned Qty', esc(fmtN(g.planned)))}${row('Packed (good)', '<span style="color:var(--accent-2);">' + esc(fmtN(g.packed)) + '</span>')}
           ${row('Balance', '<span style="color:' + (short ? 'var(--warn)' : 'var(--accent-2)') + ';">' + esc(fmtN(g.planned - g.packed)) + '</span>')}
           ${row('Fill', p.toFixed(0) + '%')}${row('Remark', remark ? esc(remark) : '<span style="color:var(--muted); font-weight:400;">-</span>')}
-        </table>` + (short ? `<div style="margin-top:12px; padding:10px 12px; border:1px solid var(--warn); border-radius:10px; color:var(--warn); font-size:13px;">Only ${p.toFixed(0)}% of the planned Qty has reached Packing In (${esc(fmtN(g.planned - g.packed))} pcs short). Confirm only if this shipment is really complete.</div>` : '');
+        </table>` + shipSizesHtml(g) + (short ? `<div style="margin-top:12px; padding:10px 12px; border:1px solid var(--warn); border-radius:10px; color:var(--warn); font-size:13px;">Only ${p.toFixed(0)}% of the planned Qty has reached Packing In (${esc(fmtN(g.planned - g.packed))} pcs short). Confirm only if this shipment is really complete.</div>` : '');
         shPending = { g: g, remark: remark };
         $('shipModal').classList.remove('hidden');
         return;

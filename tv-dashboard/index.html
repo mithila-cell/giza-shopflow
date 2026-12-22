@@ -130,12 +130,12 @@
       const z = getWipZone(wip, limit);
       const gap = minutesSinceIn(d);
       const starved = z.zone === 'low' && gap !== null && gap >= STARVE_MIN && gap <= ACTIVE_HOURS * 60;
-      const pct = Math.min(100, Math.round((wip / 400) * 100));
+      const pct = Math.min(100, Math.round((wip / limit) * 100));
       return `
         <div class="line-tv-card ${z.zone}${starved ? ' starved' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
             <span style="font-size:15px; font-weight:800;">${line}</span>
-            <span class="pill ${z.pillClass}" style="padding:2px 6px; font-size:10px;">${starved ? 'NO INPUT' : z.badge}</span>
+            <span class="pill ${z.pillClass}" style="padding:2px 6px; font-size:10px;">${starved && wip === 0 ? 'NO INPUT' : z.badge}</span>
           </div>
           <div style="margin:4px 0;">
             <div style="font-size:26px; font-weight:800; line-height:1.1; color:${z.color};">${wip} <span style="font-size:11px; font-weight:600; color:var(--muted);">pcs</span></div>
