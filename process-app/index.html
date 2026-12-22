@@ -442,7 +442,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Sizes / Qty</th><th>Total Qty</th><th>SMV</th><th>Extra %</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
+              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Sizes / Qty</th><th>Total Qty</th><th>SMV</th><th>Extra %</th><th>Cut Qty</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
               <tbody id="planBody"></tbody>
             </table>
           </div>
@@ -732,7 +732,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-22.28';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-22.29';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1224,13 +1224,20 @@
       const q = $('plSearch').value.trim().toLowerCase();
       const rows = planRows.filter(p => !q || [p.orderNo, p.styleNo, p.poNo, p.color, p.sizes, p.customer, p.country].join(' ').toLowerCase().indexOf(q) >= 0);
       $('plCount').textContent = `${rows.length} orders`;
-      $('planBody').innerHTML = rows.length ? rows.map(p => `<tr>
+      const total = p => sizeTotal(sizeEntries(p));
+      const line = p => `<tr>
         <td><strong>${esc(p.orderNo)}</strong></td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
         <td class="wrap">${esc(sizeEntries(p).map(z => z.qty ? `${z.size}: ${z.qty}` : z.size).join(' · ') || '—')}</td>
-        <td><strong>${sizeEntries(p).some(z => z.qty) ? esc(fmtN(sizeTotal(sizeEntries(p)))) : '—'}</strong></td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
+        <td><strong>${sizeEntries(p).some(z => z.qty) ? esc(fmtN(total(p))) : '—'}</strong></td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
+        <td>${p.cutQty > 0 ? `<strong style="color:var(--accent-2);">${esc(fmtN(p.cutQty))}</strong>${total(p) ? ` <span style="font-size:11px; color:var(--muted);">(${Math.round(p.cutQty / total(p) * 100)}%)</span>` : ''}` : '<span style="color:var(--muted);">—</span>'}</td>
         <td>${esc(p.customer)}</td><td>${esc(p.country)}</td><td>${esc(fmtDate(p.deliveryDate))}</td>
-        <td class="wo"><button type="button" class="btn-ghost btn-sm" data-edit="${planRows.indexOf(p)}">Edit</button></td></tr>`).join('')
-        : `<tr><td colspan="12" style="color:var(--muted);">No orders yet</td></tr>`;
+        <td class="wo"><button type="button" class="btn-ghost btn-sm" data-edit="${planRows.indexOf(p)}">Edit</button></td></tr>`;
+      const head = (txt, n, color) => `<tr><td colspan="13" style="background:var(--bg); font-weight:800; color:${color}; letter-spacing:.3px;">${txt} (${n})</td></tr>`;
+      const gen = rows.filter(p => p.cutQty > 0), notGen = rows.filter(p => !(p.cutQty > 0));
+      $('planBody').innerHTML = rows.length
+        ? (notGen.length ? head('BARCODES NOT GENERATED YET', notGen.length, 'var(--warn)') + notGen.map(line).join('') : '')
+          + (gen.length ? head('BARCODES GENERATED', gen.length, 'var(--accent-2)') + gen.map(line).join('') : '')
+        : `<tr><td colspan="13" style="color:var(--muted);">No orders yet</td></tr>`;
     }
 
     async function loadPlanning() {
@@ -1380,7 +1387,7 @@
       try {
         const wip = await api('lineWip');
         $('wipLimitsEditor').innerHTML = wip.map(r => `
-          <div class="field"><label>${esc(r.line)} STD WIP</label><input type="number" min="0" max="400" data-limit-line="${esc(r.line)}" value="${esc(r.limit)}" /></div>`).join('');
+          <div class="field"><label>${esc(r.line)} STD WIP</label><input type="number" min="0" max="1000" data-limit-line="${esc(r.line)}" value="${esc(r.limit)}" /></div>`).join('');
       } catch (e) { toast(e.message); }
     }
     async function onSaveLimits(e) {
@@ -1388,7 +1395,8 @@
         const limits = {};
         document.querySelectorAll('[data-limit-line]').forEach(i => { limits[i.dataset.limitLine] = i.value; });
         try {
-          await api('setLimits', { limits });
+          const saved = await api('setLimits', { limits });
+          document.querySelectorAll('[data-limit-line]').forEach(i => { if (saved && saved[i.dataset.limitLine] !== undefined) i.value = saved[i.dataset.limitLine]; });   // show what the server really kept
           $('limitsMsg').innerHTML = '<span style="color:var(--accent-2); font-weight:700;">STD WIP limits updated.</span>';
         } catch (err) { $('limitsMsg').innerHTML = `<span style="color:var(--danger); font-weight:700;">${esc(err.message)}</span>`; }
       });
