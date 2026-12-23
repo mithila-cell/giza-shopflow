@@ -735,7 +735,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-22.33';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-22.34';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1039,6 +1039,7 @@
             if (e.network || !session) break;
             if (e.code === 'AUTH') break;
             if (/not found/i.test(e.message) && first.type === 'trims') offRetryLater(first, 'Waiting: ' + e.message);
+            else if (/do not match Planning/i.test(e.message) && first.type === 'cut') offRetryLater(first, 'Waiting for Planning: ' + e.message);   // Planning may be entered/fixed a little later: try again for up to 24 h
             else { first.state = 'fail'; first.msg = e.message; }
           }
           offSave();
