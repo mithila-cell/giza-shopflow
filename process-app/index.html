@@ -295,6 +295,26 @@
     .wip-std { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .wip-bar { height: 5px; border-radius: 3px; background: #26262a; overflow: hidden; } .wip-bar span { display: block; height: 100%; }
     @media (max-width: 640px) { .tab-btn { padding: 8px 12px; font-size: 15px; } .wip-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); } }
+
+    /* ===== FIT-ON-SCREEN (Barcode Generate + Line In): compact header/tabs/cards so these two tabs need no page scroll on a laptop ===== */
+    @media (min-width: 900px) {
+      header { padding: 6px 20px; flex-wrap: nowrap; gap: 10px; }
+      header .logo-plate { height: 42px; padding: 3px 10px; }
+      .brand h1 { font-size: 19px; }
+      .brand-text { gap: 3px; }
+      .top-actions { flex-wrap: nowrap; gap: 6px; }
+      nav#mainNav { padding-top: 6px; padding-bottom: 6px; }
+      nav#mainNav .tab-btn { padding: 6px 14px; font-size: 16px; }
+      main { padding-top: 10px; padding-bottom: 6px; }
+      #tab-cutting .card, #tab-linein .card { padding: 12px 14px; margin-bottom: 8px; }
+      #tab-cutting .form-grid { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+      #tab-cutting .card-title, #tab-linein .card-title { margin-bottom: 8px; }
+      #tab-linein .q-list { max-height: 200px; }
+      #tab-linein .wip-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
+      #tab-linein .wip-tile { padding: 3px 4px 4px; }
+      #orderSizes table td, #orderSizes table th { padding-top: 3px !important; padding-bottom: 3px !important; }
+      .app-footer { padding: 0 20px 6px !important; }
+    }
   </style>
 </head>
 <body>
