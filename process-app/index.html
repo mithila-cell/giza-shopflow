@@ -1895,8 +1895,28 @@
 
     // Line In: barcodes that are already in are ignored at the scan itself (no message).
     // DONE_IN = barcodes known to be in already (sent from this PC, or found "already in" by the server check below).
-    const DONE_IN = new Set();
-    let liChkQ = [], liChkT = 0;
+    const DONE_IN = new Set(), DONE_PACK = new Set();      // DONE_PACK = same for Packing In (already packed)
+    let liChkQ = [], liChkT = 0, pkChkQ = [], pkChkT = 0;
+    function pkVerify(code) {
+      if (OFF.offline) return;
+      pkChkQ.push(code);
+      clearTimeout(pkChkT);
+      pkChkT = setTimeout(async () => {
+        const codes = pkChkQ.filter((c, i, a) => a.indexOf(c) === i).slice(0, MAX_BATCH); pkChkQ = [];
+        try {
+          const st = await api('statusOf', { codes: codes });
+          let drop = false;
+          codes.forEach(c => {
+            if (st[c] === 'PACKED') {
+              DONE_PACK.add(c);
+              const at = Q.packing.findIndex(it => it.code === c && it.state === '');
+              if (at >= 0) { Q.packing.splice(at, 1); drop = true; }
+            }
+          });
+          if (drop) { qRender('packing'); qSave(); }
+        } catch (e) { /* no answer: the server checks it when the button is pressed */ }
+      }, 250);
+    }
     function liVerify(code) {                              // a barcode that is not in the pending list on this screen: ask the server in the background
       if (OFF.offline) return;
       liChkQ.push(code);
@@ -1922,8 +1942,10 @@
       code = String(code || '').trim().toUpperCase();
       if (!BARCODE_RE.test(code)) return 'IGNORE';                  // not our barcode format: ignored, no message
       if (stage === 'linein') Q.linein.forEach(i => { if (i.state === 'ok') DONE_IN.add(i.code); });
+      if (stage === 'packing') Q.packing.forEach(i => { if (i.state === 'ok') DONE_PACK.add(i.code); });
       Q[stage] = Q[stage].filter(i => i.state !== 'ok');            // finished rows are cleared by the next scan
       if (stage === 'linein' && DONE_IN.has(code)) return 'IGNORE';
+      if (stage === 'packing' && DONE_PACK.has(code)) return 'IGNORE';
       const at = Q[stage].findIndex(i => i.code === code);
       if (at >= 0) {
         if (Q[stage][at].state === 'fail') Q[stage].splice(at, 1);  // a failed one can be scanned again
@@ -1934,6 +1956,7 @@
       Q[stage].push(Object.assign({ code: code, qty: qty || null, state: '', msg: '' }, extra || {}));
       qRender(stage); qSave();
       if (stage === 'linein' && !LI.chips.some(x => x.barcode === code)) liVerify(code);
+      if (stage === 'packing') pkVerify(code);
       return '';
     }
 
@@ -2089,6 +2112,7 @@
             else { it.state = 'fail'; it.msg = x ? x.error : 'No answer for this barcode'; }
           });
           if (stage === 'linein') Q.linein.forEach(i => { if (i.state === 'ok') DONE_IN.add(i.code); });
+          if (stage === 'packing') Q.packing.forEach(i => { if (i.state === 'ok' || (i.state === 'fail' && /^Duplicate scan blocked/i.test(i.msg || ''))) DONE_PACK.add(i.code); });
           if (cfg.clearOk) Q[stage] = Q[stage].filter(i => i.state !== 'ok');
           const bad = r.failCount, good = r.okCount;
           $(cfg.result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>${cfg.title}: ${good} OK, ${bad} FAILED</strong>${bad ? ' — failed barcodes stay in the list in red with the reason. Remove them with ✕.' : ''}</div>`;
