@@ -312,6 +312,17 @@
       #tab-linein .q-list { max-height: 200px; }
       #tab-linein .wip-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
       #tab-linein .wip-tile { padding: 3px 4px 4px; }
+      #tab-planning .grid-2 { grid-template-columns: 400px minmax(0, 1fr); align-items: start; gap: 10px; }
+      #tab-planning .card { padding: 12px 14px; margin-bottom: 8px; }
+      #tab-planning .card-title { margin-bottom: 8px; }
+      #tab-planning .form-grid { gap: 8px; }
+      #tab-planning .table-wrap { max-height: calc(100vh - 250px); overflow: auto; }
+      #tab-planning .table-wrap thead th { position: sticky; top: 0; z-index: 2; }
+      #tab-planning td, #tab-planning th { padding-left: 7px; padding-right: 7px; }
+      #tab-seconds .sec-cols { grid-template-columns: 1.15fr 1fr; align-items: start; gap: 10px; }
+      #tab-seconds #secRight .q-list { height: calc(100vh - 380px); min-height: 200px; max-height: none; }
+      #tab-seconds #secRight .quick-chips { max-height: 96px; overflow-y: auto; }
+      #tab-seconds #secRight .q-head { margin-top: 10px; }
       #tab-seconds .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-seconds .card-title { margin-bottom: 8px; }
       #tab-seconds .form-grid { gap: 8px; }
@@ -319,8 +330,6 @@
       #tab-seconds .reason-opt { padding: 4px 8px; font-size: 12.5px; line-height: 1.15; align-items: center; }
       #tab-seconds .field { margin-top: 0 !important; }
       #tab-seconds .q-head { margin: 8px 0 4px; }
-      #tab-seconds .q-list { max-height: 130px; }
-      #tab-seconds .quick-chips { max-height: 66px; overflow-y: auto; }
       #tab-seconds details { margin-top: 8px; }
       #orderSizes table td, #orderSizes table th { padding-top: 3px !important; padding-bottom: 3px !important; }
       .app-footer { padding: 0 20px 6px !important; }
@@ -675,7 +684,7 @@
 
     <!-- 3. 2ND GARMENT IN -->
     <section id="tab-seconds" class="tab-pane">
-      <div class="grid-2">
+      <div class="grid-2 sec-cols">
         <div class="card">
           <div class="card-title">2nd Garment In - Scan Barcodes</div>
           <div class="form-grid">
@@ -690,23 +699,14 @@
           <div style="margin-top:10px;"><button type="button" class="btn-ghost btn-sm" id="secAddBtn">+ Add to list</button></div>
           <button type="button" class="btn-warn q-go" id="secQGo" disabled>Deduct All (0)</button>
           <div id="secResult"></div>
+
+
+        </div>
+        <div class="card" id="secRight">
+          <div class="card-title">Pending and scanned</div>
           <div class="quick-chips" id="secondsQuickChips"></div>
           <div class="q-head"><span id="secQCount">0 scanned</span><button type="button" class="btn-ghost btn-sm" id="secQClear">Clear list</button></div>
           <div class="q-list" id="secQList"></div>
-
-          <details>
-            <summary>Correct a wrong 2nd entry (Authority Password)</summary>
-            <form id="corrForm" style="margin-top:10px;">
-              <div class="form-grid">
-                <div class="field"><label>Barcode No</label><input type="text" class="caps" id="corrBarcode" autocomplete="off" required /></div>
-                <div class="field"><label>Correct Total 2nd Qty</label><input type="number" id="corrTotal" min="0" required /></div>
-                <div class="field"><label>Reason</label><input type="text" class="caps" id="corrReason" required /></div>
-                <div class="field"><label>Authority Password</label><input type="password" id="corrPin" autocomplete="off" required /></div>
-              </div>
-              <div style="margin-top:10px;"><button type="submit" class="btn-danger btn-sm">Apply Correction</button></div>
-            </form>
-            <div id="corrResult"></div>
-          </details>
         </div>
       </div>
     </section>
@@ -767,6 +767,19 @@
         </form>
         <div id="rpMsg"></div>
       </div>
+      <div class="card" id="corrCard">
+        <div class="card-title">Correct a wrong 2nd entry <span style="font-size:12px; color:var(--muted); font-weight:500;">(2nd Garment, needs the Authority Password)</span></div>
+            <form id="corrForm">
+              <div class="form-grid">
+                <div class="field"><label>Barcode No</label><input type="text" class="caps" id="corrBarcode" autocomplete="off" required /></div>
+                <div class="field"><label>Correct Total 2nd Qty</label><input type="number" id="corrTotal" min="0" required /></div>
+                <div class="field"><label>Reason</label><input type="text" class="caps" id="corrReason" required /></div>
+                <div class="field"><label>Authority Password</label><input type="password" id="corrPin" autocomplete="off" required /></div>
+              </div>
+              <div style="margin-top:10px;"><button type="submit" class="btn-danger btn-sm">Apply Correction</button></div>
+            </form>
+            <div id="corrResult"></div>
+                </div>
       <div class="card" id="rpTicketsCard">
         <div class="card-title"><span>Duplicate Tickets <span style="font-size:12px; color:var(--muted); font-weight:500;" id="rpCountLabel"></span></span></div>
         <div id="rpTickets" class="ticket-grid"></div>
@@ -863,7 +876,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-23.38';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-23.39';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
