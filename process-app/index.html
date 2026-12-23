@@ -231,43 +231,43 @@
     /* ===================== PRODUCTION BOARD THEME: the colours of the Hourly Production Board (look only) =====================
        dark grey page (#1f1f21), black tiles, gold titles/labels, light-blue accents, blue number tiles, green = good / red = short, Barlow condensed lettering */
     :root { --bg: #1f1f21; --panel: #0c0c0d; --panel-2: #2b2b2e; --border: #3d3d42; --text: #f4f4f5; --muted: #a9a9b2;
-            --gold: #f2b705; --sky: #8fd0ff; --tileblue: #1d5fb8; --accent: #5db6f5; --accent-2: #1fb457; --warn: #f2b705; --danger: #e5383b; --purple: #b794f6; --radius: 10px; }
+            --gold: #9bbfe0; --sky: #8fd0ff; --tileblue: #1d5fb8; --accent: #5db6f5; --accent-2: #1fb457; --warn: #e0a526; --danger: #e5383b; --purple: #b794f6; --radius: 10px; }
     body { background: var(--bg); font-family: 'Barlow', 'Inter', system-ui, 'Segoe UI', Arial, sans-serif; font-size: 15px; }
-    header { background: #0c0c0d; border-bottom: 3px solid var(--gold); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    header { background: #0c0c0d; border-bottom: 1px solid #3d3d42; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
     .brand h1, .card-title, .tab-btn, th, .kpi .val, .kpi .label, .field label, .btn-lg, .q-go, summary { font-family: 'Barlow Condensed', 'Arial Narrow', 'Barlow', Arial, sans-serif; }
-    .brand h1 { color: var(--gold); font-size: 22px; letter-spacing: 1px; text-transform: uppercase; }
+    .brand h1 { color: #dbe8f5; font-size: 22px; letter-spacing: 1px; text-transform: uppercase; }
     .brand-badge { background: #1d5fb8; border-color: #1d5fb8; color: #fff; }
-    .user-profile-badge { background: #1b1b1d; border-color: var(--gold); }
-    .user-profile-badge .u-name { color: #fff; } .user-profile-badge .u-desig { color: var(--gold); }
+    .user-profile-badge { background: #1b1b1d; border-color: #4a4a50; }
+    .user-profile-badge .u-name { color: #fff; } .user-profile-badge .u-desig { color: #9bbfe0; }
     nav { background: #151517; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--border); backdrop-filter: none; }
     .tab-btn { background: #0c0c0d; color: var(--sky); border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px; font-size: 16px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; display: inline-flex; align-items: center; transition: background .12s ease, color .12s ease; }
     .tab-btn:hover { background: #26262a; filter: none; color: #fff; }
-    .tab-btn.active { background: transparent; color: var(--gold); border: 2px solid var(--gold); box-shadow: inset 0 0 0 1px rgba(242,183,5,.25); font-weight: 800; }
+    .tab-btn.active { background: #1f4a7a; color: #fff; border: 1px solid #1f4a7a; box-shadow: none; font-weight: 800; }
     main { padding-top: 20px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
     .card .card { background: #141416; }
-    .card-title { color: var(--gold); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; }
+    .card-title { color: #c4d9ee; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; }
     .hint { color: #b7b7c0; }
-    .field label, .kpi .label { color: var(--gold); font-weight: 700; font-size: 12.5px; letter-spacing: .6px; }
+    .field label, .kpi .label { color: #a3b6c9; font-weight: 700; font-size: 12.5px; letter-spacing: .6px; }
     input, select, textarea { background: #000; border: 1px solid #4a4a50; color: #fff; border-radius: 8px; }
-    input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242,183,5,.25); }
+    input:focus, select:focus, textarea:focus { border-color: #6f9fcf; box-shadow: 0 0 0 2px rgba(111,159,207,.25); }
     button, input, select, textarea { border-radius: 8px; }
     button { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 15px; letter-spacing: .3px; text-transform: uppercase; font-weight: 700; }
     .btn-primary { background: #1d5fb8; border-color: #1d5fb8; color: #fff; box-shadow: none; background-image: none; }
     .btn-success { background: #1fa851; border-color: #1fa851; color: #fff; background-image: none; box-shadow: none; }
-    .btn-warn { background: var(--gold); border-color: var(--gold); color: #1a1400; background-image: none; box-shadow: none; }
+    .btn-warn { background: #c98f1f; border-color: #c98f1f; color: #fff; background-image: none; box-shadow: none; }
     .btn-danger { background: #d62828; border-color: #d62828; color: #fff; background-image: none; box-shadow: none; }
     .btn-ghost { background: #2b2b2e; border-color: #4a4a50; color: #f4f4f5; }
     .btn-ghost:hover { background: #38383c; }
     .q-go { font-size: 22px; letter-spacing: .8px; border-radius: 10px; }
-    .scan-big, .scan-row input { border: 2px solid var(--gold); background: #000; font-family: 'Barlow', Arial, sans-serif; }
+    .scan-big, .scan-row input { border: 1px solid #4f6f93; background: #000; font-family: 'Barlow', Arial, sans-serif; }
     .kpi { background: #0c0c0d; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
     .grid-4 .kpi:nth-child(n) { background: #0c0c0d; border-color: var(--border); }
     .kpi .val { color: var(--sky); font-size: 34px; font-weight: 800; }
-    th { color: var(--gold); background: #000; border-bottom: 2px solid var(--gold); font-size: 13px; font-weight: 700; letter-spacing: .6px; }
+    th { color: #a3b6c9; background: #000; border-bottom: 1px solid #3d3d42; font-size: 13px; font-weight: 700; letter-spacing: .6px; }
     td { border-bottom: 1px solid #2c2c30; }
     tbody tr:nth-child(even) td { background: rgba(255,255,255,.03); }
-    tbody tr:hover td { background: rgba(242,183,5,.10); }
+    tbody tr:hover td { background: rgba(155,191,224,.10); }
     .q-list, .pending-box { background: #000; border: 1px solid #4a4a50; border-radius: 8px; }
     .q-row { border-bottom-color: #26262a; }
     .q-row.ok { background: rgba(31,180,87,.18); } .q-row.fail { background: rgba(229,56,59,.20); }
@@ -280,17 +280,17 @@
     .pill-hold { background: #d62828; color: #fff; border-color: #d62828; }
     .pill-wip { background: #1d5fb8; color: #fff; border-color: #1d5fb8; }
     .pill-packed { background: #5b3fa5; color: #fff; border-color: #5b3fa5; }
-    .pill-cut { background: var(--gold); color: #1a1400; border-color: var(--gold); }
+    .pill-cut { background: #c98f1f; color: #fff; border-color: #c98f1f; }
     .alert-ok { background: rgba(31,180,87,.16); border-color: #1fa851; color: #7ee2a0; }
     .alert-err { background: rgba(229,56,59,.16); border-color: #e5383b; color: #ff9c9e; }
-    .alert-warn { background: rgba(242,183,5,.14); border-color: var(--gold); color: #ffd966; }
-    .modal-card { background: #0c0c0d; border: 2px solid var(--gold); border-radius: 12px; }
-    summary { color: var(--gold); font-weight: 700; font-size: 16px; text-transform: uppercase; }
+    .alert-warn { background: rgba(224,165,38,.12); border-color: #a87c1e; color: #e8c777; }
+    .modal-card { background: #0c0c0d; border: 1px solid #4a4a50; border-radius: 12px; }
+    summary { color: #c4d9ee; font-weight: 700; font-size: 16px; text-transform: uppercase; }
     details { border-top-color: #3d3d42; }
     .rights { color: #8f8f98; }
     .wip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
-    .wip-tile { background: #000; border: 2px solid var(--border); border-radius: 9px; padding: 6px 6px 7px; text-align: center; line-height: 1.1; }
-    .wip-line { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 15px; color: var(--gold, #f2b705); letter-spacing: .5px; }
+    .wip-tile { background: #000; border: 1px solid var(--border); border-radius: 9px; padding: 6px 6px 7px; text-align: center; line-height: 1.1; }
+    .wip-line { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 15px; color: var(--gold, #9bbfe0); letter-spacing: .5px; }
     .wip-num { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 26px; margin-top: 2px; }
     .wip-std { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .wip-bar { height: 5px; border-radius: 3px; background: #26262a; overflow: hidden; } .wip-bar span { display: block; height: 100%; }
@@ -1592,7 +1592,7 @@
       $('lineInWipTable').innerHTML = wip.map(r => {        // one small tile per line: all lines fit in one view, no scrolling
         const z = wipZone(Number(r.wip), Number(r.limit));
         const pct = Number(r.limit) > 0 ? Math.min(100, Math.round(Number(r.wip) / Number(r.limit) * 100)) : 0;
-        return `<div class="wip-tile" style="border-color:${z.color};" title="${esc(r.line)}: ${esc(r.wip)} / ${esc(r.limit)} pcs - ${esc(z.label)}">
+        return `<div class="wip-tile" style="border-color:${z.color}66;" title="${esc(r.line)}: ${esc(r.wip)} / ${esc(r.limit)} pcs - ${esc(z.label)}">
           <div class="wip-line">${esc(r.line)}</div>
           <div class="wip-num" style="color:${z.color};">${esc(r.wip)}</div>
           <div class="wip-std">/ ${esc(r.limit)}</div>
