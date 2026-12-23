@@ -876,7 +876,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-23.39';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-23.40';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1893,11 +1893,37 @@
       return '';
     }
 
-    // returns '' when added, otherwise the reason
+    // Line In: barcodes that are already in are ignored at the scan itself (no message).
+    // DONE_IN = barcodes known to be in already (sent from this PC, or found "already in" by the server check below).
+    const DONE_IN = new Set();
+    let liChkQ = [], liChkT = 0;
+    function liVerify(code) {                              // a barcode that is not in the pending list on this screen: ask the server in the background
+      if (OFF.offline) return;
+      liChkQ.push(code);
+      clearTimeout(liChkT);
+      liChkT = setTimeout(async () => {
+        const codes = liChkQ.filter((c, i, a) => a.indexOf(c) === i).slice(0, MAX_BATCH); liChkQ = [];
+        try {
+          const st = await api('statusOf', { codes: codes });
+          let drop = false;
+          codes.forEach(c => {
+            if (st[c] === 'LINE_WIP' || st[c] === 'PACKED') {
+              DONE_IN.add(c);
+              const at = Q.linein.findIndex(it => it.code === c && it.state === '');
+              if (at >= 0) { Q.linein.splice(at, 1); drop = true; }
+            }
+          });
+          if (drop) { qRender('linein'); qSave(); }
+        } catch (e) { /* no answer: the barcode stays and the server checks it when the button is pressed */ }
+      }, 250);
+    }
+    // returns '' when added, 'IGNORE' when the scan is silently ignored, otherwise the reason
     function qAdd(stage, code, qty, extra) {
       code = String(code || '').trim().toUpperCase();
-      if (!BARCODE_RE.test(code)) return 'Invalid Barcode No';
+      if (!BARCODE_RE.test(code)) return 'IGNORE';                  // not our barcode format: ignored, no message
+      if (stage === 'linein') Q.linein.forEach(i => { if (i.state === 'ok') DONE_IN.add(i.code); });
       Q[stage] = Q[stage].filter(i => i.state !== 'ok');            // finished rows are cleared by the next scan
+      if (stage === 'linein' && DONE_IN.has(code)) return 'IGNORE';
       const at = Q[stage].findIndex(i => i.code === code);
       if (at >= 0) {
         if (Q[stage][at].state === 'fail') Q[stage].splice(at, 1);  // a failed one can be scanned again
@@ -1907,6 +1933,7 @@
       if (stage === 'linein') { const hold = lineInHold(code); if (hold) return hold; }
       Q[stage].push(Object.assign({ code: code, qty: qty || null, state: '', msg: '' }, extra || {}));
       qRender(stage); qSave();
+      if (stage === 'linein' && !LI.chips.some(x => x.barcode === code)) liVerify(code);
       return '';
     }
 
@@ -1921,9 +1948,9 @@
         if (!t) return;
         if (BARCODE_RE.test(t)) {
           const why = qAdd(stage, t);
-          if (why) toast(why, 'warn');
+          if (why && why !== 'IGNORE') toast(why, 'warn');
         } else if (i === parts.length - 1 && !/[\s,;]$/.test(v)) keep = t;   // half-read code: wait for the rest
-        else { toast(`Invalid Barcode No: ${t}`); }
+        /* anything else is not our barcode format: ignored, no message */
       });
       el.value = keep;
     }
@@ -1931,7 +1958,7 @@
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
       const el = $(QCFG[stage].input);
-      if (el.value.trim()) { toast('Invalid Barcode No', 'err'); }
+      el.value = '';                                          // whatever is still in the box after Enter is not a barcode: cleared, no message
     }
 
     // 2nd garment: barcode -> cursor jumps to Qty -> Enter adds the pair to the list
@@ -2035,13 +2062,13 @@
     function secAdd() {
       const code = $('secBarcode').value.trim().toUpperCase();
       const qty = Number($('secQty').value);
-      if (!BARCODE_RE.test(code)) { toast('Invalid Barcode No'); $('secBarcode').focus(); return; }
+      if (!BARCODE_RE.test(code)) { $('secBarcode').value = ''; $('secBarcode').focus(); return; }       // not our barcode format: ignored
       if (!Number.isInteger(qty) || qty < 1) { toast('Enter the 2nd garment Qty (whole number, 1 or more).'); $('secQty').focus(); return; }
       const rs = secReasonPick();
       if (!rs.reason) { toast('Tick the reason first.', 'warn'); return; }
       if (rs.reason === 'Other' && rs.other.length < 2) { toast('Type the defect for "Other".', 'warn'); $('secOther').focus(); return; }
       const why = qAdd('seconds', code, qty, rs);
-      if (why) { toast(why, 'warn'); $('secBarcode').value = ''; $('secQty').value = ''; $('secBarcode').focus(); return; }
+      if (why) { if (why !== 'IGNORE') toast(why, 'warn'); $('secBarcode').value = ''; $('secQty').value = ''; $('secBarcode').focus(); return; }
       $('secBarcode').value = ''; $('secQty').value = '';
       qRender('seconds');
       $('secBarcode').focus();
@@ -2061,6 +2088,7 @@
             if (x && x.ok) { it.state = 'ok'; it.msg = cfg.okMsg(it, x); }
             else { it.state = 'fail'; it.msg = x ? x.error : 'No answer for this barcode'; }
           });
+          if (stage === 'linein') Q.linein.forEach(i => { if (i.state === 'ok') DONE_IN.add(i.code); });
           if (cfg.clearOk) Q[stage] = Q[stage].filter(i => i.state !== 'ok');
           const bad = r.failCount, good = r.okCount;
           $(cfg.result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>${cfg.title}: ${good} OK, ${bad} FAILED</strong>${bad ? ' — failed barcodes stay in the list in red with the reason. Remove them with ✕.' : ''}</div>`;
@@ -2739,7 +2767,7 @@
 
       document.addEventListener('click', async ev => {
         const qadd = ev.target.closest('[data-qadd]');
-        if (qadd) { const why = qAdd(qadd.dataset.qadd, qadd.dataset.val); if (why) toast(why, 'warn'); $(QCFG[qadd.dataset.qadd].input).focus(); return; }
+        if (qadd) { const why = qAdd(qadd.dataset.qadd, qadd.dataset.val); if (why && why !== 'IGNORE') toast(why, 'warn'); $(QCFG[qadd.dataset.qadd].input).focus(); return; }
         const qdel = ev.target.closest('[data-qdel]');
         if (qdel) { const [st, ix] = qdel.dataset.qdel.split(':'); Q[st].splice(Number(ix), 1); qRender(st); qSave(); $(QCFG[st].input).focus(); return; }
         const fill = ev.target.closest('[data-fill]');
