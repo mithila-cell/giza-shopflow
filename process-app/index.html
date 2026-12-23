@@ -2096,6 +2096,8 @@
             const fl = items.filter(it => it.state === 'fail');
             popup(`<strong>${esc(cfg.title)}: ${good} OK, ${bad} FAILED</strong><div style="margin-top:8px;">${fl.slice(0, 8).map(it => `<div style="margin-top:4px;"><span style="font-family:monospace; font-weight:700;">${esc(it.code)}</span> — ${esc(it.msg)}</div>`).join('')}${fl.length > 8 ? `<div style="margin-top:4px;">… and ${fl.length - 8} more (see the red rows).</div>` : ''}</div>`, 'warn');
           }
+          // a "Duplicate scan blocked" row was told to the user in the popup: it does not stay in the list as a red row
+          Q[stage] = Q[stage].filter(i => !(i.state === 'fail' && /^Duplicate scan blocked/i.test(i.msg || '')));
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
         } catch (err) {
           if (err.network && (stage === 'linein' || stage === 'seconds')) offQueueItems(stage, items);
