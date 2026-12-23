@@ -639,7 +639,7 @@
             <div class="field"><label>PO No</label><input type="text" class="caps" id="gPo" maxlength="40" required /></div>
             <div class="field"><label>Color</label><input type="text" class="caps" id="gColor" maxlength="80" required /></div>
             <div class="field"><label>Cut No</label><input type="text" class="caps" id="gCut" maxlength="30" required /></div>
-            <div class="field"><label style="color:var(--accent);">Line No (B1 – B27) *</label><select id="gLine" required style="border-color:var(--accent);"></select></div>
+            <div class="field"><label style="color:var(--accent);">Line No *</label><select id="gLine" required style="border-color:var(--accent);"></select></div>
             <div class="field"><label>Size</label><input type="text" class="caps" id="gSize" maxlength="20" required /></div>
             <div class="field"><label>Qty (pcs)</label><input type="number" id="gQty" min="1" required /></div>
           </div>
@@ -910,7 +910,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-23.41';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-23.42';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1453,6 +1453,7 @@
         Object.keys(cs).forEach(k => { if (cs[k] > 0 && !ents.some(z => U(z.size) === k)) gen.push({ size: k, cut: cs[k], planned: null }); });
         return { gen: gen, pend: pend };
       };
+      const updTag = p => p.upd ? ` <span style="font-size:10px; font-weight:800; color:var(--sky); border:1px solid var(--sky); border-radius:6px; padding:0 5px;" title="${esc((p.upd.action || 'UPDATED') + ' · ' + p.upd.by + ' · ' + String(p.upd.at).slice(0, 16) + (p.upd.details ? ' · ' + p.upd.details : ''))}">UPDATED</span>` : '';
       const line = (p, mode, both) => {
         const sp = split(p), pend = mode === 'pend';
         const tag = both ? ` <span style="font-size:10px; font-weight:800; color:var(--warn); border:1px solid var(--warn); border-radius:6px; padding:0 5px;">PART</span>` : '';
@@ -1463,7 +1464,7 @@
         const totTxt = pend ? (left ? `<strong style="color:var(--warn);">${esc(fmtN(left))}</strong> <span style="font-size:11px; color:var(--muted);">of ${esc(fmtN(total(p)))}</span>` : (sizeEntries(p).some(z => z.qty) ? esc(fmtN(total(p))) : '—'))
           : (sizeEntries(p).some(z => z.qty) ? `<strong>${esc(fmtN(total(p)))}</strong>` : '—');
         return `<tr class="od-row" data-od="${planRows.indexOf(p)}" title="Click for full details">
-        <td><strong>${esc(p.orderNo)}</strong>${tag}</td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
+        <td><strong>${esc(p.orderNo)}</strong>${tag}${updTag(p)}</td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
         <td class="wrap">${esc(sizesTxt)}</td>
         <td>${totTxt}</td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
         <td>${!pend && p.cutQty > 0 ? `<strong style="color:var(--accent-2);">${esc(fmtN(p.cutQty))}</strong>${total(p) ? ` <span style="font-size:11px; color:var(--muted);">(${Math.round(p.cutQty / total(p) * 100)}%)</span>` : ''}` : '<span style="color:var(--muted);">—</span>'}</td>
@@ -1517,6 +1518,8 @@
           ${fact('Packed', n(T.packed), 'var(--accent-2)')}${fact('2nd garments', n(T.second))}${fact('Packed %', pct + '%', '#fff', 'od-green')}
         </div>
         <div style="font-size:12px; color:var(--muted); margin:2px 0 10px;">First cut: <b>${dt(d.firstCut)}</b> &nbsp;·&nbsp; First Line In: <b>${dt(d.firstLineIn)}</b> &nbsp;·&nbsp; Last packed: <b>${dt(d.lastPacked)}</b> &nbsp;·&nbsp; ${n(d.bundles)} bundle(s)</div>
+        ${d.history && d.history.length ? `<div style="font-weight:800; margin:10px 0 4px;">Update history</div>
+        <div class="table-wrap"><table><thead>${th(['When', 'Who', 'What happened', 'Details'])}</thead><tbody>${d.history.map(h => `<tr><td style="white-space:nowrap;">${dt(h.at)}</td><td><strong>${esc(h.by)}</strong></td><td>${esc(h.action)}</td><td class="wrap">${esc(h.details)}</td></tr>`).join('')}</tbody></table></div>` : ''}
         <div style="font-weight:800; margin:10px 0 4px;">Size wise</div>
         <div class="table-wrap"><table><thead>${th(['Size', 'Planned', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Left to cut', 'Balance to pack'])}</thead><tbody>${sizes}
           <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${n(T.planned)}</td><td>${n(T.cut)}</td><td>${n(T.lineIn)}</td><td>${n(T.wip)}</td><td>${n(T.packed)}</td><td>${n(T.second)}</td><td>${n(Math.max(0, T.planned - T.cut))}</td><td>${n(Math.max(0, T.planned - T.packed))}</td></tr></tbody></table></div>
@@ -1637,7 +1640,7 @@
             customer: $('plCustomer').value, country: $('plCountry').value, deliveryDate: $('plDate').value,
             orig: planEdit
           });
-          setMsg('planMsg', 'ok', `Order ${esc(r.orderNo)} ${r.updated ? 'updated' : 'saved'}.`);
+          setMsg('planMsg', r.warn ? 'warn' : 'ok', (r.restored ? `Order ${esc(r.orderNo)} was in the Archive (${esc(r.restored)}). It is back in the running Planning, updated, and goes on with its earlier Cut / Packed numbers.` : `Order ${esc(r.orderNo)} ${r.updated ? 'updated' : 'saved'}.`) + (r.warn ? ' ' + esc(r.warn) : ''));
           resetPlanForm();
           loadPlanning();
         } catch (err) { setMsg('planMsg', 'err', esc(err.message)); }
@@ -1732,7 +1735,8 @@
           <td style="${td}">${esc(fmtN(z.planned))}</td><td style="${td}">${fx(z.lineIn)}</td><td style="${td} color:var(--accent-2); font-weight:700;">${esc(fmtN(z.packed))}</td>
           <td style="${td} color:${col}; font-weight:800;">${esc(fmtN(bal))}</td><td style="${td} color:${z.toLineIn > 0 ? 'var(--warn)' : 'var(--muted)'};">${fx(z.toLineIn)}</td></tr>`;
       }).join('');
-      box.innerHTML = `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise · ${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(r.color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span></div>
+      const upd = (r.updates && r.updates[0]) ? `<div style="margin-top:10px; font-size:12px; color:var(--sky);"><b>UPDATED</b> by <b>${esc(r.updates[0].by)}</b> on ${esc(String(r.updates[0].at).slice(0, 16))} · ${esc(r.updates[0].action)}${r.updates[0].details ? ' · ' + esc(r.updates[0].details) : ''}</div>` : '';
+      box.innerHTML = upd + `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise · ${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(r.color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span></div>
         <div style="overflow-x:auto; margin-top:6px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
         <thead><tr style="color:var(--muted); font-size:11.5px;"><th style="padding:6px 8px; text-align:left;">Size</th><th style="padding:6px 8px; text-align:right;">Planned</th><th style="padding:6px 8px; text-align:right;">Line In</th><th style="padding:6px 8px; text-align:right;">Packing In</th><th style="padding:6px 8px; text-align:right;">Balance</th><th style="padding:6px 8px; text-align:right;">Left to Line In</th></tr></thead>
         <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td}">${fx(tl)}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td style="${td}">${fx(tt)}</td></tr></tbody></table></div>`;
