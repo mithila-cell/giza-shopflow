@@ -288,7 +288,13 @@
     summary { color: var(--gold); font-weight: 700; font-size: 16px; text-transform: uppercase; }
     details { border-top-color: #3d3d42; }
     .rights { color: #8f8f98; }
-    @media (max-width: 640px) { .tab-btn { padding: 8px 12px; font-size: 15px; } }
+    .wip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+    .wip-tile { background: #000; border: 2px solid var(--border); border-radius: 9px; padding: 6px 6px 7px; text-align: center; line-height: 1.1; }
+    .wip-line { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 15px; color: var(--gold, #f2b705); letter-spacing: .5px; }
+    .wip-num { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 26px; margin-top: 2px; }
+    .wip-std { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .wip-bar { height: 5px; border-radius: 3px; background: #26262a; overflow: hidden; } .wip-bar span { display: block; height: 100%; }
+    @media (max-width: 640px) { .tab-btn { padding: 8px 12px; font-size: 15px; } .wip-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); } }
   </style>
 </head>
 <body>
@@ -404,6 +410,20 @@
       <div class="card-title"><span id="warnTitle">Warning</span><button type="button" class="btn-ghost btn-sm" id="warnX">✕ Close</button></div>
       <div id="warnBody" style="display:flex; flex-direction:column; gap:10px;"></div>
       <div style="display:flex; gap:10px; margin-top:16px;"><button type="button" class="btn-primary" id="warnOk" style="min-width:120px;">OK</button></div>
+    </div>
+  </div>
+
+  <!-- Generated barcode tickets: opens as a window right after Barcode Generate -->
+  <div id="ticketModal" class="modal-backdrop hidden" style="z-index:8900;">
+    <div class="modal-card" style="max-width:1220px;">
+      <div class="card-title">
+        <span>Generated Tickets <span style="font-size:13px; color:var(--muted); font-weight:500;" id="batchCountLabel"></span></span>
+        <span style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primary btn-sm hidden" id="printBatchBtn">🖨 Print Original Tickets (A4 × 10)</button>
+          <button type="button" class="btn-ghost btn-sm" id="ticketModalClose">✕ Close</button>
+        </span>
+      </div>
+      <div id="ticketGrid" class="ticket-grid"></div>
     </div>
   </div>
 
@@ -542,15 +562,8 @@
           <div id="splitPreview" class="hint" style="margin:12px 0 0;"></div>
           <div style="margin-top:14px;"><button type="submit" class="btn-primary btn-lg">Generate Bundles &amp; Barcodes</button></div>
         </form>
+        <button type="button" class="btn-ghost hidden" id="showTicketsBtn" style="margin-top:10px;">🏷 Show last generated tickets</button>
         <div id="cutMsg"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>Latest Generated Tickets <span style="font-size:12px; color:var(--muted); font-weight:500;" id="batchCountLabel"></span></span>
-          <button class="btn-primary btn-sm hidden" id="printBatchBtn">🖨 Print Original Tickets (A4 × 10)</button>
-        </div>
-        <div id="ticketGrid" class="ticket-grid"></div>
       </div>
     </section>
 
@@ -611,12 +624,8 @@
         </div>
         <div class="card">
           <div class="card-title"><span>Live Line WIP vs STD WIP</span><button class="btn-ghost btn-sm" id="lineInRefresh">Refresh</button></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Line</th><th>Current WIP</th><th>STD WIP</th><th>Gate Status</th></tr></thead>
-              <tbody id="lineInWipTable"></tbody>
-            </table>
-          </div>
+          <div class="hint" style="margin-bottom:8px;"><span style="color:#fb923c;">■</span> LOW (&lt; 150) &nbsp; <span style="color:#4ade80;">■</span> OPTIMAL &nbsp; <span style="color:#f87171;">■</span> HOLD (&gt; STD WIP)</div>
+          <div class="wip-grid" id="lineInWipTable"></div>
         </div>
       </div>
     </section>
@@ -1435,7 +1444,11 @@
       btn.classList.toggle('hidden', !lastBatch.length);
       btn.disabled = batchPrinted();
       btn.textContent = batchPrinted() ? 'Printed ✓ — extra copies: Reprint tab' : '🖨 Print Original Tickets (A4 × 10)';
+      $('showTicketsBtn').classList.toggle('hidden', !lastBatch.length);
+      if (!lastBatch.length) closeTicketModal();
     }
+    function openTicketModal() { if (lastBatch.length) { $('ticketModal').classList.remove('hidden'); $('ticketModal').querySelector('.modal-card').scrollTop = 0; } }
+    function closeTicketModal() { $('ticketModal').classList.add('hidden'); }
 
     // the newest batch of this user, with its printed state, straight from the server
     async function loadCutting() {
@@ -1502,7 +1515,7 @@
           if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
           const r = await api('createCut', fields);
           lastBatch = r.bundles;
-          renderBatch();
+          renderBatch(); openTicketModal();
           setMsg('cutMsg', 'ok', `Created ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs: [${esc(r.split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
           $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
           loadOrderSizes();
@@ -1511,7 +1524,7 @@
           if (err.network) {
             try {
               const r = offCut(fields);
-              lastBatch = r.rows; renderBatch();
+              lastBatch = r.rows; renderBatch(); openTicketModal();
               setMsg('cutMsg', 'warn', `<strong>OFFLINE:</strong> ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs made from the reserved numbers and saved on this PC. Print the tickets now; the cut is sent to the server (and Sub Stores) automatically when the internet is back.`);
               $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
             } catch (e2) { setMsg('cutMsg', 'err', esc(e2.message)); }
@@ -1576,10 +1589,14 @@
     function renderLineIn(wip, cut) {
       LI = { wip: wip || [], chips: cut || [] };
       setChips('linein', cut, b => `+ ${b.barcode} (${b.lineNo}, ${b.origQty}p)`);
-      $('lineInWipTable').innerHTML = wip.map(r => {
-        const z = wipZone(r.wip, r.limit);
-        return `<tr><td><strong>${esc(r.line)}</strong></td><td style="color:${z.color}; font-weight:700;">${esc(r.wip)} pcs</td>
-          <td>${esc(r.limit)} pcs</td><td><span class="pill ${z.cls}">${esc(z.label)}</span></td></tr>`;
+      $('lineInWipTable').innerHTML = wip.map(r => {        // one small tile per line: all lines fit in one view, no scrolling
+        const z = wipZone(Number(r.wip), Number(r.limit));
+        const pct = Number(r.limit) > 0 ? Math.min(100, Math.round(Number(r.wip) / Number(r.limit) * 100)) : 0;
+        return `<div class="wip-tile" style="border-color:${z.color};" title="${esc(r.line)}: ${esc(r.wip)} / ${esc(r.limit)} pcs - ${esc(z.label)}">
+          <div class="wip-line">${esc(r.line)}</div>
+          <div class="wip-num" style="color:${z.color};">${esc(r.wip)}</div>
+          <div class="wip-std">/ ${esc(r.limit)}</div>
+          <div class="wip-bar"><span style="width:${pct}%; background:${z.color};"></span></div></div>`;
       }).join('');
     }
 
@@ -2446,6 +2463,10 @@
       ['gOrder', 'gStyle', 'gPo', 'gColor'].forEach(id => $(id).addEventListener('input', orderSizesSoon));
       $('orderSizes').addEventListener('click', ev => { const tr = ev.target.closest('[data-ossize]'); if (tr) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); } });
       $('printBatchBtn').addEventListener('click', onPrintOriginal);
+      $('showTicketsBtn').addEventListener('click', openTicketModal);
+      $('ticketModalClose').addEventListener('click', closeTicketModal);
+      $('ticketModal').addEventListener('click', ev => { if (ev.target === $('ticketModal')) closeTicketModal(); });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ticketModal').classList.contains('hidden') && $('warnModal').classList.contains('hidden')) closeTicketModal(); });
 
       Object.keys(QCFG).forEach(st => {
         const cfg = QCFG[st];
