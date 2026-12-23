@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #0b1120; --panel: #111827; --panel-2: #1e293b; --border: #2a3a52;
@@ -227,6 +227,68 @@
     .reason-opt:has(input:checked) { border-color:var(--warn); background:rgba(245,158,11,.16); color:#fff; }
     .reason-opt { text-transform:none; letter-spacing:0; }
     .reason-opt input { width:auto; margin:0; }
+
+    /* ===================== PRODUCTION BOARD THEME: the colours of the Hourly Production Board (look only) =====================
+       dark grey page (#1f1f21), black tiles, gold titles/labels, light-blue accents, blue number tiles, green = good / red = short, Barlow condensed lettering */
+    :root { --bg: #1f1f21; --panel: #0c0c0d; --panel-2: #2b2b2e; --border: #3d3d42; --text: #f4f4f5; --muted: #a9a9b2;
+            --gold: #f2b705; --sky: #8fd0ff; --tileblue: #1d5fb8; --accent: #5db6f5; --accent-2: #1fb457; --warn: #f2b705; --danger: #e5383b; --purple: #b794f6; --radius: 10px; }
+    body { background: var(--bg); font-family: 'Barlow', 'Inter', system-ui, 'Segoe UI', Arial, sans-serif; font-size: 15px; }
+    header { background: #0c0c0d; border-bottom: 3px solid var(--gold); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    .brand h1, .card-title, .tab-btn, th, .kpi .val, .kpi .label, .field label, .btn-lg, .q-go, summary { font-family: 'Barlow Condensed', 'Arial Narrow', 'Barlow', Arial, sans-serif; }
+    .brand h1 { color: var(--gold); font-size: 22px; letter-spacing: 1px; text-transform: uppercase; }
+    .brand-badge { background: #1d5fb8; border-color: #1d5fb8; color: #fff; }
+    .user-profile-badge { background: #1b1b1d; border-color: var(--gold); }
+    .user-profile-badge .u-name { color: #fff; } .user-profile-badge .u-desig { color: var(--gold); }
+    nav { background: #151517; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--border); backdrop-filter: none; }
+    .tab-btn { background: #0c0c0d; color: var(--sky); border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px; font-size: 16px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; display: inline-flex; align-items: center; transition: background .12s ease, color .12s ease; }
+    .tab-btn:hover { background: #26262a; filter: none; color: #fff; }
+    .tab-btn.active { background: transparent; color: var(--gold); border: 2px solid var(--gold); box-shadow: inset 0 0 0 1px rgba(242,183,5,.25); font-weight: 800; }
+    main { padding-top: 20px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
+    .card .card { background: #141416; }
+    .card-title { color: var(--gold); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; }
+    .hint { color: #b7b7c0; }
+    .field label, .kpi .label { color: var(--gold); font-weight: 700; font-size: 12.5px; letter-spacing: .6px; }
+    input, select, textarea { background: #000; border: 1px solid #4a4a50; color: #fff; border-radius: 8px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242,183,5,.25); }
+    button, input, select, textarea { border-radius: 8px; }
+    button { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-size: 15px; letter-spacing: .3px; text-transform: uppercase; font-weight: 700; }
+    .btn-primary { background: #1d5fb8; border-color: #1d5fb8; color: #fff; box-shadow: none; background-image: none; }
+    .btn-success { background: #1fa851; border-color: #1fa851; color: #fff; background-image: none; box-shadow: none; }
+    .btn-warn { background: var(--gold); border-color: var(--gold); color: #1a1400; background-image: none; box-shadow: none; }
+    .btn-danger { background: #d62828; border-color: #d62828; color: #fff; background-image: none; box-shadow: none; }
+    .btn-ghost { background: #2b2b2e; border-color: #4a4a50; color: #f4f4f5; }
+    .btn-ghost:hover { background: #38383c; }
+    .q-go { font-size: 22px; letter-spacing: .8px; border-radius: 10px; }
+    .scan-big, .scan-row input { border: 2px solid var(--gold); background: #000; font-family: 'Barlow', Arial, sans-serif; }
+    .kpi { background: #0c0c0d; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
+    .grid-4 .kpi:nth-child(n) { background: #0c0c0d; border-color: var(--border); }
+    .kpi .val { color: var(--sky); font-size: 34px; font-weight: 800; }
+    th { color: var(--gold); background: #000; border-bottom: 2px solid var(--gold); font-size: 13px; font-weight: 700; letter-spacing: .6px; }
+    td { border-bottom: 1px solid #2c2c30; }
+    tbody tr:nth-child(even) td { background: rgba(255,255,255,.03); }
+    tbody tr:hover td { background: rgba(242,183,5,.10); }
+    .q-list, .pending-box { background: #000; border: 1px solid #4a4a50; border-radius: 8px; }
+    .q-row { border-bottom-color: #26262a; }
+    .q-row.ok { background: rgba(31,180,87,.18); } .q-row.fail { background: rgba(229,56,59,.20); }
+    .size-chip { background: #1d5fb8; border: 1px solid #1d5fb8; color: #fff; border-radius: 8px; }
+    .size-chip .chip-main { color: #fff; }
+    .size-chip:hover { background: #2a74d6; }
+    .size-chip button { color: #e5e5ea; }
+    .size-chip.noqty { background: #8b1d1f; border-color: #e5383b; }
+    .pill-open { background: #1fa851; color: #fff; border-color: #1fa851; }
+    .pill-hold { background: #d62828; color: #fff; border-color: #d62828; }
+    .pill-wip { background: #1d5fb8; color: #fff; border-color: #1d5fb8; }
+    .pill-packed { background: #5b3fa5; color: #fff; border-color: #5b3fa5; }
+    .pill-cut { background: var(--gold); color: #1a1400; border-color: var(--gold); }
+    .alert-ok { background: rgba(31,180,87,.16); border-color: #1fa851; color: #7ee2a0; }
+    .alert-err { background: rgba(229,56,59,.16); border-color: #e5383b; color: #ff9c9e; }
+    .alert-warn { background: rgba(242,183,5,.14); border-color: var(--gold); color: #ffd966; }
+    .modal-card { background: #0c0c0d; border: 2px solid var(--gold); border-radius: 12px; }
+    summary { color: var(--gold); font-weight: 700; font-size: 16px; text-transform: uppercase; }
+    details { border-top-color: #3d3d42; }
+    .rights { color: #8f8f98; }
+    @media (max-width: 640px) { .tab-btn { padding: 8px 12px; font-size: 15px; } }
   </style>
 </head>
 <body>
@@ -333,6 +395,15 @@
         <button class="btn-success btn-sm" id="archiveNow">Archive now</button>
         <span id="archiveMsg" style="font-size:12px;"></span>
       </div>
+    </div>
+  </div>
+
+  <!-- Warnings and errors open here as their own window -->
+  <div id="warnModal" class="modal-backdrop hidden" style="z-index:12000;">
+    <div class="modal-card" id="warnCard" style="max-width:520px;">
+      <div class="card-title"><span id="warnTitle">Warning</span><button type="button" class="btn-ghost btn-sm" id="warnX">✕ Close</button></div>
+      <div id="warnBody" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div style="display:flex; gap:10px; margin-top:16px;"><button type="button" class="btn-primary" id="warnOk" style="min-width:120px;">OK</button></div>
     </div>
   </div>
 
@@ -761,13 +832,45 @@
     let session = null;
     try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
 
+    // Warnings and errors open in their own window (OK / Esc closes it and the cursor goes back to where it was); ok / info stay a small toast.
+    let warnItems = [], warnBack = null;
+    const popShown = {};
+    function popupOnce(html, type) { if (popShown[html]) return; popShown[html] = 1; popup(html, type); }
+    function popup(html, type) {
+      if (!html) return;
+      const bad = type === 'err';
+      const key = bad + '|' + html;
+      if (!warnItems.some(w => w.key === key)) warnItems.push({ key: key, html: html, bad: bad });
+      if (warnItems.length > 8) warnItems.shift();
+      const m = $('warnModal'), open = !m.classList.contains('hidden');
+      if (!open) warnBack = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      const anyBad = warnItems.some(w => w.bad);
+      $('warnTitle').textContent = anyBad ? 'Error' : 'Warning';
+      $('warnTitle').style.color = anyBad ? 'var(--danger, #f87171)' : 'var(--warn)';
+      $('warnCard').style.borderColor = anyBad ? 'var(--danger, #f87171)' : 'var(--warn)';
+      $('warnBody').innerHTML = warnItems.map(w => `<div class="alert alert-${w.bad ? 'err' : 'warn'}" style="margin:0; font-size:15px; line-height:1.45;">${w.html}</div>`).join('');
+      m.classList.remove('hidden');
+      $('warnOk').focus();
+    }
+    function popupClose() {
+      $('warnModal').classList.add('hidden'); warnItems = [];
+      const b = warnBack; warnBack = null;
+      if (b && document.body.contains(b) && typeof b.focus === 'function') { try { b.focus(); } catch (e) { /* ignore */ } }
+    }
+    $('warnOk').addEventListener('click', popupClose); $('warnX').addEventListener('click', popupClose);
+    $('warnModal').addEventListener('click', ev => { if (ev.target === $('warnModal')) popupClose(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('warnModal').classList.contains('hidden')) { ev.stopPropagation(); popupClose(); } }, true);
     function toast(msg, type) {
+      if (!type || type === 'err' || type === 'warn') { popup(esc(msg), type === 'warn' ? 'warn' : 'err'); return; }
       const t = $('toast');
-      t.innerHTML = `<div class="alert alert-${type || 'err'}" style="margin:0; box-shadow:0 8px 24px rgba(0,0,0,.5); background:#111827;">${esc(msg)}</div>`;
+      t.innerHTML = `<div class="alert alert-${type}" style="margin:0; box-shadow:0 8px 24px rgba(0,0,0,.5); background:#111827;">${esc(msg)}</div>`;
       clearTimeout(toast._t);
       toast._t = setTimeout(() => { t.innerHTML = ''; }, 6000);
     }
-    function setMsg(id, type, html) { $(id).innerHTML = `<div class="alert alert-${type}">${html}</div>`; }
+    function setMsg(id, type, html) {
+      $(id).innerHTML = `<div class="alert alert-${type}">${html}</div>`;
+      if (type === 'err' || type === 'warn') popup(html, type);
+    }
 
     const READ_CACHE = ['listPlanning', 'latestBatch', 'listBundles', 'lineWip', 'getLogs', 'listCuts'];
     const rcKey = (action, payload) => 'gf_rc_' + (session && session.user ? session.user.username : '') + '_' + action + '_' + JSON.stringify(payload || {});
@@ -896,7 +999,7 @@
       pn.innerHTML = `<div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>Saved on this PC: ${OFF.ops.length}</b><span><button type="button" class="btn-ghost btn-sm" id="offRetry">Retry now</button> <button type="button" class="btn-ghost btn-sm" id="offClose">Close</button></span></div>` +
         (OFF.ops.length ? OFF.ops.slice(-200).reverse().map(o => `<div class="orow"><span style="flex:1;">${esc(fmtTime(o.at))} · ${esc(offOpText(o))}${o.msg ? `<div class="sizes-line" style="color:${o.state === 'fail' ? '#fca5a5' : '#fcd34d'};">${esc(o.msg)}</div>` : ''}</span>${o.state === 'fail' ? `<button type="button" class="btn-ghost btn-sm" data-offdel="${esc(o.id)}">Remove</button>` : ''}</div>`).join('') : '<div>Nothing waiting.</div>');
       $('offClose').onclick = () => pn.classList.add('hidden');
-      $('offRetry').onclick = () => { OFF.ops.forEach(o => { if (o.state === 'fail') { o.state = ''; o.msg = ''; } o.holdUntil = 0; }); offSave(); offSync(); };
+      $('offRetry').onclick = () => { OFF.ops.forEach(o => { if (o.state === 'fail') { o.state = ''; o.msg = ''; o.popped = false; } o.holdUntil = 0; }); offSave(); offSync(); };
       pn.querySelectorAll('[data-offdel]').forEach(b => { b.onclick = () => { OFF.ops = OFF.ops.filter(o => o.id !== b.dataset.offdel); offSave(); offPanel(); }; });
     }
 
@@ -948,6 +1051,7 @@
       offSave();
       const bad = items.length - ok;
       $(QCFG[stage].result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>OFFLINE: ${ok} saved on this PC${bad ? `, ${bad} FAILED` : ''}.</strong> They are sent to the server automatically when the internet is back.${bad ? ' Failed ones stay in red with the reason.' : ''}</div>`;
+      if (bad) popup($(QCFG[stage].result).querySelector('.alert').innerHTML, 'warn');
     }
     const offId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -1047,6 +1151,7 @@
       } finally {
         OFF.busy = false;
         if (!OFF.ops.length) OFF.loc = {};
+        OFF.ops.filter(o => o.state === 'fail' && !o.popped).forEach(o => { o.popped = true; popup(`<b>Saved scan REJECTED by the server</b><br>${esc(offOpText(o))}<br>${esc(o.msg || '')}`, 'err'); });
         offSave();
         if (changed && session) { OFF.snapMap = null; offSnapshot(true); const t = document.querySelector('.tab-btn.active'); if (t && LOADERS[t.dataset.tab]) LOADERS[t.dataset.tab](); }
       }
@@ -1467,7 +1572,9 @@
     }
 
     /* ================= 2. LINE IN ================= */
+    let LI = { wip: [], chips: [] };
     function renderLineIn(wip, cut) {
+      LI = { wip: wip || [], chips: cut || [] };
       setChips('linein', cut, b => `+ ${b.barcode} (${b.lineNo}, ${b.origQty}p)`);
       $('lineInWipTable').innerHTML = wip.map(r => {
         const z = wipZone(r.wip, r.limit);
@@ -1614,6 +1721,18 @@
       qRenderChips(stage);
     }
 
+    // Line In: a bundle whose line would go above its STD WIP (WIP now + bundles already in the list + this bundle) is not added to the list
+    function lineInHold(code) {
+      const b = LI.chips.find(x => x.barcode === code);
+      if (!b) return '';                                     // not in the pending list on this screen: the server checks it when the button is pressed
+      const row = LI.wip.find(r => r.line === b.lineNo);
+      if (!row || !(Number(row.limit) > 0)) return '';
+      const queued = Q.linein.filter(it => it.state === '').reduce((a, it) => { const c = LI.chips.find(x => x.barcode === it.code); return a + (c && c.lineNo === b.lineNo ? Number(c.origQty) || 0 : 0); }, 0);
+      const now = Number(row.wip) + queued;
+      if (now + Number(b.origQty) > Number(row.limit)) return `HOLD! ${b.lineNo} WIP (${now}) + ${b.origQty} would exceed STD WIP (${row.limit}). ${code} was NOT added to the list.`;
+      return '';
+    }
+
     // returns '' when added, otherwise the reason
     function qAdd(stage, code, qty, extra) {
       code = String(code || '').trim().toUpperCase();
@@ -1625,6 +1744,7 @@
         else return `${code} is already in the list`;
       }
       if (Q[stage].length >= MAX_BATCH) return `List is full (max ${MAX_BATCH}). Press the button first.`;
+      if (stage === 'linein') { const hold = lineInHold(code); if (hold) return hold; }
       Q[stage].push(Object.assign({ code: code, qty: qty || null, state: '', msg: '' }, extra || {}));
       qRender(stage); qSave();
       return '';
@@ -1751,6 +1871,10 @@
           if (cfg.clearOk) Q[stage] = Q[stage].filter(i => i.state !== 'ok');
           const bad = r.failCount, good = r.okCount;
           $(cfg.result).innerHTML = `<div class="alert ${bad ? 'alert-warn' : 'alert-ok'}"><strong>${cfg.title}: ${good} OK, ${bad} FAILED</strong>${bad ? ' — failed barcodes stay in the list in red with the reason. Remove them with ✕.' : ''}</div>`;
+          if (bad) {
+            const fl = items.filter(it => it.state === 'fail');
+            popup(`<strong>${esc(cfg.title)}: ${good} OK, ${bad} FAILED</strong><div style="margin-top:8px;">${fl.slice(0, 8).map(it => `<div style="margin-top:4px;"><span style="font-family:monospace; font-weight:700;">${esc(it.code)}</span> — ${esc(it.msg)}</div>`).join('')}${fl.length > 8 ? `<div style="margin-top:4px;">… and ${fl.length - 8} more (see the red rows).</div>` : ''}</div>`, 'warn');
+          }
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
         } catch (err) {
           if (err.network && (stage === 'linein' || stage === 'seconds')) offQueueItems(stage, items);
@@ -1920,7 +2044,7 @@
           <div class="table-wrap"><table><thead><tr><th>Time</th><th>What happened</th><th>Where</th><th>By</th></tr></thead><tbody>
           ${r.events.map(e => `<tr><td>${esc(fmtDT(e.at))}</td><td><strong>${esc(e.what)}</strong></td><td>${esc(e.where)}</td><td>${esc(e.by)}</td></tr>`).join('')}
           </tbody></table></div>`;
-      } catch (e) { bcRows = []; $('bcResult').innerHTML = `<div class="alert alert-err" style="margin-top:12px;">${esc(e.message)}</div>`; }
+      } catch (e) { bcRows = []; $('bcResult').innerHTML = `<div class="alert alert-err" style="margin-top:12px;">${esc(e.message)}</div>`; popup(esc(e.message), 'err'); }
       $('bcCode').select();
     }
     async function bcCheckLine() {
@@ -1949,7 +2073,7 @@
               <td>${b.lineInAt ? esc(fmtDT(b.lineInAt)) : '—'}</td><td>${esc(b.lineInBy)}</td></tr>`).join('')
               : `<tr><td colspan="13" style="color:var(--muted);">Nothing pending in ${esc(line)} - everything is packed.</td></tr>`}</tbody>
           </table></div>`;
-      } catch (e) { bcRows = []; $('bcResult').innerHTML = `<div class="alert alert-err" style="margin-top:12px;">${esc(e.message)}</div>`; }
+      } catch (e) { bcRows = []; $('bcResult').innerHTML = `<div class="alert alert-err" style="margin-top:12px;">${esc(e.message)}</div>`; popup(esc(e.message), 'err'); }
     }
     function loadLineDetails() { if ($('bcLine').value) bcCheckLine(); else if ($('bcCode').value.trim()) bcCheckBarcode(); }
     function rows_(a) { return a.length; }
@@ -2139,7 +2263,7 @@
       Object.keys(Q).forEach(k => { Q[k] = []; qRender(k); });
       trSelected.clear(); trGroups = [];
       $('loginOverlay').classList.remove('hidden');
-      $('loginError').innerHTML = message ? `<div class="alert alert-warn">${esc(message)}</div>` : '';
+      $('loginError').innerHTML = message ? `<div class="alert alert-warn">${esc(message)}</div>` : ''; if (message) popup(esc(message), 'warn');
     }
 
     function applyUser(user) {
@@ -2226,7 +2350,7 @@
           session = { token: r.token, user: r.user };
           sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
           showSplashThen(enterApp);
-        } catch (err) { $('loginError').innerHTML = `<div class="alert alert-err">${esc(err.message)}</div>`; }
+        } catch (err) { $('loginError').innerHTML = `<div class="alert alert-err">${esc(err.message)}</div>`; popup(esc(err.message), 'err'); }
       });
     }
 
@@ -2285,14 +2409,14 @@
           const newer = String(r.version) > String(EXPECTED_API_VERSION);
           el.innerHTML = '<div class="alert alert-warn">Versions do not match: Google server = ' + esc(r.version) + ', this page = ' + esc(EXPECTED_API_VERSION) + '. ' + (newer
             ? 'The server is NEWER: upload the latest process-app/index.html to GitHub, then press Ctrl+F5.'
-            : 'The server is OLDER: in Apps Script paste the latest Code.gs, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.') + '</div>';
+            : 'The server is OLDER: in Apps Script paste the latest Code.gs, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.') + '</div>'; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
         } else if (r.problem) {
-          el.innerHTML = `<div class="alert alert-warn">Google Sheet problem: ${esc(r.problem)}</div>`;
+          el.innerHTML = `<div class="alert alert-warn">Google Sheet problem: ${esc(r.problem)}</div>`; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
         } else { el.innerHTML = ''; }
       } catch (e) {
         el.innerHTML = /Unknown action/i.test(e.message)
           ? `<div class="alert alert-warn"><strong>Server code is OLD.</strong> Paste the new Code.gs into Apps Script, then Deploy → Manage deployments → ✏️ → Version: <strong>New version</strong> → Deploy. (Saving alone does not update the web app.)</div>`
-          : `<div class="alert alert-err">Cannot reach server: ${esc(e.message)}</div>`;
+          : `<div class="alert alert-err">Cannot reach server: ${esc(e.message)}</div>`; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
       }
     }
 
