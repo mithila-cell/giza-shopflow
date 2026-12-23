@@ -192,6 +192,8 @@
     .bc-facts div { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
     .bc-facts b { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; }
     /* READ-ONLY users: everything that changes data is hidden (the server refuses changes as well) */
+    .od-row { cursor: pointer; }
+    .od-row:hover td { background: var(--panel-2); }
     body.readonly .wo { display: none !important; }
     body.readonly #tab-trims th.tr-chk, body.readonly #tab-trims #trBody td:first-child { display: none; }
     body.readonly #tab-planning .grid-2 { grid-template-columns: 1fr; }
@@ -312,8 +314,12 @@
       #tab-linein .q-list { max-height: 200px; }
       #tab-linein .wip-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
       #tab-linein .wip-tile { padding: 3px 4px 4px; }
-      #tab-planning .grid-2 { grid-template-columns: 400px minmax(0, 1fr); align-items: start; gap: 10px; }
-      #tab-planning .card { padding: 12px 14px; margin-bottom: 8px; }
+      #tab-planning .grid-2 { grid-template-columns: 430px minmax(260px, 380px); align-items: start; gap: 10px; }
+      #tab-planning .card, #tab-planned .card { padding: 12px 14px; margin-bottom: 8px; }
+      #tab-planned .card-title { margin-bottom: 8px; }
+      #tab-planned .table-wrap { max-height: calc(100vh - 226px); overflow: auto; }
+      #tab-planned .table-wrap thead th { position: sticky; top: 0; z-index: 2; }
+      #tab-planned td, #tab-planned th { padding-left: 7px; padding-right: 7px; }
       #tab-planning .card-title { margin-bottom: 8px; }
       #tab-planning .form-grid { gap: 8px; }
       #tab-planning .table-wrap { max-height: calc(100vh - 250px); overflow: auto; }
@@ -452,6 +458,16 @@
     </div>
   </div>
 
+  <!-- Fully details of one planned line -->
+  <div id="odModal" class="modal-backdrop hidden" style="z-index:8700;">
+    <div class="modal-card" style="max-width:1000px;">
+      <div class="card-title">
+        <span id="odTitle">Order details</span>
+        <button type="button" class="btn-ghost btn-sm" id="odClose">✕ Close</button>
+      </div>
+      <div id="odBody"></div>
+    </div>
+  </div>
   <!-- Import PDF: AI reads the order sheet, you check the preview, then it is saved to Planning -->
   <div id="pdfModal" class="modal-backdrop hidden" style="z-index:8800;">
     <div class="modal-card" style="max-width:980px;">
@@ -530,6 +546,7 @@
 
   <nav id="mainNav">
     <button class="tab-btn active" data-tab="planning">Planning</button>
+    <button class="tab-btn" data-tab="planned">PLANNED ORDERS</button>
     <button class="tab-btn" data-tab="cutting">Barcode Generate</button>
     <button class="tab-btn" data-tab="linein">Line In</button>
     <button class="tab-btn" data-tab="seconds">2nd Garment In</button>
@@ -577,7 +594,22 @@
           </form>
           <div id="planMsg"></div>
         </div>
-        <div class="card">
+        <div class="card" id="linesCard">
+          <div class="card-title"><span>Production Lines</span><span style="font-size:12px; color:var(--muted);" id="lineCount"></span></div>
+          <div id="lineChips" class="quick-chips"></div>
+          <div class="wo" style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+            <input type="text" class="caps" id="lineNew" maxlength="6" placeholder="New line, e.g. B28" style="flex:1; min-width:140px;" />
+            <button type="button" class="btn-primary" id="lineAddBtn">+ Add Line</button>
+          </div>
+          <div id="lineMsg"></div>
+          <div style="font-size:12px; color:var(--muted); margin-top:10px;">A new line appears at once in Barcode Generate, Line In, Summary, Barcode Check and on the TV dashboard. A line can be removed only while it has no WIP.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANNED ORDERS: every planned line, click a row for the full details -->
+    <section id="tab-planned" class="tab-pane">
+      <div class="card" style="margin:0;">
           <div class="card-title">
             <span>Planned Orders</span>
             <span style="display:flex; gap:8px; align-items:center;">
@@ -592,7 +624,6 @@
             </table>
           </div>
         </div>
-      </div>
     </section>
 
     <!-- 1. BARCODE GENERATE -->
@@ -874,9 +905,10 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';                   // Apps Script Web app URL (ends with /exec)
     const SPLASH_SECONDS = 5;                        // logo splash after login
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
-    const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
+    let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
+    try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-23.40';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-23.41';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1428,7 +1460,7 @@
         const left = sp.pend.reduce((a, z) => a + (z.left || 0), 0);
         const totTxt = pend ? (left ? `<strong style="color:var(--warn);">${esc(fmtN(left))}</strong> <span style="font-size:11px; color:var(--muted);">of ${esc(fmtN(total(p)))}</span>` : (sizeEntries(p).some(z => z.qty) ? esc(fmtN(total(p))) : '—'))
           : (sizeEntries(p).some(z => z.qty) ? `<strong>${esc(fmtN(total(p)))}</strong>` : '—');
-        return `<tr>
+        return `<tr class="od-row" data-od="${planRows.indexOf(p)}" title="Click for full details">
         <td><strong>${esc(p.orderNo)}</strong>${tag}</td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
         <td class="wrap">${esc(sizesTxt)}</td>
         <td>${totTxt}</td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
@@ -1449,6 +1481,50 @@
           + (gen.length ? head('BARCODES GENERATED', gen.length, 'var(--accent-2)') + gen.map(p => line(p, 'gen', both.has(p))).join('') : '')
         : `<tr><td colspan="13" style="color:var(--muted);">No orders yet</td></tr>`;
     }
+
+    /* ---- fully details of one planned line (click a row in PLANNED ORDERS) ---- */
+    async function openOrderDetail(idx) {
+      const p = planRows[Number(idx)];
+      if (!p) return;
+      $('odTitle').textContent = `${p.orderNo} · ${p.styleNo} · ${p.poNo} · ${p.color}`;
+      $('odBody').innerHTML = '<div style="color:var(--muted); padding:16px;">Loading…</div>';
+      $('odModal').classList.remove('hidden'); $('odModal').querySelector('.modal-card').scrollTop = 0;
+      try {
+        const d = await api('orderDetail', { orderNo: p.orderNo, styleNo: p.styleNo, poNo: p.poNo, color: p.color });
+        if ($('odModal').classList.contains('hidden')) return;
+        $('odBody').innerHTML = renderOrderDetail(d);
+      } catch (e) { $('odBody').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`; }
+    }
+    function renderOrderDetail(d) {
+      if (!d.found) return '<div class="alert alert-warn">This planning line no longer exists.</div>';
+      const n = v => esc(fmtN(v || 0)), T = d.total;
+      const pct = T.planned ? Math.round(T.packed / T.planned * 100) : 0;
+      const fact = (k, v, c) => `<div><b>${esc(k)}</b><span style="${c ? 'color:' + c + '; ' : ''}font-weight:800; font-size:16px;">${v}</span></div>`;
+      const dt = t => t ? esc(String(t).slice(0, 16)) : '—';
+      const th = a => '<tr>' + a.map(h => `<th>${h}</th>`).join('') + '</tr>';
+      const sizes = d.sizes.map(r => `<tr><td><strong>${esc(r.size)}</strong></td><td>${n(r.planned)}</td><td>${n(r.cut)}</td><td>${n(r.lineIn)}</td><td>${n(r.wip)}</td><td>${n(r.packed)}</td><td>${n(r.second)}</td><td>${r.toCut ? `<strong style="color:var(--warn);">${n(r.toCut)}</strong>` : '0'}</td><td>${n(r.balance)}</td></tr>`).join('');
+      const lines = d.lines.map(r => `<tr><td><strong>${esc(r.line || '—')}</strong></td><td>${n(r.bundles)}</td><td>${n(r.cut)}</td><td>${n(r.lineIn)}</td><td>${n(r.wip)}</td><td>${n(r.packed)}</td><td>${n(r.second)}</td><td>${dt(r.lastIn)}</td></tr>`).join('');
+      const cuts = d.cuts.map(r => `<tr><td><strong>${esc(r.cutNo)}</strong></td><td>${esc(r.line || '—')}</td><td>${dt(r.at)}</td><td>${n(r.bundles)}</td><td>${n(r.qty)}</td><td>${n(r.lineIn)}</td><td>${n(r.packed)}</td></tr>`).join('');
+      return `
+        <div class="bc-facts">
+          ${fact('Customer', esc(d.customer))}${fact('Country', esc(d.country))}${fact('Delivery', esc(fmtDate(d.deliveryDate)))}
+          ${fact('SMV', esc(d.smv || '—'))}${fact('Extra cut', esc((d.extraPct === '' || d.extraPct == null ? '6' : d.extraPct) + '%'))}${fact('Last planned', esc(String(d.updatedAt || '').slice(0, 16)) + (d.updatedBy ? ' · ' + esc(d.updatedBy) : ''))}
+        </div>
+        <div class="bc-facts">
+          ${fact('Planned', n(T.planned))}${fact('Cut (barcodes)', n(T.cut))}${fact('Line In', n(T.lineIn))}${fact('WIP now', n(T.wip), 'var(--warn)')}
+          ${fact('Packed', n(T.packed), 'var(--accent-2)')}${fact('2nd garments', n(T.second))}${fact('Left to cut', n(Math.max(0, T.planned - T.cut)))}${fact('Packed %', pct + '%')}
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin:2px 0 10px;">First cut: <b>${dt(d.firstCut)}</b> &nbsp;·&nbsp; First Line In: <b>${dt(d.firstLineIn)}</b> &nbsp;·&nbsp; Last packed: <b>${dt(d.lastPacked)}</b> &nbsp;·&nbsp; ${n(d.bundles)} bundle(s)</div>
+        <div style="font-weight:800; margin:10px 0 4px;">Size wise</div>
+        <div class="table-wrap"><table><thead>${th(['Size', 'Planned', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Left to cut', 'Balance to pack'])}</thead><tbody>${sizes}
+          <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${n(T.planned)}</td><td>${n(T.cut)}</td><td>${n(T.lineIn)}</td><td>${n(T.wip)}</td><td>${n(T.packed)}</td><td>${n(T.second)}</td><td>${n(Math.max(0, T.planned - T.cut))}</td><td>${n(Math.max(0, T.planned - T.packed))}</td></tr></tbody></table></div>
+        <div style="font-weight:800; margin:14px 0 4px;">Line wise</div>
+        <div class="table-wrap"><table><thead>${th(['Line', 'Bundles', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Last Line In'])}</thead><tbody>${lines || '<tr><td colspan="8" style="color:var(--muted);">No barcodes yet</td></tr>'}</tbody></table></div>
+        <div style="font-weight:800; margin:14px 0 4px;">Cuts</div>
+        <div class="table-wrap"><table><thead>${th(['Cut No', 'Line', 'Date', 'Bundles', 'Qty', 'Line In', 'Packed'])}</thead><tbody>${cuts || '<tr><td colspan="7" style="color:var(--muted);">No cuts yet</td></tr>'}</tbody></table></div>
+        ${d.scanLimited ? '<div style="font-size:12px; color:var(--muted); margin-top:8px;">Only the newest records were read; very old bundles of this order may be missing here.</div>' : ''}`;
+    }
+    function closeOrderDetail() { $('odModal').classList.add('hidden'); }
 
     async function loadPlanning() {
       try { planRows = await api('listPlanning'); renderPlanning(); } catch (e) { toast(e.message); }
@@ -2469,12 +2545,13 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, cutting: loadCutting, trims: loadTrims, reprint: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
-    const FOCUS = { reprint: () => (myTabs.indexOf('linedetails') >= 0 ? 'bcCode' : 'rpCodes'), planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, reprint: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const FOCUS = { planned: 'plSearch', reprint: () => (myTabs.indexOf('linedetails') >= 0 ? 'bcCode' : 'rpCodes'), planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
     function roForTab(tab) {                          // read-only look only on the screens where this user may not change anything
       const u = session && session.user;
+      if (tab === 'planned') tab = 'planning';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
     }
     function activateTab(tab) {
@@ -2531,7 +2608,7 @@
       $('rpCard').classList.toggle('hidden', !has('reprint'));
       $('rpTicketsCard').classList.toggle('hidden', !has('reprint'));
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        const ok = btn.dataset.tab === 'reprint' ? (has('reprint') || has('linedetails')) : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'reprint' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
@@ -2551,6 +2628,7 @@
       const tab = applyUser(session.user);
       offLoad();
       qLoad();
+      loadLines();
       offSnapshot(true);
       offSync();
       if (tab) activateTab(tab);
@@ -2598,6 +2676,7 @@
           $('loginPass').value = '';
           $('loginError').innerHTML = '';
           session = { token: r.token, user: r.user };
+          setLines(r.lines);
           sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
           showSplashThen(enterApp);
         } catch (err) { $('loginError').innerHTML = `<div class="alert alert-err">${esc(err.message)}</div>`; popup(esc(err.message), 'err'); }
@@ -2670,13 +2749,46 @@
       }
     }
 
+    function fillLineSelects() {
+      const keep = {};
+      ['gLine', 'regLine', 'secLine', 'trLine', 'bcLine'].forEach(id => { keep[id] = $(id).value; });
+      $('gLine').innerHTML = '<option value="">— Select Line —</option>' + LINES.map(l => `<option value="${l}">${l}</option>`).join('');
+      const lineOpts = (all) => `<option value="">${all}</option>` + LINES.map(l => `<option value="${l}">${l}</option>`).join('');
+      $('regLine').innerHTML = lineOpts('All lines'); $('secLine').innerHTML = lineOpts('All lines'); $('trLine').innerHTML = lineOpts('All lines'); $('bcLine').innerHTML = lineOpts('— Select Line —');
+      Object.keys(keep).forEach(id => { if (keep[id] && LINES.indexOf(keep[id]) >= 0) $(id).value = keep[id]; });
+      renderLineChips();
+    }
+    function setLines(list) {
+      if (!Array.isArray(list) || !list.length) return;
+      LINES = list.slice();
+      try { localStorage.setItem('gf_lines', JSON.stringify(LINES)); } catch (e) { /* ignore */ }
+      fillLineSelects();
+    }
+    async function loadLines() { try { setLines(await api('lines')); } catch (e) { /* the saved list stays */ } }
+    function renderLineChips() {
+      const el = $('lineChips'); if (!el) return;
+      el.innerHTML = LINES.map(l => `<span class="size-chip"><span class="chip-main">${esc(l)}</span><button type="button" class="wo" data-line-del="${esc(l)}" title="Remove line ${esc(l)}">✕</button></span>`).join('');
+      $('lineCount').textContent = `${LINES.length} lines`;
+    }
+    async function onAddLine() {
+      const name = $('lineNew').value.trim().toUpperCase();
+      if (!name) { $('lineNew').focus(); return; }
+      await guarded($('lineAddBtn'), async () => {
+        try { setLines(await api('addLine', { line: name })); $('lineNew').value = ''; setMsg('lineMsg', 'ok', `Line ${esc(name)} added. It is in every Line list now.`); }
+        catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
+      });
+    }
+    async function onDelLine(name) {
+      if (!confirm(`Remove line ${name}? (Only possible when it has no WIP.)`)) return;
+      try { setLines(await api('removeLine', { line: name })); setMsg('lineMsg', 'ok', `Line ${esc(name)} removed.`); }
+      catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
+    }
+
     /* ================= WIRING ================= */
     function init() {
       checkServer();
       wireCaps();
-      $('gLine').innerHTML = '<option value="">— Select Line —</option>' + LINES.map(l => `<option value="${l}">${l}</option>`).join('');
-      const lineOpts = (all) => `<option value="">${all}</option>` + LINES.map(l => `<option value="${l}">${l}</option>`).join('');
-      $('regLine').innerHTML = lineOpts('All lines'); $('secLine').innerHTML = lineOpts('All lines'); $('trLine').innerHTML = lineOpts('All lines'); $('bcLine').innerHTML = lineOpts('— Select Line —');
+      fillLineSelects();
       onQtyInput();
 
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
@@ -2693,6 +2805,10 @@
       $('plSize').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if ($('plSize').value.trim()) $('plQty').focus(); } });
       $('plQty').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); addPlanSize(); } });
       $('plSearch').addEventListener('input', renderPlanning);
+      $('lineAddBtn').addEventListener('click', onAddLine);
+      $('lineNew').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); onAddLine(); } });
+      $('odClose').addEventListener('click', closeOrderDetail);
+      $('odModal').addEventListener('click', ev => { if (ev.target === $('odModal')) closeOrderDetail(); });
 
       $('cutForm').addEventListener('submit', onCreateCut);
       $('gQty').addEventListener('input', onQtyInput);
@@ -2803,7 +2919,11 @@
         const sdel = ev.target.closest('[data-size-del]');
         if (sdel) { planSizes.splice(Number(sdel.dataset.sizeDel), 1); renderPlanSizes(); return; }
         const edit = ev.target.closest('[data-edit]');
-        if (edit) { editPlan(edit.dataset.edit); return; }
+        if (edit) { if ($('tab-planned').classList.contains('active')) activateTab('planning'); editPlan(edit.dataset.edit); return; }
+        const odr = ev.target.closest('[data-od]');
+        if (odr) { openOrderDetail(odr.dataset.od); return; }
+        const ldel = ev.target.closest('[data-line-del]');
+        if (ldel) { onDelLine(ldel.dataset.lineDel); return; }
         const del = ev.target.closest('[data-del]');
         if (del && confirm(`Delete user "${del.dataset.del}"?`)) {
           try { await api('deleteUser', { username: del.dataset.del }); renderUsers(); } catch (e) { toast(e.message); }

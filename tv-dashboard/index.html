@@ -84,7 +84,7 @@
   // ===== the Apps Script web app of the Shop Flow system (same Google Sheet) =====
   const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';
   const FAST_SEC = 5, SLOW_SEC = 15;            // refresh every 5 s; if the server answers slowly (> 3 s) it backs off to every 15 s
-  const LINES = Array.from({ length: 27 }, (_, i) => 'B' + (i + 1));
+  let LINES = Array.from({ length: 26 }, (_, i) => 'B' + (i + 1));      // replaced by the line list the server sends (Planning tab adds / removes lines)
 
   // Colours follow the STD WIP set in Shop Flow for each line:
   //   ORANGE  below 35.7% of STD WIP (the line needs input; the card blinks)     GREEN  from there up to STD WIP + 100 pcs     RED  above STD WIP + 100 pcs
@@ -185,6 +185,7 @@
       data = {};
       feedAt = feed.at || '';
       feed.lines.forEach(r => { data[r.line] = r; });
+      if (feed.lines.length) LINES = feed.lines.map(r => r.line);
       loaded = true;
       slow = (Date.now() - t0) > 3000;
       const t = new Date();
