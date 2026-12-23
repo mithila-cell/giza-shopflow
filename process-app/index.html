@@ -532,7 +532,7 @@
               <div class="field"><label>Order No</label><input type="text" class="caps" id="plOrder" maxlength="30" required /></div>
               <div class="field"><label>Style No</label><input type="text" class="caps" id="plStyle" maxlength="40" required /></div>
               <div class="field"><label>PO No</label><input type="text" class="caps" id="plPo" maxlength="40" required /></div>
-              <div class="field"><label>Color</label><input type="text" class="caps" id="plColor" maxlength="40" required /></div>
+              <div class="field"><label>Color</label><input type="text" class="caps" id="plColor" maxlength="80" required /></div>
               <div class="field" style="grid-column: 1 / -1;">
                 <label>Size &amp; Qty</label>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -585,7 +585,7 @@
             <div class="field"><label>Order No</label><input type="text" class="caps" id="gOrder" maxlength="30" autocomplete="off" required /></div>
             <div class="field"><label>Style No</label><input type="text" class="caps" id="gStyle" maxlength="40" required /></div>
             <div class="field"><label>PO No</label><input type="text" class="caps" id="gPo" maxlength="40" required /></div>
-            <div class="field"><label>Color</label><input type="text" class="caps" id="gColor" maxlength="40" required /></div>
+            <div class="field"><label>Color</label><input type="text" class="caps" id="gColor" maxlength="80" required /></div>
             <div class="field"><label>Cut No</label><input type="text" class="caps" id="gCut" maxlength="30" required /></div>
             <div class="field"><label style="color:var(--accent);">Line No (B1 – B27) *</label><select id="gLine" required style="border-color:var(--accent);"></select></div>
             <div class="field"><label>Size</label><input type="text" class="caps" id="gSize" maxlength="20" required /></div>
@@ -848,7 +848,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-23.36';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-23.37';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1456,7 +1456,7 @@
       const head = sizes.map(z => `<th style="padding:6px 6px; text-align:right;">${esc(z)}</th>`).join('');
       const rows = d.colors.map((c, ci) => `<tr data-ci="${ci}">
         <td style="padding:5px 6px;"><input type="checkbox" class="pv-use" checked /></td>
-        <td style="padding:5px 6px;"><input type="text" class="caps pv-color" value="${esc(c.name)}" style="width:200px;" maxlength="40" /><div style="font-size:11px; color:var(--muted);">${esc(c.fullName)}</div>${exists(c) ? '<div style="font-size:11px; color:var(--warn);">already in Planning: it will be updated</div>' : ''}</td>
+        <td style="padding:5px 6px;"><input type="text" class="caps pv-color" value="${esc(c.name)}" style="width:100%; min-width:260px;" maxlength="80" />${exists(c) ? '<div style="font-size:11px; color:var(--warn);">already in Planning: it will be updated</div>' : ''}</td>
         ${sizes.map(z => { const s = c.sizes.find(x => x.size === z); return `<td style="padding:5px 4px; text-align:right;"><input type="number" min="0" step="1" class="pv-q" data-size="${esc(z)}" value="${s ? s.qty : 0}" style="width:64px; text-align:right;" /></td>`; }).join('')}
         <td class="pv-tot" style="padding:5px 6px; text-align:right; font-weight:800;">${esc(fmtN(c.total))}</td></tr>`).join('');
       $('pdfBody').innerHTML = `
