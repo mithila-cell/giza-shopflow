@@ -312,6 +312,16 @@
       #tab-linein .q-list { max-height: 200px; }
       #tab-linein .wip-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
       #tab-linein .wip-tile { padding: 3px 4px 4px; }
+      #tab-seconds .card { padding: 12px 14px; margin-bottom: 8px; }
+      #tab-seconds .card-title { margin-bottom: 8px; }
+      #tab-seconds .form-grid { gap: 8px; }
+      #tab-seconds .reason-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; }
+      #tab-seconds .reason-opt { padding: 4px 8px; font-size: 12.5px; line-height: 1.15; align-items: center; }
+      #tab-seconds .field { margin-top: 0 !important; }
+      #tab-seconds .q-head { margin: 8px 0 4px; }
+      #tab-seconds .q-list { max-height: 130px; }
+      #tab-seconds .quick-chips { max-height: 66px; overflow-y: auto; }
+      #tab-seconds details { margin-top: 8px; }
       #orderSizes table td, #orderSizes table th { padding-top: 3px !important; padding-bottom: 3px !important; }
       .app-footer { padding: 0 20px 6px !important; }
     }
@@ -699,24 +709,6 @@
           </details>
         </div>
       </div>
-      <div class="card">
-        <div class="card-title">
-          <span>2nd Garments with reason</span>
-          <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label style="font-size:12px; color:var(--muted);">From <input type="date" id="secFrom" style="width:auto;" /></label>
-            <label style="font-size:12px; color:var(--muted);">To <input type="date" id="secTo" style="width:auto;" /></label>
-            <button class="btn-primary btn-sm" id="secExport" type="button">Export to Excel</button>
-            <button class="btn-ghost btn-sm" id="secRefresh">Refresh</button>
-          </span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Time</th><th>Barcode</th><th>Line</th><th>2nd Qty</th><th>Reason</th><th>Total 2nd</th><th>Good Left</th><th>By</th></tr></thead>
-            <tbody id="secondsLogBody"></tbody>
-          </table>
-        </div>
-        <div style="font-size:12px; color:var(--muted); margin-top:8px;">The list shows the latest 50 entries. Export to Excel gives every entry between the From and To dates (with Order / Style / PO / Color / Size / Customer) and a total by reason.</div>
-      </div>
     </section>
 
     <!-- 4. PACKING IN -->
@@ -805,6 +797,29 @@
             <tbody id="regBody"></tbody>
           </table>
         </div>
+      </div>
+      <div class="card" id="secRepCard">
+        <div class="card-title">
+          <span>2nd Garments with reason</span>
+          <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label style="font-size:12px; color:var(--muted);">From <input type="date" id="secFrom" style="width:auto;" /></label>
+            <label style="font-size:12px; color:var(--muted);">To <input type="date" id="secTo" style="width:auto;" /></label>
+            <select id="secLine"></select>
+            <select id="secReasonF"><option value="">All reasons</option></select>
+            <input type="text" class="caps" id="secSearch" placeholder="Search barcode / order / style / PO / color..." />
+            <button class="btn-primary btn-sm" id="secExport" type="button">Export to Excel</button>
+            <button class="btn-ghost btn-sm" id="secRefresh">Refresh</button>
+            <span style="font-size:12px; color:var(--muted);" id="secCount"></span>
+          </span>
+        </div>
+        <div id="secTotals" class="alert alert-ok" style="margin:0 0 10px; font-weight:700;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Barcode</th><th>Line</th><th>Order</th><th>Style / PO</th><th>Color</th><th>Size</th><th>2nd Qty</th><th>Reason</th><th>By</th></tr></thead>
+            <tbody id="secondsLogBody"></tbody>
+          </table>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-top:8px;">Shows the entries between the From and To dates (the first 300 of the filtered list). Export to Excel gives every filtered entry, with a By Reason sheet.</div>
       </div>
     </section>
 
@@ -1204,7 +1219,6 @@
       OFF.lastSnap = Date.now();
       const jobs = [];
       if (offHas('linein') || offHas('seconds')) jobs.push(api('listBundles', { status: 'CUT', limit: 500 }), api('listBundles', { status: 'LINE_WIP', limit: 500 }), api('lineWip'));
-      if (offHas('seconds')) jobs.push(api('getLogs', { type: 'seconds', limit: 50 }));
       if (offHas('cutting')) jobs.push(api('listPlanning'), api('latestBatch'));
       if (offHas('trims')) jobs.push(api('listCuts', { status: 'OPEN', line: '', q: '' }));
       await Promise.all(jobs.map(p => p.catch(() => {})));
@@ -1734,24 +1748,13 @@
     }
 
     /* ================= 3. 2ND GARMENT IN ================= */
-    function renderSeconds(active, logs) {
+    function renderSeconds(active) {
       setChips('seconds', active.filter(b => b.goodQty > 0), b => `${b.barcode} (Good: ${b.goodQty})`);
-      $('secondsLogBody').innerHTML = logs.length ? logs.map(s => `<tr>
-        <td>${esc(fmtTime(s.time))}</td><td><strong>${esc(s.barcode)}</strong></td><td>${esc(s.lineNo)}</td>
-        <td style="color:var(--warn); font-weight:700;">${Number(s.added) > 0 ? '+' : ''}${esc(s.added)}</td>
-        <td>${esc(s.reason || '-')}</td>
-        <td>${esc(s.totalSecond)}</td><td style="color:var(--accent-2); font-weight:700;">${esc(s.goodLeft)}</td>
-        <td>${esc(s.user)}</td></tr>`).join('')
-        : `<tr><td colspan="8" style="color:var(--muted);">No 2nd entries yet</td></tr>`;
     }
 
     async function loadSeconds() {
       try {
-        const [active, logs] = await Promise.all([
-          api('listBundles', { status: 'LINE_WIP', compact: true }),
-          api('getLogs', { type: 'seconds', limit: 50 })
-        ]);
-        renderSeconds(active, logs);
+        renderSeconds(await api('listBundles', { status: 'LINE_WIP', compact: true }));
       } catch (e) { toast(e.message); }
     }
 
@@ -1941,15 +1944,48 @@
         document.head.appendChild(s);
       });
     }
+    /* ---- Summary tab: 2nd garments with reason (date range from the server, filters on this page) ---- */
+    let secRep = null;
+    async function loadSecRep() {
+      try {
+        secRep = await api('secondsReport', { from: $('secFrom').value, to: $('secTo').value });
+        const cur = $('secReasonF').value;
+        $('secReasonF').innerHTML = '<option value="">All reasons</option>' + secRep.byReason.map(x => `<option value="${esc(x.reason)}">${esc(x.reason)}</option>`).join('');
+        if (secRep.byReason.some(x => x.reason === cur)) $('secReasonF').value = cur;
+        renderSecRep();
+      } catch (e) { toast(e.message); }
+    }
+    function secFiltered() {
+      if (!secRep) return [];
+      const ln = $('secLine').value, rs = $('secReasonF').value, q = $('secSearch').value.trim().toUpperCase();
+      return secRep.rows.filter(x => (!ln || x.lineNo === ln) && (!rs || x.reason === rs)
+        && (!q || [x.barcode, x.orderNo, x.styleNo, x.poNo, x.color, x.customer].some(v => String(v || '').toUpperCase().indexOf(q) >= 0)));
+    }
+    function renderSecRep() {
+      const rows = secFiltered();
+      const pcs = rows.reduce((a, x) => a + (Number(x.added) || 0), 0);
+      $('secCount').textContent = rows.length > 300 ? `first 300 of ${rows.length} shown` : `${rows.length} shown`;
+      $('secTotals').innerHTML = `TOTAL (filtered): ${fmtN(rows.length)} entries &nbsp;|&nbsp; <span style="color:var(--warn);">2nd ${fmtN(pcs)} pcs</span>${secRep && secRep.capped ? ' &nbsp;|&nbsp; only the first 20,000 entries of this date range were loaded' : ''}`;
+      $('secondsLogBody').innerHTML = rows.length ? rows.slice(0, 300).map(s => `<tr>
+        <td>${esc(fmtTime(s.time))}</td><td><strong>${esc(s.barcode)}</strong></td><td>${esc(s.lineNo)}</td><td>${esc(s.orderNo)}</td>
+        <td>${esc(s.styleNo)} / ${esc(s.poNo)}</td><td>${esc(s.color)}</td><td>${esc(s.size)}</td>
+        <td style="color:var(--warn); font-weight:700;">${Number(s.added) > 0 ? '+' : ''}${esc(s.added)}</td>
+        <td>${esc(s.reason || '-')}</td><td>${esc(s.user)}</td></tr>`).join('')
+        : `<tr><td colspan="10" style="color:var(--muted);">No 2nd garment entries</td></tr>`;
+    }
     async function secExport() {
       await guarded($('secExport'), async () => {
         try {
-          const r = await api('secondsReport', { from: $('secFrom').value, to: $('secTo').value });
-          if (!r.rows.length) { toast('No 2nd garment entries between these dates.', 'warn'); return; }
+          if (!secRep) await loadSecRep();
+          const r = secRep, rowsF = secFiltered();
+          if (!r || !rowsF.length) { toast('No 2nd garment entries for this filter.', 'warn'); return; }
+          const byR = {};
+          rowsF.forEach(x => { if (x.kind === 'Correction') return; const o = byR[x.reason] = byR[x.reason] || { reason: x.reason, pcs: 0, entries: 0 }; o.pcs += x.added; o.entries += 1; });
+          const byReason = Object.keys(byR).map(k => byR[k]).sort((a, b) => b.pcs - a.pcs);
           const head = ['Date', 'Time', 'Barcode', 'Line', 'Order', 'Style', 'PO', 'Color', 'Size', 'Customer', 'Type', '2nd Qty', 'Reason', 'By'];
-          const data = r.rows.map(x => [String(x.time).slice(0, 10), String(x.time).slice(11, 19), x.barcode, x.lineNo, x.orderNo, x.styleNo, x.poNo, x.color, x.size, x.customer, x.kind, x.added, x.reason, x.user]);
-          const tot = r.byReason.reduce((a, x) => a + x.pcs, 0);
-          const sum = [['Reason', '2nd pcs', 'Entries', '% of pcs']].concat(r.byReason.map(x => [x.reason, x.pcs, x.entries, tot ? Math.round(x.pcs / tot * 1000) / 10 : 0])).concat([['TOTAL', tot, r.byReason.reduce((a, x) => a + x.entries, 0), 100]]);
+          const data = rowsF.map(x => [String(x.time).slice(0, 10), String(x.time).slice(11, 19), x.barcode, x.lineNo, x.orderNo, x.styleNo, x.poNo, x.color, x.size, x.customer, x.kind, x.added, x.reason, x.user]);
+          const tot = byReason.reduce((a, x) => a + x.pcs, 0);
+          const sum = [['Reason', '2nd pcs', 'Entries', '% of pcs']].concat(byReason.map(x => [x.reason, x.pcs, x.entries, tot ? Math.round(x.pcs / tot * 1000) / 10 : 0])).concat([['TOTAL', tot, byReason.reduce((a, x) => a + x.entries, 0), 100]]);
           const name = '2nd-garments-' + r.from + '-to-' + r.to;
           try {
             await loadXlsxLib();
@@ -2057,6 +2093,7 @@
     }
     async function loadRegister() {
       regDefaultDates();
+      loadSecRep();
       try {
         const r = await api('registerList', { from: $('regFrom').value, to: $('regTo').value, status: $('regStatus').value, line: $('regLine').value, q: $('regSearch').value });
         const rows = r.rows, t = r.total;
@@ -2569,7 +2606,7 @@
       wireCaps();
       $('gLine').innerHTML = '<option value="">— Select Line —</option>' + LINES.map(l => `<option value="${l}">${l}</option>`).join('');
       const lineOpts = (all) => `<option value="">${all}</option>` + LINES.map(l => `<option value="${l}">${l}</option>`).join('');
-      $('regLine').innerHTML = lineOpts('All lines'); $('trLine').innerHTML = lineOpts('All lines'); $('bcLine').innerHTML = lineOpts('— Select Line —');
+      $('regLine').innerHTML = lineOpts('All lines'); $('secLine').innerHTML = lineOpts('All lines'); $('trLine').innerHTML = lineOpts('All lines'); $('bcLine').innerHTML = lineOpts('— Select Line —');
       onQtyInput();
 
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
@@ -2615,7 +2652,10 @@
       $('secReasons').addEventListener('change', () => qRender('seconds'));
       $('lineInRefresh').addEventListener('click', loadLineIn);
       $('corrForm').addEventListener('submit', onCorrection);
-      $('secRefresh').addEventListener('click', loadSeconds);
+      $('secRefresh').addEventListener('click', loadSecRep);
+      ['secFrom', 'secTo', 'secLine'].forEach(id => $(id).addEventListener('change', loadSecRep));
+      $('secReasonF').addEventListener('change', renderSecRep);
+      $('secSearch').addEventListener('input', renderSecRep);
       $('packRefresh').addEventListener('click', loadPacking);
       $('rpForm').addEventListener('submit', onReprint);
       $('trRefresh').addEventListener('click', loadTrims);
