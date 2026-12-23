@@ -815,7 +815,7 @@
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     const LINES = Array.from({ length: 27 }, (_, i) => `B${i + 1}`);
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-22.34';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-23.35';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1490,20 +1490,20 @@
       try { r = await api('orderSizes', f); } catch (e) { if (my === osSeq) box.innerHTML = ''; return; }
       if (my !== osSeq) return;
       if (!r.found) { box.innerHTML = `<div class="hint" style="margin:12px 0 0; color:var(--warn);">This Order / Style / PO / Color is not in Planning.</div>`; return; }
-      let tp = 0, tc = 0, tk = 0;
+      let tp = 0, tc = 0, tl = 0, tk = 0, tt = 0;
       const td = 'padding:6px 8px; text-align:right;';
       const body = r.sizes.map(z => {
-        tp += z.planned; tc += z.cut; tk += z.packed;
+        tp += z.planned; tc += z.cut; tl += z.lineIn; tk += z.packed; tt += z.toLineIn;
         const bal = z.balance, col = bal > 0 ? 'var(--warn)' : bal < 0 ? '#93c5fd' : 'var(--accent-2)';
         const bg = bal > 0 && z.packed > 0 ? 'background:rgba(245,158,11,.10);' : '';
         return `<tr data-ossize="${esc(z.size)}" style="cursor:pointer; ${bg}"><td style="padding:6px 8px;"><strong>${esc(z.size)}</strong></td>
-          <td style="${td}">${esc(fmtN(z.planned))}</td><td style="${td}">${esc(fmtN(z.cut))}</td><td style="${td} color:var(--accent-2); font-weight:700;">${esc(fmtN(z.packed))}</td>
-          <td style="${td} color:${col}; font-weight:800;">${esc(fmtN(bal))}</td><td style="${td} color:${z.toCut > 0 ? 'var(--warn)' : 'var(--muted)'};">${esc(fmtN(z.toCut))}</td></tr>`;
+          <td style="${td}">${esc(fmtN(z.planned))}</td><td style="${td}">${esc(fmtN(z.cut))}</td><td style="${td}">${esc(fmtN(z.lineIn))}</td><td style="${td} color:var(--accent-2); font-weight:700;">${esc(fmtN(z.packed))}</td>
+          <td style="${td} color:${col}; font-weight:800;">${esc(fmtN(bal))}</td><td style="${td} color:${z.toLineIn > 0 ? 'var(--warn)' : 'var(--muted)'};">${esc(fmtN(z.toLineIn))}</td></tr>`;
       }).join('');
       box.innerHTML = `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise · ${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(r.color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span></div>
         <div style="overflow-x:auto; margin-top:6px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
-        <thead><tr style="color:var(--muted); font-size:11.5px;"><th style="padding:6px 8px; text-align:left;">Size</th><th style="padding:6px 8px; text-align:right;">Planned</th><th style="padding:6px 8px; text-align:right;">Cut (barcodes)</th><th style="padding:6px 8px; text-align:right;">Packing In</th><th style="padding:6px 8px; text-align:right;">Balance</th><th style="padding:6px 8px; text-align:right;">Left to cut</th></tr></thead>
-        <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td}">${esc(fmtN(tc))}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td style="${td}"></td></tr></tbody></table></div>`;
+        <thead><tr style="color:var(--muted); font-size:11.5px;"><th style="padding:6px 8px; text-align:left;">Size</th><th style="padding:6px 8px; text-align:right;">Planned</th><th style="padding:6px 8px; text-align:right;">Cut (barcodes)</th><th style="padding:6px 8px; text-align:right;">Line In</th><th style="padding:6px 8px; text-align:right;">Packing In</th><th style="padding:6px 8px; text-align:right;">Balance</th><th style="padding:6px 8px; text-align:right;">Left to Line In</th></tr></thead>
+        <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td}">${esc(fmtN(tc))}</td><td style="${td}">${esc(fmtN(tl))}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td style="${td}">${esc(fmtN(tt))}</td></tr></tbody></table></div>`;
     }
 
     async function onCreateCut(e) {
