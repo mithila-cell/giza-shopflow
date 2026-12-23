@@ -192,6 +192,8 @@
     .bc-facts div { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
     .bc-facts b { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; }
     /* READ-ONLY users: everything that changes data is hidden (the server refuses changes as well) */
+    .bc-facts div.od-green { background: #14532d; border-color: #22c55e; }
+    .bc-facts div.od-green b { color: #bbf7d0; }
     .od-row { cursor: pointer; }
     .od-row:hover td { background: var(--panel-2); }
     body.readonly .wo { display: none !important; }
@@ -1499,7 +1501,7 @@
       if (!d.found) return '<div class="alert alert-warn">This planning line no longer exists.</div>';
       const n = v => esc(fmtN(v || 0)), T = d.total;
       const pct = T.planned ? Math.round(T.packed / T.planned * 100) : 0;
-      const fact = (k, v, c) => `<div><b>${esc(k)}</b><span style="${c ? 'color:' + c + '; ' : ''}font-weight:800; font-size:16px;">${v}</span></div>`;
+      const fact = (k, v, c, cls) => `<div${cls ? ` class="${cls}"` : ''}><b>${esc(k)}</b><span style="${c ? 'color:' + c + '; ' : ''}font-weight:800; font-size:16px;">${v}</span></div>`;
       const dt = t => t ? esc(String(t).slice(0, 16)) : '—';
       const th = a => '<tr>' + a.map(h => `<th>${h}</th>`).join('') + '</tr>';
       const sizes = d.sizes.map(r => `<tr><td><strong>${esc(r.size)}</strong></td><td>${n(r.planned)}</td><td>${n(r.cut)}</td><td>${n(r.lineIn)}</td><td>${n(r.wip)}</td><td>${n(r.packed)}</td><td>${n(r.second)}</td><td>${r.toCut ? `<strong style="color:var(--warn);">${n(r.toCut)}</strong>` : '0'}</td><td>${n(r.balance)}</td></tr>`).join('');
@@ -1511,8 +1513,8 @@
           ${fact('SMV', esc(d.smv || '—'))}${fact('Extra cut', esc((d.extraPct === '' || d.extraPct == null ? '6' : d.extraPct) + '%'))}${fact('Last planned', esc(String(d.updatedAt || '').slice(0, 16)) + (d.updatedBy ? ' · ' + esc(d.updatedBy) : ''))}
         </div>
         <div class="bc-facts">
-          ${fact('Planned', n(T.planned))}${fact('Cut (barcodes)', n(T.cut))}${fact('Line In', n(T.lineIn))}${fact('WIP now', n(T.wip), 'var(--warn)')}
-          ${fact('Packed', n(T.packed), 'var(--accent-2)')}${fact('2nd garments', n(T.second))}${fact('Left to cut', n(Math.max(0, T.planned - T.cut)))}${fact('Packed %', pct + '%')}
+          ${fact('Planned', n(T.planned))}${fact('Line In', n(T.lineIn))}${fact('Line WIP', n(T.wip), 'var(--warn)')}
+          ${fact('Packed', n(T.packed), 'var(--accent-2)')}${fact('2nd garments', n(T.second))}${fact('Packed %', pct + '%', '#fff', 'od-green')}
         </div>
         <div style="font-size:12px; color:var(--muted); margin:2px 0 10px;">First cut: <b>${dt(d.firstCut)}</b> &nbsp;·&nbsp; First Line In: <b>${dt(d.firstLineIn)}</b> &nbsp;·&nbsp; Last packed: <b>${dt(d.lastPacked)}</b> &nbsp;·&nbsp; ${n(d.bundles)} bundle(s)</div>
         <div style="font-weight:800; margin:10px 0 4px;">Size wise</div>
