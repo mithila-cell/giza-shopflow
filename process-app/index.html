@@ -893,8 +893,9 @@
     let warnItems = [], warnBack = null;
     const popShown = {};
     function popupOnce(html, type) { if (popShown[html]) return; popShown[html] = 1; popup(html, type); }
+    let noPopupUntil = 0;      // set when the session ends: the loads that were running then must not pop their errors up on the login screen
     function popup(html, type) {
-      if (!html) return;
+      if (!html || Date.now() < noPopupUntil) return;
       const bad = type === 'err';
       const key = bad + '|' + html;
       if (!warnItems.some(w => w.key === key)) warnItems.push({ key: key, html: html, bad: bad });
@@ -962,7 +963,7 @@
       try { j = await res.json(); } catch (e) { const ne = new Error('Unexpected response from the server.'); ne.network = !res.ok; throw ne; }
       if (OFF.offline) offSetOffline(false);
       if (!j.ok) {
-        if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : j.error);
+        if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : '');
         const err = new Error(j.error || 'Error');
         err.code = j.code;
         throw err;
@@ -2421,7 +2422,7 @@
     let idleTimerId = null, lastIdleReset = 0;
     function idleFire() {
       if (OFF.offline || OFF.ops.length) { idleTimerId = setTimeout(idleFire, IDLE_TIMEOUT_MS); return; }   // cannot log in again without internet
-      forceLogout('Signed out automatically after 5 minutes of inactivity.');
+      forceLogout('');
     }
     function resetIdle() {
       if (!session) return;
@@ -2434,6 +2435,8 @@
     ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, resetIdle, { passive: true }));
 
     function forceLogout(message) {
+      noPopupUntil = Date.now() + 4000;
+      try { popupClose(); } catch (e) { /* none open */ }
       clearTimeout(idleTimerId);
       session = null;
       sessionStorage.removeItem(SESSION_KEY);
@@ -2443,7 +2446,7 @@
       Object.keys(Q).forEach(k => { Q[k] = []; qRender(k); });
       trSelected.clear(); trGroups = [];
       $('loginOverlay').classList.remove('hidden');
-      $('loginError').innerHTML = message ? `<div class="alert alert-warn">${esc(message)}</div>` : ''; if (message) popup(esc(message), 'warn');
+      $('loginError').innerHTML = message ? `<div class="alert alert-warn">${esc(message)}</div>` : '';     // a short note on the login screen only, never a popup window
     }
 
     function applyUser(user) {
@@ -2752,7 +2755,7 @@
                  .catch(e => {
                    if (!session) return;
                    if (e.network) { OFF.offline = true; enterApp(); return; }      // page reloaded without internet: stay in, work offline
-                   forceLogout(e.message);
+                   forceLogout('');
                  });
       } else {
         forceLogout('');
