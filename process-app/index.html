@@ -599,9 +599,9 @@
           <form id="planForm">
             <div class="form-grid">
               <div class="field"><label>Order No</label><input type="text" class="caps" id="plOrder" maxlength="30" required /></div>
-              <div class="field"><label>Style No</label><input type="text" class="caps" id="plStyle" maxlength="40" required /></div>
-              <div class="field"><label>PO No</label><input type="text" class="caps" id="plPo" maxlength="40" required /></div>
-              <div class="field"><label>Color</label><input type="text" class="caps" id="plColor" maxlength="80" required /></div>
+              <div class="field"><label>Style No</label><input type="text" class="caps" id="plStyle" maxlength="40" required list="dlStyle" autocomplete="off" /><datalist id="dlStyle"></datalist></div>
+              <div class="field"><label>PO No</label><input type="text" class="caps" id="plPo" maxlength="40" required list="dlPo" autocomplete="off" /><datalist id="dlPo"></datalist></div>
+              <div class="field"><label>Color</label><input type="text" class="caps" id="plColor" maxlength="80" required list="dlColor" autocomplete="off" /><datalist id="dlColor"></datalist></div>
               <div class="field" style="grid-column: 1 / -1;">
                 <label>Size &amp; Qty</label>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -949,7 +949,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.49';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.50';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1470,6 +1470,34 @@
       renderPlanSizes();
       $('plSize').focus();
       return true;
+    }
+    /* Order No typed -> the rest of the order's details are filled in; PO / Color / Style become dropdowns of what the order already has (typing a new one still works) */
+    function planOrderLines() {
+      const o = $('plOrder').value.trim().toUpperCase().replace(/^[#\s]+/, '');
+      return o ? planRows.filter(p => String(p.orderNo).toUpperCase() === o) : [];
+    }
+    function fillPlanLists() {
+      const all = planOrderLines(), st = $('plStyle').value.trim().toUpperCase();
+      const byStyle = st ? all.filter(p => String(p.styleNo).toUpperCase() === st) : all;
+      const uniq = (a, f) => Array.from(new Set(a.map(f))).filter(Boolean);
+      $('dlStyle').innerHTML = uniq(all, p => p.styleNo).map(x => `<option value="${esc(x)}">`).join('');
+      $('dlPo').innerHTML = uniq(byStyle, p => p.poNo).map(x => `<option value="${esc(x)}">`).join('');
+      $('dlColor').innerHTML = uniq(byStyle, p => p.color).map(x => `<option value="${esc(x)}">`).join('');
+    }
+    function onPlanOrderEntered() {
+      $('plOrder').value = $('plOrder').value.replace(/^[#\s]+/, '');      // no "#" in front of the order no
+      if (planEdit) return;                                                  // editing a saved line: leave its values alone
+      const lines = planOrderLines();
+      fillPlanLists();
+      if (!lines.length) return;
+      const last = lines.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+      const setIfEmpty = (id, val) => { if (!$(id).value.trim() && val != null && val !== '') $(id).value = val; };
+      setIfEmpty('plStyle', last.styleNo); setIfEmpty('plCustomer', last.customer); setIfEmpty('plCountry', last.country);
+      setIfEmpty('plDate', last.deliveryDate); setIfEmpty('plSmv', last.smv);
+      if (last.extraPct !== '' && last.extraPct != null) $('plExtra').value = last.extraPct;
+      fillPlanLists();
+      const ps = new Set(lines.map(p => p.poNo)), cs = new Set(lines.map(p => p.color));
+      $('planMsg').innerHTML = `<div class="hint" style="margin-top:8px;">Order ${esc(last.orderNo)} already has ${lines.length} line(s) (${ps.size} PO, ${cs.size} colour): details filled in. Pick the PO / Color from the list or type a new one, then enter Size and Qty.</div>`;
     }
     function resetPlanForm() {
       $('planForm').reset(); planSizes = []; planEdit = null; renderPlanSizes();
@@ -2969,6 +2997,9 @@
       $('offBar').addEventListener('click', () => { if ($('offPanel').classList.contains('hidden')) offPanel(); else $('offPanel').classList.add('hidden'); });
 
       $('planForm').addEventListener('submit', onSavePlan);
+      $('plOrder').addEventListener('change', onPlanOrderEntered);
+      $('plOrder').addEventListener('blur', onPlanOrderEntered);
+      $('plStyle').addEventListener('change', fillPlanLists);
       $('plClear').addEventListener('click', () => { resetPlanForm(); $('planMsg').innerHTML = ''; });
       $('plPdfBtn').addEventListener('click', () => { $('plPdfFile').value = ''; $('plPdfFile').click(); });
       $('plPdfFile').addEventListener('change', e => onPdfPicked(e.target.files));
