@@ -949,7 +949,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.48';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.49';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1659,10 +1659,12 @@
       d._sizes = sizes;
       const inp = (id, val, w, extra) => `<input type="text" class="caps" id="${id}" value="${esc(val)}" style="width:${w};" ${extra || ''} />`;
       const exists = c => planRows.some(p => String(p.orderNo).toUpperCase() === d.orderNo.toUpperCase() && String(p.styleNo).toUpperCase() === d.styleNo.toUpperCase()
-        && String(p.poNo).toUpperCase() === d.poNo.toUpperCase() && String(p.color).toUpperCase() === c.name.toUpperCase());
+        && String(p.poNo).toUpperCase() === String(c.po || d.poNo).toUpperCase() && String(p.color).toUpperCase() === c.name.toUpperCase());
       const head = sizes.map(z => `<th style="padding:6px 6px; text-align:right;">${esc(z)}</th>`).join('');
+      const hasPo = d.colors.some(c => c.po);
       const rows = d.colors.map((c, ci) => `<tr data-ci="${ci}">
         <td style="padding:5px 6px;"><input type="checkbox" class="pv-use" checked /></td>
+        ${hasPo ? `<td style="padding:5px 6px;"><input type="text" class="caps pv-po" value="${esc(c.po || '')}" style="width:90px;" maxlength="40" /></td>` : ''}
         <td style="padding:5px 6px;"><input type="text" class="caps pv-color" value="${esc(c.name)}" style="width:100%; min-width:260px;" maxlength="80" />${exists(c) ? '<div style="font-size:11px; color:var(--warn);">already in Planning: it will be updated</div>' : ''}</td>
         ${sizes.map(z => { const s = c.sizes.find(x => x.size === z); return `<td style="padding:5px 4px; text-align:right;"><input type="number" min="0" step="1" class="pv-q" data-size="${esc(z)}" value="${s ? s.qty : 0}" style="width:64px; text-align:right;" /></td>`; }).join('')}
         <td class="pv-tot" style="padding:5px 6px; text-align:right; font-weight:800;">${esc(fmtN(c.total))}</td></tr>`).join('');
@@ -1673,15 +1675,15 @@
         <div class="form-grid" style="margin-top:10px;">
           <div class="field"><label>Order No</label>${inp('pvOrder', d.orderNo, '100%')}</div>
           <div class="field"><label>Style No</label>${inp('pvStyle', d.styleNo, '100%')}</div>
-          <div class="field"><label>PO No (all POs)</label>${inp('pvPo', d.poNo, '100%')}</div>
+          ${hasPo ? '' : `<div class="field"><label>PO No (all POs)</label>${inp('pvPo', d.poNo, '100%')}</div>`}
           <div class="field"><label>Customer</label>${inp('pvCustomer', d.customer, '100%')}</div>
           <div class="field"><label>Country</label>${inp('pvCountry', d.country, '100%')}</div>
           <div class="field"><label>Delivery Date</label><input type="date" id="pvDate" /></div>
           <div class="field"><label>SMV</label><input type="number" id="pvSmv" min="0.001" max="999" step="0.001" /></div>
-          <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="pvExtra" min="0" max="20" step="0.5" value="4" /></div>
+          <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="pvExtra" min="0" max="20" step="0.5" value="${d.extraPct != null ? d.extraPct : 4}" /></div>
         </div>
         <div style="overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
-          <thead><tr style="color:var(--muted); font-size:11.5px;"><th></th><th style="padding:6px 6px; text-align:left;">Color</th>${head}<th style="padding:6px 6px; text-align:right;">Total</th></tr></thead>
+          <thead><tr style="color:var(--muted); font-size:11.5px;"><th></th>${hasPo ? '<th style="padding:6px 6px; text-align:left;">PO</th>' : ''}<th style="padding:6px 6px; text-align:left;">Color</th>${head}<th style="padding:6px 6px; text-align:right;">Total</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
         <div id="pvMsg"></div>
         <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
@@ -1698,24 +1700,25 @@
     async function savePdfOrders() {
       const v = id => $(id).value.trim();
       const bad = m => { setMsg('pvMsg', 'err', esc(m)); };
-      if (!v('pvOrder') || !v('pvStyle') || !v('pvPo') || !v('pvCustomer') || !v('pvCountry')) return bad('Order No, Style No, PO No, Customer and Country are all required.');
+      const rowPo = !$('pvPo'); if (!v('pvOrder') || !v('pvStyle') || (!rowPo && !v('pvPo')) || !v('pvCustomer') || !v('pvCountry')) return bad('Order No, Style No, PO No, Customer and Country are all required.');
       if (v('pvSmv') && !(Number(v('pvSmv')) > 0)) return bad('SMV must be above 0.');
       const jobs = [];
       $('pdfBody').querySelectorAll('tbody tr').forEach(tr => {
         if (!tr.querySelector('.pv-use').checked) return;
         const sizes = [];
         tr.querySelectorAll('.pv-q').forEach(q => { const n = Math.round(Number(q.value) || 0); if (n > 0) sizes.push({ size: q.dataset.size, qty: n }); });
-        jobs.push({ color: tr.querySelector('.pv-color').value.trim(), sizes: sizes });
+        jobs.push({ color: tr.querySelector('.pv-color').value.trim(), po: tr.querySelector('.pv-po') ? tr.querySelector('.pv-po').value.trim() : '', sizes: sizes });
       });
       if (!jobs.length) return bad('Tick at least one color.');
+      if (jobs.some(j => rowPo && !j.po)) return bad('Every ticked line needs a PO No.');
       const noSize = jobs.find(j => !j.color || !j.sizes.length);
       if (noSize) return bad('Every ticked color needs a name and at least one size with a quantity.');
       const done = [];
       for (const j of jobs) {
         try {
-          const r = await api('savePlanning', { orderNo: v('pvOrder'), styleNo: v('pvStyle'), poNo: v('pvPo'), color: j.color, sizes: j.sizes, smv: v('pvSmv'),
+          const r = await api('savePlanning', { orderNo: v('pvOrder'), styleNo: v('pvStyle'), poNo: j.po || v('pvPo'), color: j.color, sizes: j.sizes, smv: v('pvSmv'),
             extraPct: v('pvExtra'), customer: v('pvCustomer'), country: v('pvCountry'), deliveryDate: v('pvDate') });
-          done.push(`${j.color} ${r.updated ? 'updated' : 'saved'}`);
+          done.push(`${j.po ? j.po + ' ' : ''}${j.color} ${r.updated ? 'updated' : 'saved'}`);
         } catch (e) {
           setMsg('pvMsg', 'err', esc(`${j.color}: ${e.message}`) + (done.length ? ` (already done: ${esc(done.join(', '))})` : ''));
           loadPlanning(); return;
