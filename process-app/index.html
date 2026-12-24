@@ -569,7 +569,6 @@
 
   <nav id="mainNav">
     <button class="tab-btn home-btn" id="homeBtn" type="button" title="Back to departments">⌂ Home</button>
-    <span id="deptChip" class="dept-chip"></span>
     <button class="tab-btn active" data-tab="planning" data-dept="planning">Order Confirmation</button>
     <button class="tab-btn" data-tab="planned" data-dept="planning">PLANNED ORDERS</button>
     <button class="tab-btn" data-tab="cutting" data-dept="production">Barcode Generate</button>
@@ -2656,8 +2655,6 @@
     function showDeptNav(d) {
       curDept = d;
       document.querySelectorAll('.tab-btn[data-dept]').forEach(b => b.classList.toggle('dept-off', b.dataset.dept !== d));
-      const def = DEPTS.find(x => x.id === d);
-      $('deptChip').textContent = def ? def.name : '';
     }
     function renderHome() {
       const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0);
