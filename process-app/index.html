@@ -599,7 +599,7 @@
               <button type="submit" class="btn-primary btn-lg">Save Order</button>
               <button type="button" class="btn-ghost btn-lg" id="plClear">Clear</button>
               <button type="button" class="btn-primary btn-lg" id="plPdfBtn" title="Read an order sheet PDF and fill Planning from it">📄 Import PDF</button>
-              <input type="file" id="plPdfFile" accept="application/pdf,.pdf" class="hidden" />
+              <input type="file" id="plPdfFile" accept="application/pdf,.pdf" multiple class="hidden" />
             </div>
           </form>
           <div id="planMsg"></div>
@@ -1545,22 +1545,57 @@
 
 
     /* ================= PLANNING: IMPORT PDF (AI reads the sheet, the person checks, then it is saved) ================= */
-    let pdfData = null;
-    function closePdfModal() { $('pdfModal').classList.add('hidden'); pdfData = null; }
-    async function onPdfPicked(file) {
-      if (!file) return;
-      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { toast('Choose a PDF file.'); return; }
-      if (file.size > 17 * 1024 * 1024) { toast('This PDF is too big (max 17 MB).'); return; }
+    let pdfData = null, pdfQueue = [], pdfPos = 0, pdfSaved = [], pdfRun = 0;
+    function closePdfModal() { $('pdfModal').classList.add('hidden'); pdfData = null; pdfQueue = []; pdfRun++; }
+    // Several PDFs: they are read one after the other in the background while the person checks the first preview.
+    function onPdfPicked(files) {
+      const list = Array.from(files || []);
+      if (!list.length) return;
+      const ok = [];
+      list.forEach(f => {
+        if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast(f.name + ': not a PDF, skipped.'); return; }
+        if (f.size > 17 * 1024 * 1024) { toast(f.name + ': too big (max 17 MB), skipped.'); return; }
+        ok.push({ file: f, name: f.name, state: 'wait', data: null, err: '' });
+      });
+      if (!ok.length) return;
+      pdfQueue = ok; pdfPos = 0; pdfSaved = []; const run = ++pdfRun;
       $('pdfModal').classList.remove('hidden');
-      $('pdfBody').innerHTML = `<div class="hint" style="margin:18px 0;">Reading <strong>${esc(file.name)}</strong>… this takes about 20-60 seconds. Please wait.</div>`;
-      try {
-        const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('Could not read the file.')); fr.readAsDataURL(file); });
-        pdfData = await api('parsePlanPdf', { pdf: b64 });
-        renderPdfPreview();
-      } catch (e) {
-        $('pdfBody').innerHTML = `<div class="alert alert-err" style="margin:14px 0;">${esc(e.message)}</div><button type="button" class="btn-ghost btn-sm" id="pdfErrClose">Close</button>`;
-        $('pdfErrClose').addEventListener('click', closePdfModal);
+      pdfShowCurrent();
+      (async () => {                                              // reader: one PDF at a time, in order
+        for (const it of ok) {
+          if (run !== pdfRun) return;
+          it.state = 'reading'; pdfRefreshWaiting();
+          try {
+            const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('Could not read the file.')); fr.readAsDataURL(it.file); });
+            it.data = await api('parsePlanPdf', { pdf: b64 }); it.state = 'ready';
+          } catch (e) { it.state = 'error'; it.err = e.message; }
+          if (run !== pdfRun) return;
+          pdfRefreshWaiting();
+        }
+      })();
+    }
+    function pdfHeader() {
+      const n = pdfQueue.length, it = pdfQueue[pdfPos];
+      return `<div class="hint" style="margin:6px 0 2px; font-weight:700;">${n > 1 ? `PDF ${pdfPos + 1} of ${n}: ` : ''}${esc(it.name)}${n > 1 && pdfPos + 1 < n ? ` <span style="font-weight:400;">(the next PDFs are being read in the background)</span>` : ''}</div>`;
+    }
+    function pdfRefreshWaiting() { const it = pdfQueue[pdfPos]; if (it && !$('pdfModal').classList.contains('hidden') && (it.state === 'ready' || it.state === 'error') && !$('pvSave') && !$('pdfSkipBtn')) pdfShowCurrent(); }
+    function pdfShowCurrent() {
+      const it = pdfQueue[pdfPos];
+      if (!it) { pdfAskMore(); return; }
+      if (it.state === 'ready') { pdfData = it.data; renderPdfPreview(); return; }
+      if (it.state === 'error') {
+        $('pdfBody').innerHTML = pdfHeader() + `<div class="alert alert-err" style="margin:14px 0;">${esc(it.err)}</div><button type="button" class="btn-ghost btn-sm" id="pdfSkipBtn">${pdfPos + 1 < pdfQueue.length ? 'Skip to the next PDF' : 'Close'}</button>`;
+        $('pdfSkipBtn').addEventListener('click', pdfNext); return;
       }
+      $('pdfBody').innerHTML = pdfHeader() + `<div class="hint" style="margin:18px 0;">Reading <strong>${esc(it.name)}</strong>… this takes about 20-60 seconds. Please wait.</div>`;
+    }
+    function pdfNext() { pdfPos++; pdfData = null; if (pdfPos >= pdfQueue.length) pdfAskMore(); else pdfShowCurrent(); }
+    function pdfAskMore() {
+      const msg = pdfSaved.length ? `<div class="alert alert-ok" style="margin:10px 0;">Saved: ${esc(pdfSaved.join(' | '))}</div>` : '';
+      $('pdfBody').innerHTML = msg + `<div style="margin:14px 0; font-weight:700;">Add another PDF?</div>
+        <div style="display:flex; gap:8px;"><button type="button" class="btn-primary btn-lg" id="pdfMoreYes">Yes, choose another PDF</button><button type="button" class="btn-ghost btn-lg" id="pdfMoreNo">No, finish</button></div>`;
+      $('pdfMoreYes').addEventListener('click', () => { closePdfModal(); $('plPdfFile').value = ''; $('plPdfFile').click(); });
+      $('pdfMoreNo').addEventListener('click', closePdfModal);
     }
     function renderPdfPreview() {
       const d = pdfData;
@@ -1577,6 +1612,7 @@
         ${sizes.map(z => { const s = c.sizes.find(x => x.size === z); return `<td style="padding:5px 4px; text-align:right;"><input type="number" min="0" step="1" class="pv-q" data-size="${esc(z)}" value="${s ? s.qty : 0}" style="width:64px; text-align:right;" /></td>`; }).join('')}
         <td class="pv-tot" style="padding:5px 6px; text-align:right; font-weight:800;">${esc(fmtN(c.total))}</td></tr>`).join('');
       $('pdfBody').innerHTML = `
+        ${pdfHeader()}
         ${d.warnings.length ? `<div class="alert alert-warn" style="margin:10px 0;"><strong>Check these:</strong><ul style="margin:6px 0 0 18px;">${d.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : '<div class="hint" style="margin:10px 0; color:var(--accent-2);">All totals in the PDF match.</div>'}
         ${d.skipped.length ? `<div class="hint" style="margin:6px 0;">Left out (quantity 0): ${esc(d.skipped.join(', '))}</div>` : ''}
         <div class="form-grid" style="margin-top:10px;">
@@ -1595,11 +1631,13 @@
         <div id="pvMsg"></div>
         <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-primary btn-lg" id="pvSave">Confirm and save to Planning</button>
-          <button type="button" class="btn-ghost btn-lg" id="pvCancel">Cancel</button>
+          <button type="button" class="btn-ghost btn-lg" id="pvCancel">${pdfPos + 1 < pdfQueue.length ? 'Skip this PDF' : 'Cancel'}</button>
+          ${pdfQueue.length > 1 ? '<button type="button" class="btn-ghost btn-lg" id="pvStop">Stop all</button>' : ''}
         </div>`;
       const retotal = tr => { let t = 0; tr.querySelectorAll('.pv-q').forEach(q => { t += Math.max(0, Math.round(Number(q.value) || 0)); }); tr.querySelector('.pv-tot').textContent = fmtN(t); };
       $('pdfBody').querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('input', () => retotal(tr)));
-      $('pvCancel').addEventListener('click', closePdfModal);
+      $('pvCancel').addEventListener('click', () => { if (pdfPos + 1 < pdfQueue.length) pdfNext(); else closePdfModal(); });
+      if ($('pvStop')) $('pvStop').addEventListener('click', closePdfModal);
       $('pvSave').addEventListener('click', e => guarded(e.currentTarget, savePdfOrders));
     }
     async function savePdfOrders() {
@@ -1628,9 +1666,10 @@
           loadPlanning(); return;
         }
       }
-      closePdfModal();
+      pdfSaved.push(`Order ${v('pvOrder')}: ${done.join(', ')}`);
       setMsg('planMsg', 'ok', `Order ${esc(v('pvOrder'))}: ${esc(done.join(', '))}.`);
       loadPlanning();
+      pdfNext();
     }
 
     async function onSavePlan(e) {
@@ -2815,7 +2854,7 @@
       $('planForm').addEventListener('submit', onSavePlan);
       $('plClear').addEventListener('click', () => { resetPlanForm(); $('planMsg').innerHTML = ''; });
       $('plPdfBtn').addEventListener('click', () => { $('plPdfFile').value = ''; $('plPdfFile').click(); });
-      $('plPdfFile').addEventListener('change', e => onPdfPicked(e.target.files && e.target.files[0]));
+      $('plPdfFile').addEventListener('change', e => onPdfPicked(e.target.files));
       $('pdfClose').addEventListener('click', closePdfModal);
       $('plSizeAdd').addEventListener('click', addPlanSize);
       $('plSize').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if ($('plSize').value.trim()) $('plQty').focus(); } });
