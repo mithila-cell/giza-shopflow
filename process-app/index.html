@@ -256,6 +256,8 @@
     .dept-tile .dn { font-size: clamp(22px, 3.2vw, 34px); font-weight: 800; }
     .dept-tile .dt { font-size: 14px; font-weight: 600; opacity: .85; letter-spacing: .6px; }
     .dept-tile.blink-orange { animation: blinkOrange 1s infinite; } .dept-tile.blink-red { animation: blinkRed .7s infinite; }
+    .sub-back { grid-column: 1 / -1; justify-self: start; background: #26262a; color: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; font-weight: 800; font-size: 15px; letter-spacing: .5px; text-transform: uppercase; cursor: pointer; }
+    .sub-tile .dn { font-size: clamp(20px, 2.6vw, 30px); text-align: center; padding: 0 14px; }
     .home-btn { background: #26262a !important; color: #fff !important; }
     .dept-chip { color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .6px; text-transform: uppercase; align-self: center; padding: 0 10px 0 4px; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; }
     .tab-btn.dept-off { display: none !important; }
@@ -328,6 +330,8 @@
       #tab-cutting .form-grid { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
       #tab-cutting .card-title, #tab-linein .card-title { margin-bottom: 8px; }
       #tab-linein .q-list { max-height: 200px; }
+      #tab-packing .kpi { padding: 6px 14px; } #tab-packing .kpi .val { font-size: 26px; line-height: 1.1; } #tab-packing .kpi .sub { display: none; }
+      #tab-packing .card { padding: 12px 14px; margin-bottom: 8px; } #tab-packing .card-title { margin-bottom: 8px; } #tab-packing .grid-4 { margin-bottom: 8px; gap: 8px; }
       #tab-linein .wip-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
       #tab-linein .wip-tile { padding: 3px 4px 4px; }
       #tab-planning .grid-2 { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 10px; }
@@ -576,8 +580,12 @@
     <button class="tab-btn" data-tab="seconds" data-dept="quality">2nd Garment In</button>
     <button class="tab-btn" data-tab="packing" data-dept="finishing">Packing In</button>
     <button class="tab-btn" data-tab="trims" data-dept="stores">Sub Stores (Trims)</button>
-    <button class="tab-btn" data-tab="reprint" data-dept="actions">Reprint / Barcode Check</button>
+    <button class="tab-btn" data-tab="barcheck" data-dept="actions">Barcode Check</button>
+    <button class="tab-btn" data-tab="reprint" data-dept="actions">Reprint Ticket (Duplicate Copy)</button>
+    <button class="tab-btn" data-tab="correct" data-dept="actions">Correct a wrong 2nd entry</button>
     <button class="tab-btn" data-tab="register" data-dept="reports">Summary</button>
+    <button class="tab-btn" data-tab="trimsum" data-dept="reports">Trims Ready Summary</button>
+    <button class="tab-btn" data-tab="dupt" data-dept="reports">Duplicate Tickets</button>
     <button class="tab-btn" data-tab="shipment" data-dept="actions">Shipment Confirmation</button>
   </nav>
 
@@ -705,7 +713,11 @@
         </div>
         <div id="trMsg"></div>
       </div>
-      <div class="grid-4" id="trKpis" style="margin-top:6px;"></div>
+    </section>
+
+    <!-- TRIMS READY SUMMARY (Reports) -->
+    <section id="tab-trimsum" class="tab-pane">
+      <div class="grid-4" id="trKpis"></div>
       <div class="card">
         <div class="card-title"><span>Trims Ready Summary <span id="trSumLine" style="font-size:12px; color:var(--muted); font-weight:500;">(by Order / Style / PO / Color)</span></span></div>
         <div class="table-wrap">
@@ -782,7 +794,7 @@
     </section>
 
     <!-- 5. REPRINT -->
-    <section id="tab-reprint" class="tab-pane">
+    <section id="tab-barcheck" class="tab-pane">
       <div class="card" id="bcCard">
         <div class="card-title"><span>Barcode Check</span><span style="font-size:12px; color:var(--muted);" id="bcCount"></span></div>
         <div class="bc-two">
@@ -803,6 +815,10 @@
         </div>
         <div id="bcResult"></div>
       </div>
+    </section>
+
+    <!-- REPRINT TICKET -->
+    <section id="tab-reprint" class="tab-pane">
       <div class="card" id="rpCard">
         <div class="card-title">Reprint Ticket (Duplicate Copy)</div>
         <form id="rpForm">
@@ -814,6 +830,10 @@
         </form>
         <div id="rpMsg"></div>
       </div>
+    </section>
+
+    <!-- CORRECT 2ND ENTRY -->
+    <section id="tab-correct" class="tab-pane">
       <div class="card" id="corrCard">
         <div class="card-title">Correct a wrong 2nd entry <span style="font-size:12px; color:var(--muted); font-weight:500;">(2nd Garment, needs the Authority Password)</span></div>
             <form id="corrForm">
@@ -827,11 +847,16 @@
             </form>
             <div id="corrResult"></div>
                 </div>
+    </section>
+
+    <!-- DUPLICATE TICKETS (Reports) -->
+    <section id="tab-dupt" class="tab-pane">
       <div class="card" id="rpTicketsCard">
         <div class="card-title"><span>Duplicate Tickets <span style="font-size:12px; color:var(--muted); font-weight:500;" id="rpCountLabel"></span></span></div>
         <div id="rpTickets" class="ticket-grid"></div>
       </div>
     </section>
+
 
     <!-- 6. TRACEABILITY REGISTER -->
     <section id="tab-register" class="tab-pane">
@@ -2296,7 +2321,7 @@
           $('rpPin').value = ''; $('rpCodes').value = '';
           $('rpCountLabel').textContent = `(${list.length} tickets)`;
           $('rpTickets').innerHTML = list.map(ticketHtml).join('');
-          setMsg('rpMsg', 'ok', `${list.length} DUPLICATE ticket(s) ready: ${esc(list.map(b => b.barcode + ' (copy ' + b.reprints + ')').join(', '))}`);
+          setMsg('rpMsg', 'ok', `${list.length} DUPLICATE ticket(s) ready: ${esc(list.map(b => b.barcode + ' (copy ' + b.reprints + ')').join(', '))}. They are also listed under Reports > Duplicate Tickets.`);
           printStickers(list);
         } catch (err) { setMsg('rpMsg', 'err', esc(err.message)); }
       });
@@ -2621,13 +2646,15 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, reprint: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
-    const FOCUS = { planned: 'plSearch', reprint: () => (myTabs.indexOf('linedetails') >= 0 ? 'bcCode' : 'rpCodes'), planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
     function roForTab(tab) {                          // read-only look only on the screens where this user may not change anything
       const u = session && session.user;
       if (tab === 'planned') tab = 'planning';
+      if (tab === 'trimsum') tab = 'trims';
+      if (tab === 'barcheck' || tab === 'correct' || tab === 'dupt') tab = 'reprint';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
     }
     /* The page itself never scrolls down on a computer screen: the open tab gets the height that is left under the header and, if its content is taller, scrolls inside its own box. */
@@ -2638,7 +2665,19 @@
       const f = document.querySelector('.app-footer'), m = document.querySelector('main');
       const room = window.innerHeight - p.getBoundingClientRect().top - window.scrollY * 0 - (f ? f.offsetHeight : 0) - (m ? parseFloat(getComputedStyle(m).paddingBottom) || 0 : 0) - 4;
       p.style.maxHeight = Math.max(260, Math.floor(room)) + 'px'; p.style.overflowY = 'auto';
+      fitPackList();
     }
+    // Packing In: the scan list takes whatever height is left, so the tab itself never scrolls
+    function fitPackList() {
+      const l = $('packQList'), p = document.getElementById('tab-packing');
+      if (!l || !p) return;
+      l.style.maxHeight = '';
+      if (window.innerWidth < 900 || !p.classList.contains('active')) return;
+      const cs = getComputedStyle(p), padB = 0;
+      const room = p.getBoundingClientRect().top + p.clientHeight - l.getBoundingClientRect().top - 34 - padB;
+      l.style.maxHeight = Math.max(110, Math.floor(room)) + 'px';
+    }
+    if (window.ResizeObserver) { const pc = document.querySelector('#tab-packing .card'); if (pc) new ResizeObserver(() => { if (document.getElementById('tab-packing').classList.contains('active')) { const l = $('packQList'); const m = l.style.maxHeight; fitPackList(); } }).observe(pc); }
     window.addEventListener('resize', fitPane);
     /* ================= HOME SCREEN (departments) ================= */
     const DEPTS = [
@@ -2647,7 +2686,7 @@
       { id: 'quality',    name: 'Quality',     color: '#5b5a58', ink: '#fff' },
       { id: 'finishing',  name: 'Finishing',   color: '#d2d1d0', ink: '#1f1f21' },
       { id: 'stores',     name: 'Stores',      color: '#3f6128', ink: '#fff' },
-      { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff' },
+      { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff', menu: true },
       { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' }
     ];
     let curDept = '';
@@ -2659,7 +2698,17 @@
     function renderHome() {
       const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0);
       $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span></button>`).join('');
-      $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => { const b = deptTabs(t.dataset.dept)[0]; if (b) activateTab(b.dataset.tab); }));
+      $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => {
+        const d = DEPTS.find(x => x.id === t.dataset.dept);
+        if (d && d.menu && deptTabs(d.id).length > 1) { renderSubMenu(d); return; }       // Actions: a second screen of big buttons
+        const b = deptTabs(t.dataset.dept)[0]; if (b) activateTab(b.dataset.tab);
+      }));
+    }
+    function renderSubMenu(d) {
+      const btns = deptTabs(d.id);
+      $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map(b => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(b.textContent.trim())}</span></button>`).join('');
+      $('subBack').addEventListener('click', renderHome);
+      $('homeGrid').querySelectorAll('.sub-tile').forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
     }
     function goHome() {
       document.body.classList.add('home');
@@ -2722,11 +2771,8 @@
       let first = null, activeOk = false;
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
-      $('bcCard').classList.toggle('hidden', !has('linedetails'));                      // Reprint / Barcode Check is one tab, each part has its own right
-      $('rpCard').classList.toggle('hidden', !has('reprint'));
-      $('rpTicketsCard').classList.toggle('hidden', !has('reprint'));
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'reprint' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'trimsum' ? has('trims') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
