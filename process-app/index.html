@@ -600,6 +600,7 @@
               <button type="button" class="btn-ghost btn-lg" id="plClear">Clear</button>
               <button type="button" class="btn-primary btn-lg" id="plPdfBtn" title="Read an order sheet PDF and fill Planning from it">📄 Import PDF</button>
               <input type="file" id="plPdfFile" accept="application/pdf,.pdf" multiple class="hidden" />
+              <div id="pdfQuotaBar" style="flex:1 1 100%; font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:8px;"></div>
             </div>
           </form>
           <div id="planMsg"></div>
@@ -908,7 +909,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.47';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.48';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1541,10 +1542,22 @@
 
     async function loadPlanning() {
       try { planRows = await api('listPlanning'); renderPlanning(); } catch (e) { toast(e.message); }
+      loadPdfQuota();
     }
 
 
     /* ================= PLANNING: IMPORT PDF (AI reads the sheet, the person checks, then it is saved) ================= */
+    /* PDF reads today (Gemini free key): a small bar next to Import PDF; when full it shows when the limit is free again */
+    let pdfQuota = null;
+    function paintPdfQuota(q) {
+      if (q) pdfQuota = q;
+      const el = $('pdfQuotaBar'); if (!el || !pdfQuota) return;
+      const { used, limit, resetAt } = pdfQuota, full = used >= limit, pct = Math.min(100, Math.round(used / limit * 100));
+      const at = new Date(resetAt), when = isNaN(at) ? '' : at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      el.innerHTML = `<span>PDF today</span><span style="flex:0 0 90px; height:5px; border-radius:3px; background:var(--border); overflow:hidden;"><span style="display:block; height:100%; width:${pct}%; background:${full ? 'var(--bad, #c0392b)' : 'var(--muted)'};"></span></span><span>${used} / ${limit}</span>`
+        + (full ? `<span style="color:var(--bad, #c0392b); font-weight:700;">Limit reached. Free again at ${esc(when)}</span>` : (when ? `<span>(resets ${esc(when)})</span>` : ''));
+    }
+    async function loadPdfQuota() { try { paintPdfQuota(await api('pdfQuota')); } catch (e) { /* the bar just stays empty */ } }
     let pdfData = null, pdfQueue = [], pdfPos = 0, pdfSaved = [], pdfRun = 0;
     function closePdfModal() { $('pdfModal').classList.add('hidden'); pdfData = null; pdfQueue = []; pdfRun++; }
     // Several PDFs: they are read one after the other in the background while the person checks the first preview.
@@ -1558,6 +1571,7 @@
         ok.push({ file: f, name: f.name, state: 'wait', data: null, err: '' });
       });
       if (!ok.length) return;
+
       pdfQueue = ok; pdfPos = 0; pdfSaved = []; const run = ++pdfRun;
       $('pdfModal').classList.remove('hidden');
       pdfShowCurrent();
@@ -1567,8 +1581,8 @@
           it.state = 'reading'; pdfRefreshWaiting();
           try {
             const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('Could not read the file.')); fr.readAsDataURL(it.file); });
-            it.data = await api('parsePlanPdf', { pdf: b64 }); it.state = 'ready';
-          } catch (e) { it.state = 'error'; it.err = e.message; }
+            it.data = await api('parsePlanPdf', { pdf: b64 }); it.state = 'ready'; if (it.data.quota) paintPdfQuota(it.data.quota);
+          } catch (e) { it.state = 'error'; it.err = e.message; if (/Daily PDF limit/.test(e.message)) loadPdfQuota(); }
           if (run !== pdfRun) return;
           pdfRefreshWaiting();
         }
@@ -1576,7 +1590,8 @@
     }
     function pdfHeader() {
       const n = pdfQueue.length, it = pdfQueue[pdfPos];
-      return `<div class="hint" style="margin:6px 0 2px; font-weight:700;">${n > 1 ? `PDF ${pdfPos + 1} of ${n}: ` : ''}${esc(it.name)}${n > 1 && pdfPos + 1 < n ? ` <span style="font-weight:400;">(the next PDFs are being read in the background)</span>` : ''}</div>`;
+      const lim = (left => left !== null && left < n - pdfPos ? `<div class="hint" style="margin:6px 0; color:var(--warn);">Only ${left} PDF read(s) left today: the rest will stop at the limit.</div>` : '')(pdfQuota ? Math.max(0, pdfQuota.limit - pdfQuota.used) : null);
+      return lim + `<div class="hint" style="margin:6px 0 2px; font-weight:700;">${n > 1 ? `PDF ${pdfPos + 1} of ${n}: ` : ''}${esc(it.name)}${n > 1 && pdfPos + 1 < n ? ` <span style="font-weight:400;">(the next PDFs are being read in the background)</span>` : ''}</div>`;
     }
     function pdfRefreshWaiting() { const it = pdfQueue[pdfPos]; if (it && !$('pdfModal').classList.contains('hidden') && (it.state === 'ready' || it.state === 'error') && !$('pvSave') && !$('pdfSkipBtn')) pdfShowCurrent(); }
     function pdfShowCurrent() {
