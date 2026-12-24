@@ -262,7 +262,6 @@
     .dept-chip { color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .6px; text-transform: uppercase; align-self: center; padding: 0 10px 0 4px; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; }
     .tab-btn.dept-off { display: none !important; }
     body.home nav#mainNav { display: none; }
-    nav#mainNav .tab-btn { padding: 12px 24px; font-size: 21px; font-weight: 800; letter-spacing: .6px; }
     @media (max-width: 700px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     main { padding-top: 20px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
@@ -325,7 +324,7 @@
       .brand-text { gap: 3px; }
       .top-actions { flex-wrap: nowrap; gap: 6px; }
       nav#mainNav { padding-top: 6px; padding-bottom: 6px; }
-      nav#mainNav .tab-btn { padding: 9px 20px; font-size: 19px; }
+      nav#mainNav .tab-btn { padding: 6px 14px; font-size: 16px; }
       main { padding-top: 10px; padding-bottom: 6px; }
       #tab-cutting .card, #tab-linein .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-cutting .form-grid { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
@@ -2721,7 +2720,7 @@
       { id: 'quality',    name: 'Quality',     color: '#5b5a58', ink: '#fff' },
       { id: 'finishing',  name: 'Finishing',   color: '#d2d1d0', ink: '#1f1f21' },
       { id: 'stores',     name: 'Stores',      color: '#3f6128', ink: '#fff' },
-      { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff', menu: true },
+      { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff' },
       { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' }
     ];
     const SUB_COLORS = ['#6f87b0', '#b9622a', '#3f6128', '#2f6f73', '#7a5a8a', '#5b5a58'];   // Barcode Check, Reprint, Correct, Shipment...
@@ -2736,7 +2735,7 @@
       $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span></button>`).join('');
       $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => {
         const d = DEPTS.find(x => x.id === t.dataset.dept);
-        if (d && d.menu && deptTabs(d.id).length > 1) { renderSubMenu(d); return; }       // Actions: a second screen of big buttons
+        if (d && deptTabs(d.id).length > 1) { renderSubMenu(d); return; }       // a department with several screens: a second screen of big buttons
         const b = deptTabs(t.dataset.dept)[0]; if (b) activateTab(b.dataset.tab);
       }));
     }
