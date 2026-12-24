@@ -262,6 +262,7 @@
     .dept-chip { color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .6px; text-transform: uppercase; align-self: center; padding: 0 10px 0 4px; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; }
     .tab-btn.dept-off { display: none !important; }
     body.home nav#mainNav { display: none; }
+    nav#mainNav .tab-btn { padding: 12px 24px; font-size: 21px; font-weight: 800; letter-spacing: .6px; }
     @media (max-width: 700px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     main { padding-top: 20px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
@@ -324,7 +325,7 @@
       .brand-text { gap: 3px; }
       .top-actions { flex-wrap: nowrap; gap: 6px; }
       nav#mainNav { padding-top: 6px; padding-bottom: 6px; }
-      nav#mainNav .tab-btn { padding: 6px 14px; font-size: 16px; }
+      nav#mainNav .tab-btn { padding: 9px 20px; font-size: 19px; }
       main { padding-top: 10px; padding-bottom: 6px; }
       #tab-cutting .card, #tab-linein .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-cutting .form-grid { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
@@ -583,7 +584,7 @@
     <button class="tab-btn" data-tab="barcheck" data-dept="actions">Barcode Check</button>
     <button class="tab-btn" data-tab="reprint" data-dept="actions">Reprint Ticket (Duplicate Copy)</button>
     <button class="tab-btn" data-tab="correct" data-dept="actions">Correct a wrong 2nd entry</button>
-    <button class="tab-btn" data-tab="register" data-dept="reports">Summary</button>
+    <button class="tab-btn" data-tab="register" data-dept="reports">Barcode Summary</button>
     <button class="tab-btn" data-tab="trimsum" data-dept="reports">Trims Ready Summary</button>
     <button class="tab-btn" data-tab="dupt" data-dept="reports">Duplicate Tickets</button>
     <button class="tab-btn" data-tab="shipment" data-dept="actions">Shipment Confirmation</button>
@@ -862,7 +863,7 @@
     <section id="tab-register" class="tab-pane">
       <div class="card">
         <div class="card-title">
-          <span>Summary</span>
+          <span>Barcode Summary <span style="font-size:12px; color:var(--muted); font-weight:500;">(all barcodes: Cut, Line In, Packed)</span></span>
           <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <label style="font-size:12px; color:var(--muted);">From <input type="date" id="regFrom" /></label>
             <label style="font-size:12px; color:var(--muted);">To <input type="date" id="regTo" /></label>
