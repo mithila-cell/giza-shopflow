@@ -1543,7 +1543,8 @@
       const fact = (k, v, c, cls) => `<div${cls ? ` class="${cls}"` : ''}><b>${esc(k)}</b><span style="${c ? 'color:' + c + '; ' : ''}font-weight:800; font-size:16px;">${v}</span></div>`;
       const dt = t => t ? esc(String(t).slice(0, 16)) : '—';
       const th = a => '<tr>' + a.map(h => `<th>${h}</th>`).join('') + '</tr>';
-      const sizes = d.sizes.map(r => `<tr><td><strong>${esc(r.size)}</strong></td><td>${n(r.planned)}</td><td>${n(r.cut)}</td><td>${n(r.lineIn)}</td><td>${n(r.wip)}</td><td>${n(r.packed)}</td><td>${n(r.second)}</td><td>${r.toCut ? `<strong style="color:var(--warn);">${n(r.toCut)}</strong>` : '0'}</td><td>${n(r.balance)}</td></tr>`).join('');
+      const xp = extraOf(d.extraPct);
+      const sizes = d.sizes.map(r => `<tr><td><strong>${esc(r.size)}</strong></td><td>${n(r.planned)}</td><td>${n(withExtra(r.planned, xp))}</td><td>${n(r.cut)}</td><td>${n(r.lineIn)}</td><td>${n(r.wip)}</td><td>${n(r.packed)}</td><td>${n(r.second)}</td><td>${r.toCut ? `<strong style="color:var(--warn);">${n(r.toCut)}</strong>` : '0'}</td><td>${n(r.balance)}</td></tr>`).join('');
       const lines = d.lines.map(r => `<tr><td><strong>${esc(r.line || '—')}</strong></td><td>${n(r.bundles)}</td><td>${n(r.cut)}</td><td>${n(r.lineIn)}</td><td>${n(r.wip)}</td><td>${n(r.packed)}</td><td>${n(r.second)}</td><td>${dt(r.lastIn)}</td></tr>`).join('');
       const cuts = d.cuts.map(r => `<tr><td><strong>${esc(r.cutNo)}</strong></td><td>${esc(r.line || '—')}</td><td>${dt(r.at)}</td><td>${n(r.bundles)}</td><td>${n(r.qty)}</td><td>${n(r.lineIn)}</td><td>${n(r.packed)}</td></tr>`).join('');
       return `
@@ -1559,23 +1560,25 @@
         ${d.history && d.history.length ? `<div style="font-weight:800; margin:10px 0 4px;">Update history</div>
         <div class="table-wrap"><table><thead>${th(['When', 'Who', 'What happened', 'Details'])}</thead><tbody>${d.history.map(h => `<tr><td style="white-space:nowrap;">${dt(h.at)}</td><td><strong>${esc(h.by)}</strong></td><td>${esc(h.action)}</td><td class="wrap">${esc(h.details)}</td></tr>`).join('')}</tbody></table></div>` : ''}
         <div style="font-weight:800; margin:10px 0 4px;">Size wise</div>
-        <div class="table-wrap"><table><thead>${th(['Size', 'Planned', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Left to cut', 'Balance to pack'])}</thead><tbody>${sizes}
-          <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${n(T.planned)}</td><td>${n(T.cut)}</td><td>${n(T.lineIn)}</td><td>${n(T.wip)}</td><td>${n(T.packed)}</td><td>${n(T.second)}</td><td>${n(Math.max(0, T.planned - T.cut))}</td><td>${n(Math.max(0, T.planned - T.packed))}</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead>${th(['Size', 'Order Qty', 'With +' + xp + '%', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Left to cut', 'Balance to pack'])}</thead><tbody>${sizes}
+          <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${n(T.planned)}</td><td>${n(d.sizes.reduce((a, r) => a + withExtra(r.planned, xp), 0))}</td><td>${n(T.cut)}</td><td>${n(T.lineIn)}</td><td>${n(T.wip)}</td><td>${n(T.packed)}</td><td>${n(T.second)}</td><td>${n(Math.max(0, T.planned - T.cut))}</td><td>${n(Math.max(0, T.planned - T.packed))}</td></tr></tbody></table></div>
         <div style="font-weight:800; margin:14px 0 4px;">Line wise</div>
         <div class="table-wrap"><table><thead>${th(['Line', 'Bundles', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Last Line In'])}</thead><tbody>${lines || '<tr><td colspan="8" style="color:var(--muted);">No barcodes yet</td></tr>'}</tbody></table></div>
         <div style="font-weight:800; margin:14px 0 4px;">Cuts</div>
         <div class="table-wrap"><table><thead>${th(['Cut No', 'Line', 'Date', 'Bundles', 'Qty', 'Line In', 'Packed'])}</thead><tbody>${cuts || '<tr><td colspan="7" style="color:var(--muted);">No cuts yet</td></tr>'}</tbody></table></div>
         ${d.scanLimited ? '<div style="font-size:12px; color:var(--muted); margin-top:8px;">Only the newest records were read; very old bundles of this order may be missing here.</div>' : ''}`;
     }
+    const extraOf = x => (x === '' || x == null || !isFinite(Number(x))) ? 6 : Number(x);
+    const withExtra = (q, pct) => Math.floor((Number(q) || 0) * (1 + pct / 100));
     function openSizeBreakdown(idx) {
       const p = planRows[Number(idx)];
       if (!p) return;
       const U = x => String(x).toUpperCase(), cs = p.cutSizes || {}, ents = sizeEntries(p);
-      let tp = 0, tc = 0;
-      const rows = ents.map(z => { const c = Number(cs[U(z.size)]) || 0; tp += z.qty || 0; tc += c; return `<tr><td><strong>${esc(z.size)}</strong></td><td>${esc(fmtN(z.qty || 0))}</td><td>${esc(fmtN(c))}</td><td>${z.qty && z.qty > c ? `<strong style="color:var(--warn);">${esc(fmtN(z.qty - c))}</strong>` : '0'}</td></tr>`; }).join('');
+      const pct = extraOf(p.extraPct); let tp = 0, tc = 0, tw = 0;
+      const rows = ents.map(z => { const c = Number(cs[U(z.size)]) || 0; const w = withExtra(z.qty, pct); tp += z.qty || 0; tc += c; tw += w; return `<tr><td><strong>${esc(z.size)}</strong></td><td>${esc(fmtN(z.qty || 0))}</td><td>${esc(fmtN(w))}</td><td>${esc(fmtN(c))}</td><td>${z.qty && z.qty > c ? `<strong style="color:var(--warn);">${esc(fmtN(z.qty - c))}</strong>` : '0'}</td></tr>`; }).join('');
       $('szTitle').textContent = `${p.orderNo} · ${p.styleNo} · ${p.color} — sizes`;
-      $('szBody').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Size</th><th>Qty</th><th>Cut</th><th>Left to cut</th></tr></thead><tbody>${rows}
-        <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${esc(fmtN(tp))}</td><td>${esc(fmtN(tc))}</td><td>${esc(fmtN(Math.max(0, tp - tc)))}</td></tr></tbody></table></div>`;
+      $('szBody').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Size</th><th>Order Qty</th><th>With +${esc(pct)}%</th><th>Cut</th><th>Left to cut</th></tr></thead><tbody>${rows}
+        <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${esc(fmtN(tp))}</td><td>${esc(fmtN(tw))}</td><td>${esc(fmtN(tc))}</td><td>${esc(fmtN(Math.max(0, tp - tc)))}</td></tr></tbody></table></div>`;
       $('szModal').classList.remove('hidden');
     }
     function closeOrderDetail() { $('odModal').classList.add('hidden'); }
