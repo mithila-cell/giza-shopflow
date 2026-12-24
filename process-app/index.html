@@ -248,6 +248,19 @@
     .tab-btn { background: #0c0c0d; color: var(--sky); border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px; font-size: 16px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; display: inline-flex; align-items: center; transition: background .12s ease, color .12s ease; }
     .tab-btn:hover { background: #26262a; filter: none; color: #fff; }
     .tab-btn.active { background: #1f4a7a; color: #fff; border: 1px solid #1f4a7a; box-shadow: none; font-weight: 800; }
+
+    /* ===== Home screen: departments ===== */
+    .home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1100px; margin: 8px auto 0; }
+    .dept-tile { border: 0; border-radius: 6px; height: clamp(110px, 21vh, 190px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: #fff; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; text-transform: uppercase; letter-spacing: 1px; transition: filter .12s ease, transform .12s ease; }
+    .dept-tile:hover { filter: brightness(1.12); transform: translateY(-2px); }
+    .dept-tile .dn { font-size: clamp(22px, 3.2vw, 34px); font-weight: 800; }
+    .dept-tile .dt { font-size: 14px; font-weight: 600; opacity: .85; letter-spacing: .6px; }
+    .dept-tile.blink-orange { animation: blinkOrange 1s infinite; } .dept-tile.blink-red { animation: blinkRed .7s infinite; }
+    .home-btn { background: #26262a !important; color: #fff !important; }
+    .dept-chip { color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .6px; text-transform: uppercase; align-self: center; padding: 0 10px 0 4px; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; }
+    .tab-btn.dept-off { display: none !important; }
+    body.home nav#mainNav { display: none; }
+    @media (max-width: 700px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     main { padding-top: 20px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
     .card .card { background: #141416; }
@@ -555,19 +568,22 @@
   </header>
 
   <nav id="mainNav">
-    <button class="tab-btn active" data-tab="planning">Planning</button>
-    <button class="tab-btn" data-tab="planned">PLANNED ORDERS</button>
-    <button class="tab-btn" data-tab="cutting">Barcode Generate</button>
-    <button class="tab-btn" data-tab="linein">Line In</button>
-    <button class="tab-btn" data-tab="seconds">2nd Garment In</button>
-    <button class="tab-btn" data-tab="packing">Packing In</button>
-    <button class="tab-btn" data-tab="trims">Sub Stores (Trims)</button>
-    <button class="tab-btn" data-tab="reprint">Reprint / Barcode Check</button>
-    <button class="tab-btn" data-tab="register">Summary</button>
-    <button class="tab-btn" data-tab="shipment">Shipment Confirmation</button>
+    <button class="tab-btn home-btn" id="homeBtn" type="button" title="Back to departments">⌂ Home</button>
+    <span id="deptChip" class="dept-chip"></span>
+    <button class="tab-btn active" data-tab="planning" data-dept="planning">Planning</button>
+    <button class="tab-btn" data-tab="planned" data-dept="planning">PLANNED ORDERS</button>
+    <button class="tab-btn" data-tab="cutting" data-dept="production">Barcode Generate</button>
+    <button class="tab-btn" data-tab="linein" data-dept="production">Line In</button>
+    <button class="tab-btn" data-tab="seconds" data-dept="quality">2nd Garment In</button>
+    <button class="tab-btn" data-tab="packing" data-dept="finishing">Packing In</button>
+    <button class="tab-btn" data-tab="trims" data-dept="stores">Sub Stores (Trims)</button>
+    <button class="tab-btn" data-tab="reprint" data-dept="actions">Reprint / Barcode Check</button>
+    <button class="tab-btn" data-tab="register" data-dept="reports">Summary</button>
+    <button class="tab-btn" data-tab="shipment" data-dept="actions">Shipment Confirmation</button>
   </nav>
 
   <main>
+    <section id="homeScreen" class="hidden"><div id="homeGrid" class="home-grid"></div></section>
     <!-- PLANNING -->
     <section id="tab-planning" class="tab-pane active">
       <div class="grid-2">
@@ -2508,6 +2524,8 @@
       el.textContent = n > 0 ? `${n} Trims request${n > 1 ? 's' : ''} waiting` + (lvl ? ' - please prepare the trims now!' : '') : '';
       nav.classList.toggle('blink-orange', lvl === 'orange');
       nav.classList.toggle('blink-red', lvl === 'red');
+      const tile = document.querySelector('.dept-tile[data-dept="stores"]');
+      if (tile) { tile.classList.toggle('blink-orange', lvl === 'orange'); tile.classList.toggle('blink-red', lvl === 'red'); }
     }
     function renderTrSummary(sm, line) {
       if (!sm) return;
@@ -2623,8 +2641,41 @@
       p.style.maxHeight = Math.max(260, Math.floor(room)) + 'px'; p.style.overflowY = 'auto';
     }
     window.addEventListener('resize', fitPane);
+    /* ================= HOME SCREEN (departments) ================= */
+    const DEPTS = [
+      { id: 'planning',   name: 'Planning',    color: '#c8c400', ink: '#1b1b00' },
+      { id: 'production', name: 'Production',  color: '#6f87b0', ink: '#fff' },
+      { id: 'quality',    name: 'Quality',     color: '#5b5a58', ink: '#fff' },
+      { id: 'finishing',  name: 'Finishing',   color: '#d2d1d0', ink: '#1f1f21' },
+      { id: 'stores',     name: 'Stores',      color: '#3f6128', ink: '#fff' },
+      { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff' },
+      { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' }
+    ];
+    let curDept = '';
+    const deptTabs = d => Array.from(document.querySelectorAll('.tab-btn[data-dept="' + d + '"]')).filter(b => !b.classList.contains('hidden'));
+    function showDeptNav(d) {
+      curDept = d;
+      document.querySelectorAll('.tab-btn[data-dept]').forEach(b => b.classList.toggle('dept-off', b.dataset.dept !== d));
+      const def = DEPTS.find(x => x.id === d);
+      $('deptChip').textContent = def ? def.name : '';
+    }
+    function renderHome() {
+      const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0);
+      $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span><span class="dt">${n} screen${n > 1 ? 's' : ''}</span></button>`).join('');
+      $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => { const b = deptTabs(t.dataset.dept)[0]; if (b) activateTab(b.dataset.tab); }));
+    }
+    function goHome() {
+      document.body.classList.add('home');
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.body.classList.remove('readonly');
+      $('homeScreen').classList.remove('hidden');
+      renderHome(); window.scrollTo(0, 0);
+    }
     function activateTab(tab) {
       roForTab(tab);
+      document.body.classList.remove('home'); $('homeScreen').classList.add('hidden');
+      { const nb = document.querySelector('.tab-btn[data-tab="' + tab + '"]'); if (nb && nb.dataset.dept && nb.dataset.dept !== curDept) showDeptNav(nb.dataset.dept); }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
       window.scrollTo(0, 0); fitPane(); setTimeout(fitPane, 400);
@@ -2677,7 +2728,7 @@
       $('bcCard').classList.toggle('hidden', !has('linedetails'));                      // Reprint / Barcode Check is one tab, each part has its own right
       $('rpCard').classList.toggle('hidden', !has('reprint'));
       $('rpTicketsCard').classList.toggle('hidden', !has('reprint'));
-      document.querySelectorAll('.tab-btn').forEach(btn => {
+      document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
         const ok = btn.dataset.tab === 'reprint' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
@@ -2701,7 +2752,7 @@
       loadLines();
       offSnapshot(true);
       offSync();
-      if (tab) activateTab(tab);
+      if (tab) { if (document.querySelectorAll('.tab-btn[data-tab]:not(.hidden)').length > 1) goHome(); else activateTab(tab); }
       else toast('This user has no screens assigned. Ask the admin.', 'warn');
       resetIdle();
       if (session.user.pwDue) openPwModal(true);
@@ -2861,7 +2912,8 @@
       fillLineSelects();
       onQtyInput();
 
-      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+      document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+      $('homeBtn').addEventListener('click', goHome);
       $('loginForm').addEventListener('submit', onLogin);
       $('logoutBtn').addEventListener('click', onLogout);
       $('offBar').addEventListener('click', () => { if ($('offPanel').classList.contains('hidden')) offPanel(); else $('offPanel').classList.add('hidden'); });
