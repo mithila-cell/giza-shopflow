@@ -570,7 +570,7 @@
   <nav id="mainNav">
     <button class="tab-btn home-btn" id="homeBtn" type="button" title="Back to departments">⌂ Home</button>
     <span id="deptChip" class="dept-chip"></span>
-    <button class="tab-btn active" data-tab="planning" data-dept="planning">Planning</button>
+    <button class="tab-btn active" data-tab="planning" data-dept="planning">Order Confirmation</button>
     <button class="tab-btn" data-tab="planned" data-dept="planning">PLANNED ORDERS</button>
     <button class="tab-btn" data-tab="cutting" data-dept="production">Barcode Generate</button>
     <button class="tab-btn" data-tab="linein" data-dept="production">Line In</button>
@@ -2661,7 +2661,7 @@
     }
     function renderHome() {
       const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0);
-      $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span><span class="dt">${n} screen${n > 1 ? 's' : ''}</span></button>`).join('');
+      $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span></button>`).join('');
       $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => { const b = deptTabs(t.dataset.dept)[0]; if (b) activateTab(b.dataset.tab); }));
     }
     function goHome() {
