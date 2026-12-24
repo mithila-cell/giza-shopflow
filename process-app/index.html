@@ -655,7 +655,6 @@
           <div id="splitPreview" class="hint" style="margin:12px 0 0;"></div>
           <div style="margin-top:14px;"><button type="submit" class="btn-primary btn-lg">Generate Bundles &amp; Barcodes</button></div>
         </form>
-        <button type="button" class="btn-ghost hidden" id="showTicketsBtn" style="margin-top:10px;">🏷 Show last generated tickets</button>
         <div id="cutMsg"></div>
       </div>
     </section>
@@ -763,15 +762,6 @@
         <div class="quick-chips" id="packingQuickChips"></div>
         <div class="q-head"><span id="packQCount">0 scanned</span><button type="button" class="btn-ghost btn-sm" id="packQClear">Clear list</button></div>
         <div class="q-list" id="packQList"></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>Packing In History</span><button class="btn-ghost btn-sm" id="packRefresh">Refresh</button></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Time</th><th>Barcode</th><th>Order / Style / PO / Country</th><th>Size / Color</th><th>Line WIP Cleared</th><th>2nd Excluded</th><th>Packing In (Good)</th><th>By</th></tr></thead>
-            <tbody id="packingLogBody"></tbody>
-          </table>
-        </div>
       </div>
     </section>
 
@@ -1695,7 +1685,6 @@
       btn.classList.toggle('hidden', !lastBatch.length);
       btn.disabled = batchPrinted();
       btn.textContent = batchPrinted() ? 'Printed ✓ — extra copies: Reprint tab' : '🖨 Print Original Tickets (A4 × 10)';
-      $('showTicketsBtn').classList.toggle('hidden', !lastBatch.length);
       if (!lastBatch.length) closeTicketModal();
     }
     function openTicketModal() { if (lastBatch.length) { $('ticketModal').classList.remove('hidden'); $('ticketModal').querySelector('.modal-card').scrollTop = 0; } }
@@ -1895,22 +1884,15 @@
         <div class="kpi"><div class="label">Line WIP Cleared Today</div><div class="val" style="color:var(--accent);">${esc(stats.wipCleared)}</div><div class="sub">Full bundle WIP released</div></div>
         <div class="kpi"><div class="label">2nd Excluded Today</div><div class="val" style="color:var(--warn);">${esc(stats.secondExcluded)}</div><div class="sub">Diverted to 2nd room</div></div>`;
       setChips('packing', wip, b => `Pack ${b.barcode} (Good: ${b.goodQty} / WIP: ${b.origQty})`);
-      $('packingLogBody').innerHTML = logs.length ? logs.map(p => `<tr>
-        <td>${esc(fmtTime(p.time))}</td><td><strong>${esc(p.barcode)}</strong></td>
-        <td>${esc(p.orderNo)} / ${esc(p.styleNo)} / ${esc(p.poNo)} / ${esc(p.country)}</td><td>${esc(p.size)} / ${esc(p.color)}</td>
-        <td>${esc(p.wipCleared)} pcs</td><td style="color:var(--warn);">${esc(p.secondExcluded)} pcs</td>
-        <td style="color:var(--accent-2); font-weight:700;">${esc(p.packedGood)} pcs</td><td>${esc(p.user)}</td></tr>`).join('')
-        : `<tr><td colspan="8" style="color:var(--muted);">No bundles packed yet</td></tr>`;
     }
 
     async function loadPacking() {
       try {
-        const [stats, wip, logs] = await Promise.all([
+        const [stats, wip] = await Promise.all([
           api('packingStats'),
-          api('listBundles', { status: 'LINE_WIP', compact: true }),
-          api('getLogs', { type: 'packing', limit: 50 })
+          api('listBundles', { status: 'LINE_WIP', compact: true })
         ]);
-        renderPacking(stats, wip, logs);
+        renderPacking(stats, wip, []);
       } catch (e) { toast(e.message); }
     }
 
@@ -2852,7 +2834,6 @@
       ['gOrder', 'gStyle', 'gPo', 'gColor'].forEach(id => $(id).addEventListener('input', orderSizesSoon));
       $('orderSizes').addEventListener('click', ev => { const tr = ev.target.closest('[data-ossize]'); if (tr) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); } });
       $('printBatchBtn').addEventListener('click', onPrintOriginal);
-      $('showTicketsBtn').addEventListener('click', openTicketModal);
       $('ticketModalClose').addEventListener('click', closeTicketModal);
       $('ticketModal').addEventListener('click', ev => { if (ev.target === $('ticketModal')) closeTicketModal(); });
       document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('ticketModal').classList.contains('hidden') && $('warnModal').classList.contains('hidden')) closeTicketModal(); });
@@ -2879,7 +2860,6 @@
       ['secFrom', 'secTo', 'secLine'].forEach(id => $(id).addEventListener('change', loadSecRep));
       $('secReasonF').addEventListener('change', renderSecRep);
       $('secSearch').addEventListener('input', renderSecRep);
-      $('packRefresh').addEventListener('click', loadPacking);
       $('rpForm').addEventListener('submit', onReprint);
       $('trRefresh').addEventListener('click', loadTrims);
       $('trStatus').addEventListener('change', loadTrims);
