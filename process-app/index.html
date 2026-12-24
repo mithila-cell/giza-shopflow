@@ -194,6 +194,7 @@
     /* READ-ONLY users: everything that changes data is hidden (the server refuses changes as well) */
     .bc-facts div.od-green { background: #14532d; border-color: #22c55e; }
     .bc-facts div.od-green b { color: #bbf7d0; }
+    .sz-link { cursor: pointer; border-bottom: 1px dashed var(--muted); padding-bottom: 1px; }
     .od-row { cursor: pointer; }
     .od-row:hover td { background: var(--panel-2); }
     body.readonly .wo { display: none !important; }
@@ -316,7 +317,8 @@
       #tab-linein .q-list { max-height: 200px; }
       #tab-linein .wip-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; }
       #tab-linein .wip-tile { padding: 3px 4px 4px; }
-      #tab-planning .grid-2 { grid-template-columns: 430px minmax(260px, 380px); align-items: start; gap: 10px; }
+      #tab-planning .grid-2 { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 10px; }
+      #tab-planning #planForm .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       #tab-planning .card, #tab-planned .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-planned .card-title { margin-bottom: 8px; }
       #tab-planned .table-wrap { max-height: calc(100vh - 226px); overflow: auto; }
@@ -460,6 +462,13 @@
     </div>
   </div>
 
+  <!-- Size wise Qty of one planned line (click the Total Qty in PLANNED ORDERS) -->
+  <div id="szModal" class="modal-backdrop hidden" style="z-index:8800;">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="card-title"><span id="szTitle">Sizes</span><button type="button" class="btn-ghost btn-sm" id="szClose">✕ Close</button></div>
+      <div id="szBody"></div>
+    </div>
+  </div>
   <!-- Fully details of one planned line -->
   <div id="odModal" class="modal-backdrop hidden" style="z-index:8700;">
     <div class="modal-card" style="max-width:1000px;">
@@ -529,7 +538,6 @@
       <div class="logo-plate"><img data-logo="hij" alt="HIJ Consultants" /></div>
       <div class="brand-text">
         <h1>SHOP FLOW - GIZA APPAREL (PLANT 2)</h1>
-        <div class="brand-badge">CUT → WIP → 2ND → PACK</div>
       </div>
     </div>
     <div class="top-actions">
@@ -621,7 +629,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Sizes / Qty</th><th>Total Qty</th><th>SMV</th><th>Extra %</th><th>Cut Qty</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
+              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Total Qty</th><th>SMV</th><th>Extra %</th><th>Cut Qty</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
               <tbody id="planBody"></tbody>
             </table>
           </div>
@@ -1465,13 +1473,12 @@
           : (sizeEntries(p).some(z => z.qty) ? `<strong>${esc(fmtN(total(p)))}</strong>` : '—');
         return `<tr class="od-row" data-od="${planRows.indexOf(p)}" title="Click for full details">
         <td><strong>${esc(p.orderNo)}</strong>${tag}${updTag(p)}</td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
-        <td class="wrap">${esc(sizesTxt)}</td>
-        <td>${totTxt}</td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
+        <td><span class="sz-link" data-szbk="${planRows.indexOf(p)}" title="Click for the size wise Qty">${totTxt}</span></td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
         <td>${!pend && p.cutQty > 0 ? `<strong style="color:var(--accent-2);">${esc(fmtN(p.cutQty))}</strong>${total(p) ? ` <span style="font-size:11px; color:var(--muted);">(${Math.round(p.cutQty / total(p) * 100)}%)</span>` : ''}` : '<span style="color:var(--muted);">—</span>'}</td>
         <td>${esc(p.customer)}</td><td>${esc(p.country)}</td><td>${esc(fmtDate(p.deliveryDate))}</td>
         <td class="wo"><button type="button" class="btn-ghost btn-sm" data-edit="${planRows.indexOf(p)}">Edit</button></td></tr>`;
       };
-      const head = (txt, n, color) => `<tr><td colspan="13" style="background:var(--bg); font-weight:800; color:${color}; letter-spacing:.3px;">${txt} (${n})</td></tr>`;
+      const head = (txt, n, color) => `<tr><td colspan="12" style="background:var(--bg); font-weight:800; color:${color}; letter-spacing:.3px;">${txt} (${n})</td></tr>`;
       const notGen = [], gen = [], both = new Set();
       rows.forEach(p => {
         const sp = split(p), hasGen = sp.gen.length > 0, hasPend = sp.pend.length > 0;
@@ -1482,7 +1489,7 @@
       $('planBody').innerHTML = rows.length
         ? (notGen.length ? head('BARCODES NOT GENERATED YET', notGen.length, 'var(--warn)') + notGen.map(p => line(p, 'pend', both.has(p))).join('') : '')
           + (gen.length ? head('BARCODES GENERATED', gen.length, 'var(--accent-2)') + gen.map(p => line(p, 'gen', both.has(p))).join('') : '')
-        : `<tr><td colspan="13" style="color:var(--muted);">No orders yet</td></tr>`;
+        : `<tr><td colspan="12" style="color:var(--muted);">No orders yet</td></tr>`;
     }
 
     /* ---- fully details of one planned line (click a row in PLANNED ORDERS) ---- */
@@ -1528,6 +1535,17 @@
         <div style="font-weight:800; margin:14px 0 4px;">Cuts</div>
         <div class="table-wrap"><table><thead>${th(['Cut No', 'Line', 'Date', 'Bundles', 'Qty', 'Line In', 'Packed'])}</thead><tbody>${cuts || '<tr><td colspan="7" style="color:var(--muted);">No cuts yet</td></tr>'}</tbody></table></div>
         ${d.scanLimited ? '<div style="font-size:12px; color:var(--muted); margin-top:8px;">Only the newest records were read; very old bundles of this order may be missing here.</div>' : ''}`;
+    }
+    function openSizeBreakdown(idx) {
+      const p = planRows[Number(idx)];
+      if (!p) return;
+      const U = x => String(x).toUpperCase(), cs = p.cutSizes || {}, ents = sizeEntries(p);
+      let tp = 0, tc = 0;
+      const rows = ents.map(z => { const c = Number(cs[U(z.size)]) || 0; tp += z.qty || 0; tc += c; return `<tr><td><strong>${esc(z.size)}</strong></td><td>${esc(fmtN(z.qty || 0))}</td><td>${esc(fmtN(c))}</td><td>${z.qty && z.qty > c ? `<strong style="color:var(--warn);">${esc(fmtN(z.qty - c))}</strong>` : '0'}</td></tr>`; }).join('');
+      $('szTitle').textContent = `${p.orderNo} · ${p.styleNo} · ${p.color} — sizes`;
+      $('szBody').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Size</th><th>Qty</th><th>Cut</th><th>Left to cut</th></tr></thead><tbody>${rows}
+        <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${esc(fmtN(tp))}</td><td>${esc(fmtN(tc))}</td><td>${esc(fmtN(Math.max(0, tp - tc)))}</td></tr></tbody></table></div>`;
+      $('szModal').classList.remove('hidden');
     }
     function closeOrderDetail() { $('odModal').classList.add('hidden'); }
 
@@ -2560,10 +2578,21 @@
       if (tab === 'planned') tab = 'planning';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
     }
+    /* The page itself never scrolls down on a computer screen: the open tab gets the height that is left under the header and, if its content is taller, scrolls inside its own box. */
+    function fitPane() {
+      document.querySelectorAll('.tab-pane').forEach(p => { p.style.maxHeight = ''; p.style.overflowY = ''; });
+      if (window.innerWidth < 900) return;
+      const p = document.querySelector('.tab-pane.active'); if (!p) return;
+      const f = document.querySelector('.app-footer'), m = document.querySelector('main');
+      const room = window.innerHeight - p.getBoundingClientRect().top - window.scrollY * 0 - (f ? f.offsetHeight : 0) - (m ? parseFloat(getComputedStyle(m).paddingBottom) || 0 : 0) - 4;
+      p.style.maxHeight = Math.max(260, Math.floor(room)) + 'px'; p.style.overflowY = 'auto';
+    }
+    window.addEventListener('resize', fitPane);
     function activateTab(tab) {
       roForTab(tab);
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+      window.scrollTo(0, 0); fitPane(); setTimeout(fitPane, 400);
       if (LOADERS[tab]) LOADERS[tab]();
       if (FOCUS[tab]) setTimeout(() => { const id = typeof FOCUS[tab] === 'function' ? FOCUS[tab]() : FOCUS[tab]; if ($(id)) $(id).focus(); }, 50);
     }
@@ -2814,6 +2843,8 @@
       $('lineAddBtn').addEventListener('click', onAddLine);
       $('lineNew').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); onAddLine(); } });
       $('odClose').addEventListener('click', closeOrderDetail);
+      $('szClose').addEventListener('click', () => $('szModal').classList.add('hidden'));
+      $('szModal').addEventListener('click', ev => { if (ev.target === $('szModal')) $('szModal').classList.add('hidden'); });
       $('odModal').addEventListener('click', ev => { if (ev.target === $('odModal')) closeOrderDetail(); });
 
       $('cutForm').addEventListener('submit', onCreateCut);
@@ -2926,6 +2957,8 @@
         if (sdel) { planSizes.splice(Number(sdel.dataset.sizeDel), 1); renderPlanSizes(); return; }
         const edit = ev.target.closest('[data-edit]');
         if (edit) { if ($('tab-planned').classList.contains('active')) activateTab('planning'); editPlan(edit.dataset.edit); return; }
+        const szb = ev.target.closest('[data-szbk]');
+        if (szb) { openSizeBreakdown(szb.dataset.szbk); return; }
         const odr = ev.target.closest('[data-od]');
         if (odr) { openOrderDetail(odr.dataset.od); return; }
         const ldel = ev.target.closest('[data-line-del]');
