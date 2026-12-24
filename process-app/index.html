@@ -2689,6 +2689,7 @@
       { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff', menu: true },
       { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' }
     ];
+    const SUB_COLORS = ['#6f87b0', '#b9622a', '#3f6128', '#2f6f73', '#7a5a8a', '#5b5a58'];   // Barcode Check, Reprint, Correct, Shipment...
     let curDept = '';
     const deptTabs = d => Array.from(document.querySelectorAll('.tab-btn[data-dept="' + d + '"]')).filter(b => !b.classList.contains('hidden'));
     function showDeptNav(d) {
@@ -2706,7 +2707,7 @@
     }
     function renderSubMenu(d) {
       const btns = deptTabs(d.id);
-      $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map(b => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(b.textContent.trim())}</span></button>`).join('');
+      $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map((b, i) => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="background:${SUB_COLORS[i % SUB_COLORS.length]}; color:#fff;"><span class="dn">${esc(b.textContent.trim())}</span></button>`).join('');
       $('subBack').addEventListener('click', renderHome);
       $('homeGrid').querySelectorAll('.sub-tile').forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
     }
