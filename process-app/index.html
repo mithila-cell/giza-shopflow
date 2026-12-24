@@ -613,7 +613,7 @@
                 <div id="plTotal" class="plan-total"></div>
               </div>
               <div class="field"><label>SMV</label><input type="number" id="plSmv" min="0.001" max="999" step="0.001" /></div>
-              <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="plExtra" min="0" max="20" step="0.5" value="6" required /></div>
+              <div class="field"><label>Extra cut allowed (%)${d.extraPct != null ? ' (from the PDF)' : ''}</label><input type="number" id="plExtra" min="0" max="20" step="0.5" value="6" required /></div>
               <div class="field"><label>Customer</label><input type="text" class="caps" id="plCustomer" maxlength="60" required /></div>
               <div class="field"><label>Country</label><input type="text" class="caps" id="plCountry" maxlength="40" required /></div>
               <div class="field"><label>Delivery Date</label><input type="date" id="plDate" /></div>
@@ -949,7 +949,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.50';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.51';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
