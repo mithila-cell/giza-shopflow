@@ -1560,7 +1560,7 @@
         ${d.history && d.history.length ? `<div style="font-weight:800; margin:10px 0 4px;">Update history</div>
         <div class="table-wrap"><table><thead>${th(['When', 'Who', 'What happened', 'Details'])}</thead><tbody>${d.history.map(h => `<tr><td style="white-space:nowrap;">${dt(h.at)}</td><td><strong>${esc(h.by)}</strong></td><td>${esc(h.action)}</td><td class="wrap">${esc(h.details)}</td></tr>`).join('')}</tbody></table></div>` : ''}
         <div style="font-weight:800; margin:10px 0 4px;">Size wise</div>
-        <div class="table-wrap"><table><thead>${th(['Size', 'Order Qty', 'With +' + xp + '%', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Left to cut', 'Balance to pack'])}</thead><tbody>${sizes}
+        <div class="table-wrap"><table><thead>${th(['Size', 'Order Qty', 'With +' + xp + '%', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Left to In', 'Balance to pack'])}</thead><tbody>${sizes}
           <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${n(T.planned)}</td><td>${n(d.sizes.reduce((a, r) => a + withExtra(r.planned, xp), 0))}</td><td>${n(T.cut)}</td><td>${n(T.lineIn)}</td><td>${n(T.wip)}</td><td>${n(T.packed)}</td><td>${n(T.second)}</td><td>${n(Math.max(0, T.planned - T.cut))}</td><td>${n(Math.max(0, T.planned - T.packed))}</td></tr></tbody></table></div>
         <div style="font-weight:800; margin:14px 0 4px;">Line wise</div>
         <div class="table-wrap"><table><thead>${th(['Line', 'Bundles', 'Cut', 'Line In', 'WIP', 'Packed', '2nd', 'Last Line In'])}</thead><tbody>${lines || '<tr><td colspan="8" style="color:var(--muted);">No barcodes yet</td></tr>'}</tbody></table></div>
@@ -1577,7 +1577,7 @@
       const pct = extraOf(p.extraPct); let tp = 0, tc = 0, tw = 0;
       const rows = ents.map(z => { const c = Number(cs[U(z.size)]) || 0; const w = withExtra(z.qty, pct); tp += z.qty || 0; tc += c; tw += w; return `<tr><td><strong>${esc(z.size)}</strong></td><td>${esc(fmtN(z.qty || 0))}</td><td>${esc(fmtN(w))}</td><td>${esc(fmtN(c))}</td><td>${z.qty && z.qty > c ? `<strong style="color:var(--warn);">${esc(fmtN(z.qty - c))}</strong>` : '0'}</td></tr>`; }).join('');
       $('szTitle').textContent = `${p.orderNo} · ${p.styleNo} · ${p.color} — sizes`;
-      $('szBody').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Size</th><th>Order Qty</th><th>With +${esc(pct)}%</th><th>Cut</th><th>Left to cut</th></tr></thead><tbody>${rows}
+      $('szBody').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Size</th><th>Order Qty</th><th>With +${esc(pct)}%</th><th>Cut</th><th>Left to In</th></tr></thead><tbody>${rows}
         <tr style="font-weight:800; background:var(--bg);"><td>Total</td><td>${esc(fmtN(tp))}</td><td>${esc(fmtN(tw))}</td><td>${esc(fmtN(tc))}</td><td>${esc(fmtN(Math.max(0, tp - tc)))}</td></tr></tbody></table></div>`;
       $('szModal').classList.remove('hidden');
     }
