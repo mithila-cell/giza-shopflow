@@ -908,7 +908,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.46';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.47';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1177,7 +1177,7 @@
       const names = sizeEntries(plan).map(z => z.size.toUpperCase());
       if (names.length && names.indexOf(U(f.size)) < 0) throw new Error(`Size ${U(f.size)} is not planned for this Order / Style / PO / Color (planned: ${names.join(', ')}). Barcode NOT generated.`);
       const qty = Number(f.cutQty);
-      if (!Number.isInteger(qty) || qty < 1 || qty > 200000) throw new Error('Qty must be a whole number above 0.');
+      if (!Number.isInteger(qty) || qty < 1 || qty > 100000) throw new Error('Qty must be a whole number above 0.');
       const split = [];
       for (let i = 0; i < Math.floor(qty / BUNDLE_SIZE); i++) split.push(BUNDLE_SIZE);
       if (qty % BUNDLE_SIZE > 0) split.push(qty % BUNDLE_SIZE);
