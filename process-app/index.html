@@ -908,7 +908,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.44';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.45';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1552,7 +1552,7 @@
       if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { toast('Choose a PDF file.'); return; }
       if (file.size > 17 * 1024 * 1024) { toast('This PDF is too big (max 17 MB).'); return; }
       $('pdfModal').classList.remove('hidden');
-      $('pdfBody').innerHTML = `<div class="hint" style="margin:18px 0;">Reading <strong>${esc(file.name)}</strong> with AI… this takes about 20-60 seconds. Please wait.</div>`;
+      $('pdfBody').innerHTML = `<div class="hint" style="margin:18px 0;">Reading <strong>${esc(file.name)}</strong>… this takes about 20-60 seconds. Please wait.</div>`;
       try {
         const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(new Error('Could not read the file.')); fr.readAsDataURL(file); });
         pdfData = await api('parsePlanPdf', { pdf: b64 });
