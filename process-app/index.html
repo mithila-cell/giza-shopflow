@@ -589,11 +589,11 @@
                 <div id="plSizes" class="quick-chips"></div>
                 <div id="plTotal" class="plan-total"></div>
               </div>
-              <div class="field"><label>SMV</label><input type="number" id="plSmv" min="0.001" max="999" step="0.001" required /></div>
+              <div class="field"><label>SMV</label><input type="number" id="plSmv" min="0.001" max="999" step="0.001" /></div>
               <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="plExtra" min="0" max="20" step="0.5" value="6" required /></div>
               <div class="field"><label>Customer</label><input type="text" class="caps" id="plCustomer" maxlength="60" required /></div>
               <div class="field"><label>Country</label><input type="text" class="caps" id="plCountry" maxlength="40" required /></div>
-              <div class="field"><label>Delivery Date</label><input type="date" id="plDate" required /></div>
+              <div class="field"><label>Delivery Date</label><input type="date" id="plDate" /></div>
             </div>
             <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
               <button type="submit" class="btn-primary btn-lg">Save Order</button>
@@ -908,7 +908,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-24.45';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-24.46';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1177,7 +1177,7 @@
       const names = sizeEntries(plan).map(z => z.size.toUpperCase());
       if (names.length && names.indexOf(U(f.size)) < 0) throw new Error(`Size ${U(f.size)} is not planned for this Order / Style / PO / Color (planned: ${names.join(', ')}). Barcode NOT generated.`);
       const qty = Number(f.cutQty);
-      if (!Number.isInteger(qty) || qty < 1 || qty > 100000) throw new Error('Qty must be a whole number above 0.');
+      if (!Number.isInteger(qty) || qty < 1 || qty > 200000) throw new Error('Qty must be a whole number above 0.');
       const split = [];
       for (let i = 0; i < Math.floor(qty / BUNDLE_SIZE); i++) split.push(BUNDLE_SIZE);
       if (qty % BUNDLE_SIZE > 0) split.push(qty % BUNDLE_SIZE);
@@ -1585,8 +1585,8 @@
           <div class="field"><label>PO No (all POs)</label>${inp('pvPo', d.poNo, '100%')}</div>
           <div class="field"><label>Customer</label>${inp('pvCustomer', d.customer, '100%')}</div>
           <div class="field"><label>Country</label>${inp('pvCountry', d.country, '100%')}</div>
-          <div class="field"><label>Delivery Date *</label><input type="date" id="pvDate" /></div>
-          <div class="field"><label>SMV *</label><input type="number" id="pvSmv" min="0.001" max="999" step="0.001" /></div>
+          <div class="field"><label>Delivery Date</label><input type="date" id="pvDate" /></div>
+          <div class="field"><label>SMV</label><input type="number" id="pvSmv" min="0.001" max="999" step="0.001" /></div>
           <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="pvExtra" min="0" max="20" step="0.5" value="4" /></div>
         </div>
         <div style="overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
@@ -1606,8 +1606,7 @@
       const v = id => $(id).value.trim();
       const bad = m => { setMsg('pvMsg', 'err', esc(m)); };
       if (!v('pvOrder') || !v('pvStyle') || !v('pvPo') || !v('pvCustomer') || !v('pvCountry')) return bad('Order No, Style No, PO No, Customer and Country are all required.');
-      if (!v('pvDate')) return bad('Pick the Delivery Date.');
-      if (!(Number(v('pvSmv')) > 0)) return bad('Enter the SMV.');
+      if (v('pvSmv') && !(Number(v('pvSmv')) > 0)) return bad('SMV must be above 0.');
       const jobs = [];
       $('pdfBody').querySelectorAll('tbody tr').forEach(tr => {
         if (!tr.querySelector('.pv-use').checked) return;
