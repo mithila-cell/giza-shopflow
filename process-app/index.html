@@ -587,6 +587,7 @@
     <button class="tab-btn" data-tab="reprint" data-dept="actions">Reprint Ticket (Duplicate Copy)</button>
     <button class="tab-btn" data-tab="correct" data-dept="actions">Correct a wrong 2nd entry</button>
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
+    <button class="tab-btn" data-tab="regcut" data-dept="reports">Waiting for Line In</button>
     <button class="tab-btn" data-tab="regwip" data-dept="reports">Line WIP</button>
     <button class="tab-btn" data-tab="regpack" data-dept="reports">Packing In Summary</button>
     <button class="tab-btn" data-tab="secrep" data-dept="reports">2nd Garments with reason</button>
@@ -959,7 +960,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.53';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.54';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2410,12 +2411,12 @@
     let regMode = 'line';
     function openRegister(mode) {
       regMode = mode;
-      $('regTitle').textContent = mode === 'pack' ? 'Packing In Summary' : mode === 'wip' ? 'Line WIP (in the line now)' : 'Line In Summary';
-      $('regFrom').parentElement.classList.toggle('hidden', mode === 'wip'); $('regTo').parentElement.classList.toggle('hidden', mode === 'wip');
+      $('regTitle').textContent = mode === 'pack' ? 'Packing In Summary' : mode === 'wip' ? 'Line WIP (in the line now)' : mode === 'cut' ? 'Waiting for Line In (barcode made, not scanned in)' : 'Line In Summary';
+      $('regFrom').parentElement.classList.toggle('hidden', mode === 'wip' || mode === 'cut'); $('regTo').parentElement.classList.toggle('hidden', mode === 'wip' || mode === 'cut');
       const sel = $('regStatus');
       sel.innerHTML = mode !== 'line' ? '<option value="PACKED">PACKED</option>' : '<option value="">All status</option><option value="LINE_WIP">LINE_WIP (in the line)</option><option value="PACKED">PACKED</option>';
       sel.classList.toggle('hidden', mode !== 'line');
-      $('regThA').style.display = ''; $('regThB').style.display = '';
+      $('regThA').textContent = mode === 'cut' ? 'Cut (waiting)' : 'Line In'; $('regThA').style.display = ''; $('regThB').style.display = mode === 'cut' ? 'none' : '';
       loadRegister();
     }
     async function loadRegister() {
@@ -2425,8 +2426,8 @@
         const rows = r.rows, t = r.total;
         $('regCount').textContent = r.truncated ? `first ${rows.length} of ${t.bundles} shown` : `${rows.length} shown`;
         const bl = Object.keys(r.byLine || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byLine[k].pcs)}</b>`).join(' &nbsp;·&nbsp; ');
-        const head = regMode === 'wip' ? 'LINE WIP NOW' : regMode === 'pack' ? 'TOTAL PACKED IN' : 'TOTAL LINE IN';
-        $('regTotals').innerHTML = `<span style="font-size:1.25em;">${head}: ${fmtN(t.pcs)} pcs</span> &nbsp;|&nbsp; ${fmtN(t.bundles)} bundles` + (regMode === 'pack' ? ` &nbsp;|&nbsp; Good ${fmtN(t.good)} pcs &nbsp;|&nbsp; <span style="color:var(--warn);">2nd ${fmtN(t.second)} pcs</span>` : '') + (bl ? `<div style="font-weight:500; margin-top:4px;">By line (pcs): ${bl}</div>` : '') + (r.truncated ? ' &nbsp;<span style="font-weight:500;">(the table shows only the first 1000 rows; the totals count all)</span>' : '');
+        const head = regMode === 'cut' ? 'WAITING FOR LINE IN' : regMode === 'wip' ? 'LINE WIP NOW' : regMode === 'pack' ? 'TOTAL PACKED IN' : 'TOTAL LINE IN';
+        $('regTotals').innerHTML = `<span style="font-size:1.25em;">${head}: ${fmtN(t.pcs)} pcs</span> &nbsp;|&nbsp; ${fmtN(t.bundles)} bundles` + (regMode === 'pack' ? ` &nbsp;|&nbsp; Good ${fmtN(t.good)} pcs &nbsp;|&nbsp; <span style="color:var(--warn);">2nd ${fmtN(t.second)} pcs</span>` : '') + (regMode === 'cut' ? (() => { const days = s => Math.max(0, Math.floor((Date.now() - new Date(String(s).replace(' ', 'T')).getTime()) / 86400000)); return `<div style="font-weight:500; margin-top:4px;">By order (pcs): ` + Object.keys(r.byOrder || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byOrder[k].pcs)}</b> <span style="color:var(--warn);">(oldest ${days(r.byOrder[k].oldest)} d)</span>`).join(' &nbsp;·&nbsp; ') + '</div>'; })() : '') + (bl ? `<div style="font-weight:500; margin-top:4px;">By line (pcs): ${bl}</div>` : '') + (r.truncated ? ' &nbsp;<span style="font-weight:500;">(the table shows only the first 1000 rows; the totals count all)</span>' : '');
         $('regBody').innerHTML = rows.length ? rows.map(b => `<tr>
           <td><strong>${esc(b.barcode)}</strong></td><td>${esc(b.orderNo)}</td>
           <td>${esc(b.styleNo)} / ${esc(b.poNo)} / ${esc(b.country)}</td><td>${esc(b.color)}</td><td>${esc(b.cutNo)}</td>
@@ -2434,7 +2435,7 @@
           <td>${esc(b.origQty)}</td>
           <td style="color:var(--warn); font-weight:700;">${esc(b.secondQty)}</td>
           <td style="color:var(--accent-2); font-weight:700;">${esc(b.goodQty)}</td>
-          <td>${statusPill(b.status)}</td><td>${esc(b.reprints)}</td><td>${b.lineInAt ? esc(fmtTime(b.lineInAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.lineInBy || '') + '</span>' : '—'}</td><td>${b.packedAt ? esc(fmtTime(b.packedAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.packedBy || '') + '</span>' : '—'}</td></tr>`).join('')
+          <td>${statusPill(b.status)}</td><td>${esc(b.reprints)}</td>${regMode === 'cut' ? `<td>${esc(fmtTime(b.createdAt))}<br><span style="font-size:11px; color:var(--warn);">${Math.max(0, Math.floor((Date.now() - new Date(String(b.createdAt).replace(' ', 'T')).getTime()) / 86400000))} d waiting</span></td>` : `<td>${b.lineInAt ? esc(fmtTime(b.lineInAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.lineInBy || '') + '</span>' : '—'}</td><td>${b.packedAt ? esc(fmtTime(b.packedAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.packedBy || '') + '</span>' : '—'}</td>`}</tr>`).join('')
           : `<tr><td colspan="14" style="color:var(--muted);">No records</td></tr>`;
       } catch (e) { toast(e.message); }
     }
@@ -2731,7 +2732,7 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
     const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
@@ -2739,7 +2740,7 @@
       const u = session && session.user;
       if (tab === 'planned') tab = 'planning';
       if (tab === 'trimsum') tab = 'trims';
-      if (tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'secrep') tab = 'register';
+      if (tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' || tab === 'secrep') tab = 'register';
       if (tab === 'barcheck' || tab === 'correct' || tab === 'dupt') tab = 'reprint';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
     }
@@ -2810,7 +2811,7 @@
       document.body.classList.remove('home'); $('homeScreen').classList.add('hidden');
       { const nb = document.querySelector('.tab-btn[data-tab="' + tab + '"]'); if (nb && nb.dataset.dept && nb.dataset.dept !== curDept) showDeptNav(nb.dataset.dept); }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab === 'regline' || tab === 'regpack' || tab === 'regwip' ? 'register' : tab}`));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' ? 'register' : tab}`));
       window.scrollTo(0, 0); fitPane(); setTimeout(fitPane, 400);
       if (LOADERS[tab]) LOADERS[tab]();
       if (FOCUS[tab]) setTimeout(() => { const id = typeof FOCUS[tab] === 'function' ? FOCUS[tab]() : FOCUS[tab]; if ($(id)) $(id).focus(); }, 50);
@@ -2859,7 +2860,7 @@
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
