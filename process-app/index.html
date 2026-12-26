@@ -706,19 +706,21 @@
             <select id="trStatus">
               <option value="OPEN">Not done yet</option><option value="PENDING">Waiting for Trims</option><option value="NOT_READY">Trims NOT Ready</option><option value="READY">Trims Ready</option><option value="">All</option>
             </select>
+            <select id="trPrintF" title="Slip print status"><option value="">Slips: all</option><option value="NO">Slips: NOT printed</option><option value="YES">Slips: printed</option></select>
             <input type="text" class="caps" id="trSearch" placeholder="Search order / style / PO..." />
             <button class="btn-ghost btn-sm" id="trRefresh">Refresh</button>
           </span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th class="tr-chk" style="width:34px;"><input type="checkbox" id="trAll" /></th><th>Generated</th><th>Order No</th><th>Style No</th><th>PO No</th><th>Color</th><th>Cut No</th><th>Line</th><th>Size</th><th>Total Qty</th><th>Trims</th><th style="width:110px;"></th></tr></thead>
+            <thead><tr><th class="tr-chk" style="width:34px;"><input type="checkbox" id="trAll" /></th><th>Requested</th><th>Order No</th><th>Style No</th><th>PO No</th><th>Color</th><th>Cut No</th><th>Line</th><th>Size</th><th>Total Qty</th><th>Trims</th><th style="width:110px;"></th></tr></thead>
             <tbody id="trBody"></tbody>
           </table>
         </div>
         <div class="tr-bar wo">
           <span class="grow" id="trSel">0 selected</span>
-          <button type="button" class="btn-ghost" id="trTag" disabled>Print Tag (0)</button>
+          <button type="button" class="btn-ghost" id="trSelNew">Select not printed</button>
+          <button type="button" class="btn-ghost" id="trTag" disabled>Print Slips (0)</button>
           <input type="text" id="trRemark" maxlength="200" placeholder="Remark (required for Trims NOT Ready)" style="flex:2; min-width:220px;" />
           <button type="button" class="btn-danger" id="trNotReady" disabled>Trims NOT Ready (0)</button>
           <button type="button" class="btn-success" id="trReady" disabled>Trims Ready (0)</button>
@@ -1015,7 +1017,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.59';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.60';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2665,7 +2667,7 @@
     }
 
     /* ================= SUB STORES (TRIMS) ================= */
-    let trGroups = [];
+    let trGroups = [], trNew = 0;
     const trSelected = new Set();
 
     function trimsCell(g, showDate) {
@@ -2677,14 +2679,18 @@
     async function loadTrims() {
       try {
         const r = await api('listCuts', { status: $('trStatus').value, line: $('trLine').value, q: $('trSearch').value });
-        trGroups = r.groups;
+        const pf = $('trPrintF').value;
+        trGroups = r.groups.filter(g => !pf || (pf === 'YES' ? !!g.printedAt : !g.printedAt));
+        trNew = r.groups.filter(g => !g.printedAt).length;
+        // slips are printed in the order the requests came: oldest first (also on screen when looking at not printed ones)
+        if (pf === 'NO') trGroups.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
         renderTrSummary(r.summary, r.line);
         trAlert(r.pending);
         const keys = new Set(trGroups.map(g => g.key));
         Array.from(trSelected).forEach(k => { if (!keys.has(k)) trSelected.delete(k); });
         $('trBody').innerHTML = trGroups.length ? trGroups.map(g => `<tr>
           <td><input type="checkbox" data-trkey="${esc(g.key)}" ${trSelected.has(g.key) ? 'checked' : ''} /></td>
-          <td>${esc(fmtDT(g.createdAt))}${g.printedAt ? '<div class="sizes-line">Tag printed</div>' : ''}</td><td><strong>${esc(g.orderNo)}</strong></td><td>${esc(g.styleNo)}</td><td>${esc(g.poNo)}</td>
+          <td>${esc(fmtDT(g.createdAt))}${g.printedAt ? `<div class="sizes-line" style="color:var(--accent-2);">Slip printed ${esc(fmtDT(g.printedAt).slice(-5))}</div>` : '<div class="sizes-line" style="color:var(--warn);font-weight:700;">Slip NOT printed</div>'}</td><td><strong>${esc(g.orderNo)}</strong></td><td>${esc(g.styleNo)}</td><td>${esc(g.poNo)}</td>
           <td>${esc(g.color)}</td><td>${esc(g.cutNo)}</td><td>${esc(g.lineNo)}</td>
           <td><strong>${esc(g.size)}</strong></td><td><strong style="font-size:15px;">${esc(g.qty)}</strong></td>
           <td>${trimsCell(g, true)}</td>
@@ -2727,25 +2733,29 @@
         <div class="tk-top">
           <div class="tk-bc">${code128Svg(g.refNo)}<div class="tk-code">${esc(g.refNo)}</div></div>
           <div class="tk-side">
-            <div class="tk-orig">TRIMS SET</div>
+            <div class="tk-orig">TRIMS REQUEST</div>
             <div class="tk-big"><div><span>Size :</span> ${esc(g.size)}</div><div><span>Total Qty :</span> ${esc(g.qty)}</div></div>
           </div>
         </div>
         <div class="tk-cols">
           <div>${tkField('Order', g.orderNo)}${tkField('Style', g.styleNo)}${tkField('PO No', g.poNo)}${tkField('Color', g.color)}</div>
-          <div>${tkField('Cut No', g.cutNo)}${tkField('Line No', g.lineNo)}${tkField('Generated', fmtDT(g.createdAt))}</div>
+          <div>${tkField('Cut No', g.cutNo)}${tkField('Line No', g.lineNo)}${tkField('Requested', fmtDT(g.createdAt))}</div>
         </div>
         <div class="tk-foot">Reference tag only - not a bundle barcode</div>
       </div></div>`;
     }
     async function trPrintTags() {
-      const sel = trGroups.filter(g => trSelected.has(g.key));
+      const sel = trGroups.filter(g => trSelected.has(g.key)).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
       if (!sel.length) return;
+      const again = sel.filter(g => g.printedAt).length;
+      if (again && !confirm(`${again} of the ${sel.length} slip(s) were already printed.\n\nPrint them again?`)) return;
+      // mark as printed first, so a second screen / tab shows it as printed at once
+      try { await api('trimsPrinted', { ids: sel.reduce((a, g) => a.concat(g.ids), []) }); } catch (e) { /* the slips are printed anyway */ }
       let html = '';
       for (let i = 0; i < sel.length; i += 10) html += `<div class="print-page">${sel.slice(i, i + 10).map(tagHtml).join('')}</div>`;
       $('printArea').innerHTML = html;
-      setTimeout(() => { window.print(); }, 150);
-      try { await api('trimsPrinted', { ids: sel.reduce((a, g) => a.concat(g.ids), []) }); } catch (e) { /* the tags are printed anyway */ }
+      sel.forEach(g => trSelected.delete(g.key));
+      setTimeout(() => { window.print(); loadTrims(); }, 150);
     }
     function trBar() {
       const sel = trGroups.filter(g => trSelected.has(g.key));
@@ -2756,7 +2766,8 @@
       $('trReady').disabled = !needReady.length;
       $('trNotReady').textContent = `Trims NOT Ready (${needNot.length})`;
       $('trNotReady').disabled = !needNot.length;
-      $('trTag').textContent = `Print Tag (${sel.length})`;
+      $('trTag').textContent = `Print Slips (${sel.length})`;
+      $('trSelNew').textContent = `Select not printed (${trNew})`;
       $('trTag').disabled = !sel.length;
       $('trAll').checked = trGroups.length > 0 && sel.length === trGroups.length;
     }
@@ -3250,6 +3261,8 @@
       $('trRefresh').addEventListener('click', loadTrims);
       $('trStatus').addEventListener('change', loadTrims);
       $('trLine').addEventListener('change', loadTrims);
+      $('trPrintF').addEventListener('change', loadTrims);
+      $('trSelNew').addEventListener('click', () => { trGroups.forEach(g => { if (!g.printedAt) trSelected.add(g.key); }); document.querySelectorAll('#trBody [data-trkey]').forEach(c => { c.checked = trSelected.has(c.dataset.trkey); }); trBar(); });
       $('trTag').addEventListener('click', trPrintTags);
       setInterval(() => { if (session && !document.hidden && $('tab-trims').classList.contains('active')) loadTrims(); }, 60000);
       $('trSearch').addEventListener('keydown', ev => { if (ev.key === 'Enter') loadTrims(); });

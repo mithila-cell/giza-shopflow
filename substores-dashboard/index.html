@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SUB STORES - Trims requests</title>
+<style>
+  :root { --bg:#f6f5f2; --ink:#23221f; --muted:#5a5a55; --line:#d8d6d0; --card:#fff; --ok:#2f7d4f; --okd:#1f5a38; --warn:#e2a02c; --warnd:#8a4f00; --bad:#b3261e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body { font-family:Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; background:var(--bg); color:var(--ink); padding:2vh 2.2vw; display:flex; flex-direction:column; gap:1.6vh; overflow:hidden; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  h1 { font-size:clamp(18px,2.4vw,34px); font-weight:800; letter-spacing:-.3px; }
+  .meta { display:flex; align-items:center; gap:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #clock { font-size:clamp(18px,2.3vw,32px); }
+  .st { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:#e4f3ea; color:var(--okd); }
+  .st.bad { background:#fde8e6; color:var(--bad); }
+  .fs { border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; color:var(--ink); }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2vw; }
+  .kpi { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:1.1vh 1.2vw; }
+  .kpi .l { font-size:clamp(10px,1.1vw,15px); font-weight:700; color:var(--muted); letter-spacing:.3px; text-transform:uppercase; }
+  .kpi .v { font-size:clamp(26px,4.2vw,56px); font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .kpi.dark { background:var(--ink); border-color:var(--ink); color:#fff; } .kpi.dark .l { color:#d8d6d0; }
+  .kpi.red { background:var(--bad); border-color:var(--bad); color:#fff; } .kpi.red .l { color:#fde8e6; }
+  .kpi.green .v { color:var(--okd); }
+  .box { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:.4vh 1.4vw 1vh; flex:1; min-height:0; display:flex; flex-direction:column; }
+  .row { display:grid; grid-template-columns:5vw 9vw 13vw 8vw minmax(0,1fr) 7vw 20vw; gap:1vw; align-items:center; }
+  .hd { font-size:clamp(10px,1vw,14px); font-weight:800; color:var(--muted); padding:1.2vh 0; border-bottom:2px solid var(--line); }
+  .rows { flex:1; min-height:0; overflow:hidden; }
+  .rows .row { font-size:clamp(12px,1.55vw,22px); padding:.9vh 0; border-bottom:1px solid #e8e6e0; }
+  .ln { font-size:clamp(16px,2vw,28px); font-weight:800; }
+  .b { font-weight:800; } .r { text-align:right; }
+  .cut { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wt { display:flex; align-items:center; gap:.6vw; }
+  .track { flex:1; height:1.8vh; min-height:9px; background:#ecebe6; border-radius:8px; overflow:hidden; }
+  .track i { display:block; height:100%; border-radius:8px; }
+  .mins { font-weight:800; width:5.6vw; white-space:nowrap; }
+  .nr { background:#fde8e6; color:var(--bad); border-radius:8px; padding:.3vh .7vw; font-weight:800; font-size:clamp(11px,1.2vw,17px); white-space:normal; line-height:1.2; }
+  .msg { padding:4vh; text-align:center; color:var(--muted); font-size:clamp(16px,2vw,28px); font-weight:700; }
+  .foot { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; }
+  .more { text-align:center; font-weight:700; color:var(--muted); padding-top:.6vh; font-size:clamp(11px,1.2vw,16px); }
+  @keyframes bl { 50% { opacity:.55; } } .blink { animation:bl 1s infinite; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Sub Stores · Trims requests</h1>
+    <div class="meta"><span class="st" id="st">Loading...</span><button class="fs" id="fs" type="button">Full screen</button><span id="clock">--:--</span></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi dark" id="kW"><div class="l">Waiting now</div><div class="v" id="vW">-</div></div>
+    <div class="kpi"><div class="l">Pcs waiting</div><div class="v" id="vP">-</div></div>
+    <div class="kpi" id="kO"><div class="l">Oldest request</div><div class="v" id="vO">-</div></div>
+    <div class="kpi green"><div class="l">Ready today</div><div class="v" id="vR">-</div></div>
+  </div>
+  <div class="box">
+    <div class="row hd"><div>LINE</div><div>ORDER</div><div>STYLE</div><div>PO</div><div>COLOUR</div><div class="r">PCS</div><div>WAITING</div></div>
+    <div class="rows" id="rows"><div class="msg">Loading...</div></div>
+  </div>
+  <div class="foot"><span>Display only. Oldest request on top. Bar: green under 20 min, orange 20 to 35 min, red over 35 min.</span><span id="upd"></span></div>
+<script>
+(function () {
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';
+  const REFRESH_SEC = 20, OK_MIN = 20, BAD_MIN = 35;     // bar colours (minutes waited)
+  let KEY = '';
+  try { const m = /[#&?]k=([^&]+)/.exec(location.hash || ''); if (m) { KEY = decodeURIComponent(m[1]); try { localStorage.setItem('difotKey', KEY); } catch (e) {} } } catch (e) {}
+  if (!KEY) { try { KEY = localStorage.getItem('difotKey') || ''; } catch (e) {} }
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  let data = null, fetchedAt = 0, DEMO = null;
+  function col(m) { return m >= BAD_MIN ? '#b3261e' : m >= OK_MIN ? '#e2a02c' : '#2f7d4f'; }
+  function colT(m) { return m >= BAD_MIN ? '#b3261e' : m >= OK_MIN ? '#8a4f00' : '#1f5a38'; }
+  function dur(m) { return m >= 120 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' m' : m + ' min'; }
+  function render() {
+    if (!data) return;
+    const el = (Date.now() - fetchedAt) / 60000;
+    const w = data.waiting.map(g => Object.assign({}, g, { m: Math.round(g.ageMin + el) }));
+    $('vW').textContent = fmt(data.waitingCount);
+    $('vP').textContent = fmt(data.waitingPcs);
+    $('vR').textContent = fmt(data.readyToday);
+    const old = w.length ? Math.max.apply(null, w.map(g => g.m)) : 0;
+    $('vO').textContent = w.length ? dur(old) : '-';
+    $('kO').className = 'kpi' + (w.length && old >= BAD_MIN ? ' red' : '');
+    $('kW').className = 'kpi dark' + (data.waitingCount >= 5 ? ' blink' : '');
+    if (!w.length) { $('rows').innerHTML = '<div class="msg">Nothing waiting. All trims are ready.</div>'; return; }
+    const fit = Math.max(4, Math.floor(($('rows').clientHeight || 400) / Math.max(40, window.innerHeight * 0.075)));
+    const show = w.slice(0, fit);
+    $('rows').innerHTML = show.map(g => {
+      const nr = g.status === 'NOT_READY';
+      return `<div class="row"><div class="ln">${esc(g.line)}</div><div class="b cut">${esc(g.orderNo)}</div><div class="cut">${esc(g.styleNo)}</div><div class="cut">${esc(g.poNo)}</div>
+        <div class="cut">${esc(g.color)}${g.size ? ' · ' + esc(g.size) : ''}</div><div class="r b">${fmt(g.qty)}</div>
+        <div>${nr ? `<div class="nr">NOT READY: ${esc(g.remark)}</div>` : `<div class="wt"><div class="track"><i style="width:${Math.min(100, Math.round(g.m / 45 * 100))}%;background:${col(g.m)}"></i></div><div class="mins" style="color:${colT(g.m)}">${esc(dur(g.m))}</div></div>`}</div></div>`;
+    }).join('') + (w.length > show.length ? `<div class="more">+ ${w.length - show.length} more waiting (oldest are shown first)</div>` : '');
+  }
+  function setSt(t, ok) { const e = $('st'); e.textContent = t; e.className = 'st' + (ok ? '' : ' bad'); }
+  async function callApi(params) {
+    const q = Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+    try {
+      let res;
+      try { res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(params), signal: ctl.signal }); }
+      catch (e) { res = await fetch(API_URL + '?' + q, { signal: ctl.signal }); }
+      const j = JSON.parse(await res.text());
+      if (!j.ok) throw new Error(j.error || 'Error');
+      return j.data;
+    } finally { clearTimeout(to); }
+  }
+  let timer = null;
+  async function refresh() {
+    clearTimeout(timer);
+    try {
+      if (!KEY && !DEMO) throw new Error('Open the dashboard link with its key (address ends with #k=KEY).');
+      data = DEMO ? DEMO() : await callApi({ action: 'subStores', key: KEY });
+      fetchedAt = Date.now();
+      setSt('Live', true); $('upd').textContent = 'Updated ' + String(data.at || '').slice(11, 16);
+      render();
+    } catch (e) { setSt(/key/i.test(e.message) ? 'Key needed' : 'No connection', false); if (!data) $('rows').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
+    timer = setTimeout(refresh, REFRESH_SEC * 1000);
+  }
+  function tick() { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); render(); }
+  $('fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
+  window.addEventListener('resize', render);
+  window.__setDemo = f => { DEMO = f; };
+  tick(); setInterval(tick, 30000);
+  setTimeout(refresh, 50);
+})();
+</script>
+</body>
+</html>
