@@ -42,6 +42,10 @@
   .two .ln { grid-template-columns:3.6vw 4.6vw minmax(0,1fr) 5.2vw 5.2vw; gap:.6vw; }
   .two .ln .nm { font-size:clamp(16px,2.1vw,30px); } .two .ach { font-size:clamp(15px,1.9vw,28px); } .two .ef { font-size:clamp(14px,1.7vw,24px); }
   .two .ach small, .two .ef small { display:none; } .bn span { white-space:nowrap; } .two .bn { font-size:clamp(9px,.9vw,13px); }
+  .three .ln { grid-template-columns:2.8vw 3.4vw minmax(0,1fr) 3.9vw 3.9vw; gap:.45vw; }
+  .three .ln .nm { font-size:clamp(12px,1.4vw,22px); } .three .ach { font-size:clamp(12px,1.35vw,20px); } .three .ef { font-size:clamp(11px,1.2vw,18px); }
+  .three .ln .op { font-size:clamp(8px,.75vw,11px); } .three .ln .op b { font-size:clamp(10px,1vw,15px); }
+  .three .bt { height:clamp(10px,2.2vh,22px); } .three .bn { font-size:clamp(8px,.75vw,11px); margin-top:.1vh; }
   .ln .op { font-size:clamp(10px,1vw,14px); color:var(--muted); font-weight:700; line-height:1.15; }
   .ln .op b { display:block; color:var(--ink); font-size:clamp(11px,1.3vw,18px); }
   .bw { min-width:0; }
@@ -141,12 +145,12 @@
     // lines
     const L = d.lines || [];
     $('lgl').textContent = L.length + ' lines';
-    const box = $('lines');
+    const box = $('lines'); let cols = 1;
     if (!L.length) { box.style.gridTemplateRows = ''; box.style.gridTemplateColumns = ''; box.innerHTML = '<div class="msg">No operators or packing yet today.</div>'; }
     else {
-      const cols = L.length > 6 ? 2 : 1, rowsN = Math.ceil(L.length / cols);
+      cols = L.length > 18 ? 3 : L.length > 6 ? 2 : 1, rowsN = Math.ceil(L.length / cols);
       box.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))'; box.style.gridTemplateRows = 'repeat(' + rowsN + ', minmax(0, 1fr))';
-      box.classList.toggle('two', cols === 2); document.querySelector('.lh').style.display = cols === 1 ? 'grid' : 'none';
+      box.classList.toggle('two', cols >= 2); box.classList.toggle('three', cols === 3); document.querySelector('.lh').style.display = cols === 1 ? 'grid' : 'none';
       const scaleMax = x => Math.max(x.forecast, x.em, 1);
       box.innerHTML = L.map(x => {
         const mx = scaleMax(x) * 1.0;
@@ -156,7 +160,7 @@
         return `<div class="ln"><div class="nm">${esc(x.line)}</div>
           <div class="op"><b>${fmt(x.ops)}</b>${fmt(x.pcs)} pcs</div>
           <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
-            <div class="bn"><span>${fmt(x.em)} earned</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + (x.forecastSet ? '' : ' (auto)') : 'No forecast'}</span></div></div>
+            <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.em)} earned</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + (x.forecastSet ? '' : ' (auto)') : 'No forecast'}</span>`}</div></div>
           <div class="ach" style="color:${paceCol(ratio)}">${achTxt}<small>OF FORECAST</small></div>
           <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>EFFICIENCY</small></div></div>`;
       }).join('');
