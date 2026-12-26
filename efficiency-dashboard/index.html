@@ -95,7 +95,7 @@
   </div>
   <div class="warnbar" id="warn"></div>
   <div class="kpis">
-    <div class="kpi eff"><div class="ring" id="ring"><i id="rv">-</i></div><div><div class="l">Efficiency now</div><div class="s" id="rt">Target -</div><div class="s" id="rp"></div></div></div>
+    <div class="kpi eff"><div class="ring" id="ring"><i id="rv">-</i></div><div><div class="l">Efficiency</div></div></div>
     <div class="kpi"><div class="l">Packing In (pcs)</div><div class="v" id="vP">-</div><div class="s" id="sP"></div></div>
     <div class="kpi"><div class="l">Earned minutes</div><div class="v" id="vE">-</div><div class="s" id="sE"></div></div>
     <div class="kpi"><div class="l">Available minutes</div><div class="v" id="vA">-</div><div class="s" id="sA"></div></div>
@@ -145,9 +145,6 @@
     $('rv').textContent = e === null ? '-' : e + '%';
     const ring = $('ring'); ring.style.setProperty('--p', e === null ? 0 : Math.min(100, e)); ring.style.setProperty('--c', effCol(e, T));
     $('rv').style.color = effCol(e, T);
-    $('rt').textContent = 'Target ' + T + '%';
-    const projEff = p.availDay > 0 ? Math.round(p.projected * 100 / p.availDay) : null;
-    $('rp').textContent = (p.planEff !== null && p.planEff !== undefined ? 'Planned ' + p.planEff + '%  ' : '') + (projEff === null ? '' : 'Projected ' + projEff + '%');
     $('vP').textContent = fmt(p.pcs); $('sP').textContent = (p.forecast ? 'Forecast ' + fmt(p.forecast) + ' pcs · ' : '') + 'expected ' + fmt(p.projectedPcs);
     $('vE').textContent = fmt(p.em); $('sE').textContent = p.forecastEm ? 'Forecast ' + fmt(p.forecastEm) + ' min for the day' : '';
     $('vA').textContent = fmt(p.avail); $('sA').textContent = fmt(p.ops) + ' operators x ' + fmt(sh.workedNow) + ' min';
@@ -204,7 +201,7 @@
           <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
             <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.pcs)} pcs packed</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + ' pcs' : 'No forecast'}</span>`}</div></div>
           <div class="ach" style="color:${paceCol(ratio)}">${achTxt}<small>OF FORECAST</small></div>
-          <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>${x.planEff !== null && x.planEff !== undefined ? 'PLAN ' + x.planEff + '%' : 'EFFICIENCY'}</small></div></div>`;
+          <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>EFFICIENCY</small></div></div>`;
       }).join('');
     }
   }
