@@ -296,6 +296,8 @@
     .q-row.ok { background: rgba(31,180,87,.18); } .q-row.fail { background: rgba(229,56,59,.20); }
     .size-chip { background: #1d5fb8; border: 1px solid #1d5fb8; color: #fff; border-radius: 8px; }
     .size-chip .chip-main { color: #fff; }
+    .size-chip button[data-line-del], .size-chip button[data-size-del] { color: #fff; background: rgba(255,255,255,.2); font-size: 14px; font-weight: 800; line-height: 20px; min-width: 24px; cursor: pointer; opacity: 1; }
+    .size-chip button[data-line-del]:hover, .size-chip button[data-size-del]:hover { background: #b3382e; }
     .size-chip:hover { background: #2a74d6; }
     .size-chip button { color: #e5e5ea; }
     .size-chip.noqty { background: #8b1d1f; border-color: #e5383b; }
@@ -3264,7 +3266,7 @@
     async function onDelLine(name) {
       if (!confirm(`Remove line ${name}? (Only possible when it has no WIP.)`)) return;
       try { setLines(await api('removeLine', { line: name })); setMsg('lineMsg', 'ok', `Line ${esc(name)} removed.`); }
-      catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
+      catch (err) { setMsg('lineMsg', 'err', esc(err.message)) }
     }
 
     /* ================= WIRING ================= */
