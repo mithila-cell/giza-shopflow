@@ -99,7 +99,7 @@
     <div class="kpi"><div class="l">Packing In (pcs)</div><div class="v" id="vP">-</div><div class="s" id="sP"></div></div>
     <div class="kpi"><div class="l">Earned minutes</div><div class="v" id="vE">-</div><div class="s" id="sE"></div></div>
     <div class="kpi"><div class="l">Available minutes</div><div class="v" id="vA">-</div><div class="s" id="sA"></div></div>
-    <div class="kpi"><div class="l">Expected by shift end</div><div class="v" id="vX">-</div><div class="s" id="sX"></div></div>
+    <div class="kpi"><div class="l">Expected by end of day</div><div class="v" id="vX">-</div><div class="s" id="sX"></div></div>
   </div>
   <div class="shift">
     <div class="hd"><span id="shL">-</span><span id="shM">-</span><span id="shR">-</span></div>
@@ -112,7 +112,7 @@
       <div class="lines" id="lines"><div class="msg">Loading...</div></div>
     </div>
   </div>
-  <div class="foot"><span>Display only. Earned minutes = Packing In pcs x SMV. Efficiency = earned / (operators x worked minutes). Bar colour: green on or above the expected pace, orange within 15 %, red below. The black mark shows where the line should be by now.</span><span id="upd"></span></div>
+  <div class="foot"><span>Display only. Earned minutes = Packing In pcs x SMV. Efficiency = earned / (TM x worked minutes). Bar colour: green on or above the expected pace, orange within 15 %, red below. The black mark shows where the line should be by now.</span><span id="upd"></span></div>
 <script>
 (function () {
   const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';
@@ -147,7 +147,7 @@
     $('rv').style.color = effCol(e, T);
     $('vP').textContent = fmt(p.pcs); $('sP').textContent = (p.forecast ? 'Forecast ' + fmt(p.forecast) + ' pcs · ' : '') + 'expected ' + fmt(p.projectedPcs);
     $('vE').textContent = fmt(p.em); $('sE').textContent = p.forecastEm ? 'Forecast ' + fmt(p.forecastEm) + ' min for the day' : '';
-    $('vA').textContent = fmt(p.avail); $('sA').textContent = fmt(p.ops) + ' operators x ' + fmt(sh.workedNow) + ' min';
+    $('vA').textContent = fmt(p.avail); $('sA').textContent = fmt(p.ops) + ' TM x ' + fmt(sh.workedNow) + ' min';
     $('vX').textContent = fmt(p.projected); $('sX').textContent = p.forecastEm ? 'Forecast ' + fmt(p.forecastEm) + ' min' : 'No forecast';
     $('vX').className = 'v ' + (p.forecastEm ? (p.projected >= p.forecastEm ? 'c-ok' : p.projected >= p.forecastEm * 0.85 ? 'c-warn' : 'c-bad') : '');
     // shift bar
@@ -156,9 +156,9 @@
     const clamp = x => Math.max(0, Math.min(100, x));
     $('sbrk').style.left = clamp((bs - st) * 100 / span) + '%'; $('sbrk').style.width = clamp((be - bs) * 100 / span) + '%';
     $('sdone').style.width = clamp((nowM - st) * 100 / span) + '%';
-    $('shL').textContent = 'Shift ' + sh.start + ' - ' + sh.end + ' (break ' + sh.breakStart + ' - ' + sh.breakEnd + ')';
+    $('shL').textContent = 'Time ' + sh.start + ' - ' + sh.end + ' (break ' + sh.breakStart + ' - ' + sh.breakEnd + ')';
     $('shM').textContent = 'Worked ' + fmt(sh.workedNow) + ' of ' + fmt(sh.dayMin) + ' min (' + Math.round(sh.workedNow * 100 / Math.max(1, sh.dayMin)) + '%)';
-    $('shR').textContent = nowM >= en ? 'Shift finished' : nowM < st ? 'Shift not started' : fmt(Math.max(0, sh.dayMin - sh.workedNow)) + ' min left';
+    $('shR').textContent = nowM >= en ? 'Day finished' : nowM < st ? 'Not started yet' : fmt(Math.max(0, sh.dayMin - sh.workedNow)) + ' min left';
     // lines
     const L = d.lines || [];
     $('lgl').textContent = L.length + ' lines';
