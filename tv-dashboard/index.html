@@ -5,30 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>LINE WIP MONITORING DASH BOARD</title>
 <style>
-  :root { --bg:#0b1120; --panel:#111827; --panel-2:#1e293b; --border:#2a3a52; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent-2:#22c55e; --warn:#f59e0b; --danger:#ef4444; }
+  :root { --bg:#eef0f2; --panel:#ffffff; --panel-2:#e4e8ec; --border:#cfd5db; --text:#1f2933; --muted:#5d6b79; --accent:#2f6f8f; --accent-2:#2f7d4f; --warn:#b8741a; --danger:#b3382e;  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body, input, select, button, textarea { text-transform: uppercase; }
   body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; padding: 12px 16px; display: flex; flex-direction: column; }
   .tv-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  .brand-logo { height: 46px; width: auto; max-width: 170px; object-fit: contain; background: #fff; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 4px 14px rgba(0,0,0,.25); flex-shrink: 0; display: block; }
+  .brand-logo { height: 46px; width: auto; max-width: 170px; object-fit: contain; background: #fff; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,.10); flex-shrink: 0; display: block; }
   h1 { font-size: 18px; font-weight: 800; }
   .rules { font-size: 11.5px; color: var(--muted); }
   .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 5px 9px; font-size: 12px; border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 600; }
   .btn-ghost:hover { background: var(--panel-2); }
   .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-  .pill-open { background: rgba(34,197,94,.18); color: #4ade80; border: 1px solid rgba(34,197,94,.4); }
-  .pill-off { background: rgba(239,68,68,.22); color: #f87171; border: 1px solid rgba(239,68,68,.5); }
+  .pill-open { background: rgba(47,125,79,.12); color: #2f7d4f; border: 1px solid rgba(47,125,79,.45); }
+  .pill-off { background: rgba(179,56,46,.12); color: #b3382e; border: 1px solid rgba(179,56,46,.5); }
   @keyframes orangeBlink {
-    0%, 100% { background: rgba(249,115,22,.42); border-color: #ffedd5; box-shadow: 0 0 22px rgba(249,115,22,.95), inset 0 0 24px rgba(249,115,22,.45); }
-    50% { background: #111827; border-color: #9a3412; box-shadow: none; }
+    0%, 100% { background: rgba(249,115,22,.28); border-color: #ea580c; box-shadow: 0 0 18px rgba(249,115,22,.65), inset 0 0 22px rgba(249,115,22,.25); }
+    50% { background: #ffffff; border-color: #fdba74; box-shadow: none; }
   }
   @keyframes pillOrangeBlink {
     0%, 100% { background: #f97316; color: #fff; border-color: #ffedd5; }
-    50% { background: rgba(249,115,22,.15); color: #fb923c; border-color: #9a3412; }
+    50% { background: rgba(249,115,22,.15); color: #c2610f; border-color: #ea580c; }
   }
-  .pill-low { background: #f97316; color: #fff; border: 1px solid #ffedd5; animation: pillOrangeBlink 2.2s infinite ease-in-out; }
-  .pill-hold { background: rgba(239,68,68,.22); color: #f87171; border: 1px solid rgba(239,68,68,.5); }
+  .pill-low { background: #d9711b; color: #fff; border: 1px solid #ea580c; animation: pillOrangeBlink 2.2s infinite ease-in-out; }
+  .pill-hold { background: rgba(179,56,46,.12); color: #b3382e; border: 1px solid rgba(179,56,46,.5); }
   .tv-grid-27 { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; flex: 1; min-height: 460px; }
   @media (max-width: 1200px) { .tv-grid-27 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   @media (max-width: 768px) { .tv-grid-27 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -38,10 +38,10 @@
     .tv-grid-27 { flex: none; min-height: 0; grid-auto-rows: minmax(132px, auto); }
   }
   @media (max-width: 480px) { body { padding: 10px 8px; } .tv-grid-27 { gap: 6px; } .line-tv-card { padding: 7px 7px; } }
-  .line-tv-card { background: var(--panel); border: 2px solid var(--border); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-  .line-tv-card.hold { border-color: var(--danger); box-shadow: 0 0 0 1px rgba(239,68,68,.35), inset 0 0 24px rgba(239,68,68,.10); }
+  .line-tv-card { box-shadow: 0 1px 3px rgba(31,41,51,.10); background: var(--panel); border: 2px solid var(--border); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+  .line-tv-card.hold { border-color: var(--danger); background: #f9e0dd; box-shadow: 0 0 0 1px rgba(179,56,46,.35); }
   .line-tv-card.low { border-color: #f97316; animation: orangeBlink 2.2s infinite ease-in-out; }
-  .line-tv-card.open { border-color: rgba(34,197,94,.65); box-shadow: 0 0 0 1px rgba(34,197,94,.25), inset 0 0 20px rgba(34,197,94,.06); }
+  .line-tv-card.open { border-color: rgba(47,125,79,.75); background: #e6f3ea; box-shadow: 0 0 0 1px rgba(47,125,79,.25); }
   /* a starved (orange) line that has had NO Line In for 5 minutes or more: the whole card flashes through 4 colours */
   @keyframes starve4 {
     0%, 100% { background: rgba(249,115,22,.55); border-color: #fdba74; box-shadow: 0 0 26px rgba(249,115,22,.95), inset 0 0 26px rgba(249,115,22,.55); }
@@ -50,15 +50,15 @@
     75%      { background: rgba(248,250,252,.42); border-color: #ffffff; box-shadow: 0 0 26px rgba(255,255,255,.90), inset 0 0 26px rgba(255,255,255,.40); }
   }
   .line-tv-card.starved { border-width: 3px; animation: starve4 2s infinite linear; }
-  .line-tv-card.starved .pill { background: #fff; color: #7c2d12; border-color: #fff; animation: none; }
-  .noinput { font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 0 6px rgba(0,0,0,.6); }
+  .line-tv-card.starved .pill { background: #fff; color: #7c2d12; border-color: #7c2d12; animation: none; }
+  .noinput { font-size: 11px; font-weight: 800; color: #7c2d12; }
   .line-tv-card.nodata { opacity: .55; }
-  .progress-bar { width: 100%; height: 8px; background: #0b1120; border-radius: 999px; overflow: hidden; margin-top: 4px; border: 1px solid var(--border); }
+  .progress-bar { width: 100%; height: 8px; background: #e4e8ec; border-radius: 999px; overflow: hidden; margin-top: 4px; border: 1px solid var(--border); }
   .progress-fill { height: 100%; transition: width .25s ease; }
   .trims { margin-top: 6px; }
   .trims-top { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--muted); white-space: nowrap; }
-  .trims-top b { color: #4ade80; font-size: 11px; }
-  .trims-bar { display: flex; height: 6px; margin-top: 2px; background: #0b1120; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .trims-top b { color: #2f7d4f; font-size: 11px; }
+  .trims-bar { display: flex; height: 6px; margin-top: 2px; background: #e4e8ec; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
   .trims-bar i { display: block; height: 100%; }
   .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; }
   body:fullscreen { padding: 8px 12px; }
@@ -93,9 +93,9 @@
   const STARVE_MIN = 5;          // orange and no Line In for this many minutes -> the card flashes in 4 colours
     function getWipZone(wip, limit) {
     const std = Number(limit) > 0 ? Number(limit) : 400;
-    if (wip < std * LOW_PCT) return { zone: 'low', pillClass: 'pill-low', color: '#fb923c', barColor: '#f97316', badge: 'LOW' };
-    if (wip <= std + HOLD_EXTRA) return { zone: 'open', pillClass: 'pill-open', color: '#4ade80', barColor: 'var(--accent-2)', badge: 'OK' };
-    return { zone: 'hold', pillClass: 'pill-hold', color: '#f87171', barColor: 'var(--danger)', badge: 'HOLD' };
+    if (wip < std * LOW_PCT) return { zone: 'low', pillClass: 'pill-low', color: '#c2610f', barColor: '#d9711b', badge: 'LOW' };
+    if (wip <= std + HOLD_EXTRA) return { zone: 'open', pillClass: 'pill-open', color: '#2f7d4f', barColor: 'var(--accent-2)', badge: 'OK' };
+    return { zone: 'hold', pillClass: 'pill-hold', color: '#b3382e', barColor: 'var(--danger)', badge: 'HOLD' };
   }
   // minutes since the last Line In of a line, measured with the SERVER's clock (feedAt and lastIn are both server time); null = unknown
   let feedAt = '';
@@ -115,7 +115,7 @@
     }
     const p = v => (v / tot * 100).toFixed(1) + '%';
     return `<div class="trims"><div class="trims-top"><span>Trims</span><span><b>${t.ready}</b> / ${tot} pcs</span></div>
-      <div class="trims-bar"><i style="width:${p(t.ready)}; background:#22c55e;"></i><i style="width:${p(t.waiting)}; background:#f59e0b;"></i><i style="width:${p(t.notReady)}; background:#ef4444;"></i></div></div>`;
+      <div class="trims-bar"><i style="width:${p(t.ready)}; background:#2f7d4f;"></i><i style="width:${p(t.waiting)}; background:#d9a03a;"></i><i style="width:${p(t.notReady)}; background:#b3382e;"></i></div></div>`;
   }
 
   let data = {};                                // line -> { wip, limit }

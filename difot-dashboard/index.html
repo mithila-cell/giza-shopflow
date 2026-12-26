@@ -5,31 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>DIFOT REVIEW DASHBOARD</title>
 <style>
-  :root { --bg:#0b1120; --panel:#111827; --panel-2:#1e293b; --border:#2a3a52; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444; }
+  :root { --bg:#eef0f2; --panel:#ffffff; --panel-2:#e4e8ec; --border:#cfd5db; --text:#1f2933; --muted:#5d6b79; --accent:#2f6f8f; --ok:#2f7d4f; --warn:#b8741a; --danger:#b3382e;  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body, input, select, button, textarea { text-transform: uppercase; }
   body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; padding: 12px 16px; }
   .hdr { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
-  .brand-logo { height:46px; width:auto; max-width:170px; object-fit:contain; background:#fff; padding:4px 8px; border-radius:8px; border:1px solid rgba(255,255,255,.35); display:block; }
+  .brand-logo { height:46px; width:auto; max-width:170px; object-fit:contain; background:#fff; padding:4px 8px; border-radius:8px; border:1px solid var(--border); display:block; }
   h1 { font-size:20px; font-weight:800; letter-spacing:.5px; }
   .sub { font-size:11.5px; color:var(--muted); }
   .btn { background:transparent; border:1px solid var(--border); color:var(--text); padding:6px 10px; font-size:12px; border-radius:8px; cursor:pointer; font-family:inherit; font-weight:600; }
   .btn:hover { background:var(--panel-2); }
   .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
-  .p-ok { background:rgba(34,197,94,.18); color:#4ade80; border:1px solid rgba(34,197,94,.4); }
-  .p-warn { background:rgba(245,158,11,.18); color:#fbbf24; border:1px solid rgba(245,158,11,.5); }
-  .p-bad { background:rgba(239,68,68,.22); color:#f87171; border:1px solid rgba(239,68,68,.5); }
-  .p-done { background:rgba(56,189,248,.16); color:#7dd3fc; border:1px solid rgba(56,189,248,.45); }
+  .p-ok { background:rgba(47,125,79,.12); color:#2f7d4f; border:1px solid rgba(47,125,79,.45); }
+  .p-warn { background:rgba(184,116,26,.12); color:#b8741a; border:1px solid rgba(184,116,26,.5); }
+  .p-bad { background:rgba(179,56,46,.12); color:#b3382e; border:1px solid rgba(179,56,46,.5); }
+  .p-done { background:rgba(47,111,143,.12); color:#2f6f8f; border:1px solid rgba(47,111,143,.45); }
   /* corner fill bar */
-  .corner { min-width:250px; background:linear-gradient(180deg,#14203a,#0f172a); border:1px solid var(--border); border-radius:12px; padding:7px 12px 9px; box-shadow:0 4px 16px rgba(0,0,0,.35); }
+  .corner { min-width:250px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:7px 12px 9px; box-shadow:0 2px 8px rgba(31,41,51,.10); }
   .corner .t { display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
-  .corner .t b { font-size:22px; color:#fff; letter-spacing:0; line-height:1.1; }
-  .corner .trk { height:12px; margin-top:4px; background:#070c18; border:1px solid var(--border); border-radius:999px; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,.5); }
-  .corner .trk i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#0ea5e9,#22c55e); box-shadow:0 0 12px rgba(34,197,94,.65); transition:width .6s ease; }
+  .corner .t b { font-size:22px; color:var(--text); letter-spacing:0; line-height:1.1; }
+  .corner .trk { height:12px; margin-top:4px; background:var(--panel-2); border:1px solid var(--border); border-radius:999px; overflow:hidden; }
+  .corner .trk i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#2f6f8f,#2f7d4f); transition:width .6s ease; }
   .corner .s { font-size:10.5px; color:var(--muted); margin-top:3px; }
   .views { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
   .vt { background:var(--panel); border:1px solid var(--border); color:var(--muted); padding:8px 16px; font-size:13px; border-radius:9px; cursor:pointer; font-weight:700; font-family:inherit; }
-  .vt.on { background:#0c4a6e; border-color:var(--accent); color:#fff; }
+  .vt.on { background:#2f6f8f; border-color:var(--accent); color:#fff; }
   .vt span { opacity:.75; font-weight:600; margin-left:4px; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-bottom:10px; }
   .kpi { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 12px; }
@@ -43,18 +43,18 @@
   td { padding:8px 10px; border-top:1px solid var(--border); vertical-align:middle; }
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.g { cursor:pointer; background:var(--panel); }
-  tr.g:hover { background:#16233a; }
+  tr.g:hover { background:#f1f4f7; }
   tr.g .car { display:inline-block; width:14px; color:var(--muted); transition:transform .15s; }
   tr.g.open .car { transform:rotate(90deg); }
-  tr.sz > td { background:#0e1727; padding:6px 10px 12px 34px; }
+  tr.sz > td { background:#f4f6f8; padding:6px 10px 12px 34px; }
   .chips { display:flex; flex-wrap:wrap; gap:3px; }
-  .chip { background:#0b1120; border:1px solid var(--border); border-radius:6px; padding:1px 6px; font-size:11px; font-weight:700; color:#cbd5e1; }
-  .bar { height:8px; background:#0b1120; border:1px solid var(--border); border-radius:999px; overflow:hidden; min-width:90px; }
+  .chip { background:#eef0f2; border:1px solid var(--border); border-radius:6px; padding:1px 6px; font-size:11px; font-weight:700; color:#3b4754; }
+  .bar { height:8px; background:var(--panel-2); border:1px solid var(--border); border-radius:999px; overflow:hidden; min-width:90px; }
   .bar i { display:block; height:100%; }
   .pct { font-weight:800; }
   table.in { width:auto; min-width:60%; }
-  .late { color:#f87171; font-weight:700; }
-  .soon { color:#fbbf24; font-weight:700; }
+  .late { color:#b3382e; font-weight:700; }
+  .soon { color:#b8741a; font-weight:700; }
   .msg { padding:30px; text-align:center; color:var(--muted); }
   .foot { text-align:center; font-size:11px; color:var(--muted); margin-top:10px; }
   .lgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px; }
@@ -64,12 +64,12 @@
   .lit .a { display:flex; justify-content:space-between; gap:8px; font-size:13px; }
   .lit .b { font-size:11px; color:var(--muted); }
   .ltile { background:var(--panel); border:1px solid var(--border); border-radius:11px; padding:10px 12px; cursor:pointer; text-align:left; color:var(--text); font-family:inherit; }
-  .ltile:hover { border-color:var(--accent); background:#16233a; }
+  .ltile:hover { border-color:var(--accent); background:#f1f4f7; }
   .ltile h3 { font-size:18px; font-weight:800; display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
   .ltile .b { font-size:11.5px; color:var(--muted); margin-top:3px; }
-  .ov { position:fixed; inset:0; background:rgba(2,6,16,.78); display:none; align-items:flex-start; justify-content:center; padding:4vh 12px; z-index:50; overflow:auto; }
+  .ov { position:fixed; inset:0; background:rgba(31,41,51,.55); display:none; align-items:flex-start; justify-content:center; padding:4vh 12px; z-index:50; overflow:auto; }
   .ov.on { display:flex; }
-  .box { background:var(--panel); border:1px solid var(--accent); border-radius:14px; width:min(1100px,100%); padding:14px 16px 18px; box-shadow:0 12px 40px rgba(0,0,0,.6); }
+  .box { background:var(--panel); border:1px solid var(--accent); border-radius:14px; width:min(1100px,100%); padding:14px 16px 18px; box-shadow:0 12px 40px rgba(31,41,51,.30); }
   .box .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
   .box .top h2 { font-size:20px; font-weight:800; }
   .demo { background:#7c2d12; color:#fff; text-align:center; font-weight:800; padding:6px; border-radius:8px; margin-bottom:10px; letter-spacing:.5px; }
@@ -128,7 +128,7 @@
     const left = g.deliveryDate ? daysBetween(todayStr(), g.deliveryDate) : null;   // negative = overdue
     return { pct, left, full: g.planned > 0 && g.packed >= g.planned };
   }
-  const barColor = a => a.full ? '#38bdf8' : (a.left !== null && a.left < 0) ? '#ef4444' : '#22c55e';
+  const barColor = a => a.full ? '#2f6f8f' : (a.left !== null && a.left < 0) ? '#b3382e' : '#2f7d4f';
   const chips = l => '<div class="chips">' + (l.length ? l.map(x => '<span class="chip">' + esc(x) + '</span>').join('') : '<span class="sub">not cut yet</span>') + '</div>';
   const bar = (p, c) => '<div class="bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%; background:' + c + ';"></i></div><div class="pct" style="font-size:12px;">' + p.toFixed(0) + '%</div>';
 
@@ -150,8 +150,8 @@
     if (!g.sizes || !g.sizes.length) return '<div class="sub">No size detail.</div>';
     const rows = g.sizes.map(s => {
       const bal = s.planned - s.packed, p = s.planned > 0 ? s.packed / s.planned * 100 : 0;
-      return '<tr><td>' + esc(s.styleNo) + (multi ? ' <span class="sub">(' + esc(s.orderNo) + ')</span>' : '') + '</td><td><b>' + esc(s.size) + '</b></td><td class="n">' + fmt(s.planned) + '</td><td class="n">' + fmt(s.packed) + '</td><td class="n" style="color:' + (bal > 0 ? '#fbbf24' : '#4ade80') + ';">' + fmt(bal) + '</td>' +
-        '<td style="min-width:140px;"><div class="bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%; background:' + (p >= 100 ? '#38bdf8' : '#22c55e') + ';"></i></div></td><td class="n pct">' + p.toFixed(0) + '%</td></tr>';
+      return '<tr><td>' + esc(s.styleNo) + (multi ? ' <span class="sub">(' + esc(s.orderNo) + ')</span>' : '') + '</td><td><b>' + esc(s.size) + '</b></td><td class="n">' + fmt(s.planned) + '</td><td class="n">' + fmt(s.packed) + '</td><td class="n" style="color:' + (bal > 0 ? '#b8741a' : '#2f7d4f') + ';">' + fmt(bal) + '</td>' +
+        '<td style="min-width:140px;"><div class="bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%; background:' + (p >= 100 ? '#2f6f8f' : '#2f7d4f') + ';"></i></div></td><td class="n pct">' + p.toFixed(0) + '%</td></tr>';
     }).join('');
     return '<table class="in"><thead><tr><th>Style</th><th>Size</th><th class="n">Planned</th><th class="n">Packed (good)</th><th class="n">Balance</th><th>Fill</th><th class="n">%</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
@@ -163,7 +163,7 @@
     const list = groups.map(g => ({ g, a: analyse(g) })).filter(x => (!fc || x.g.customer === fc) && matchQ(q, [x.g.customer, x.g.poNo, x.g.color, x.g.styles.join(' '), x.g.lines.join(' ')]));
     let pl = 0, pk = 0;
     list.forEach(x => { pl += x.g.planned; pk += x.g.packed; });
-    $('kpis').innerHTML = kpiHtml([['Planned pcs', fmt(pl)], ['Packed good pcs', fmt(pk), '#4ade80'], ['Balance pcs', fmt(Math.max(0, pl - pk)), '#fbbf24'], ['Shipment fill', (pl ? Math.round(pk / pl * 100) : 0) + '%', '#38bdf8'], ['Cust / PO / Color', list.length]]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
+    $('kpis').innerHTML = kpiHtml([['Planned pcs', fmt(pl)], ['Packed good pcs', fmt(pk), '#2f7d4f'], ['Balance pcs', fmt(Math.max(0, pl - pk)), '#b8741a'], ['Shipment fill', (pl ? Math.round(pk / pl * 100) : 0) + '%', '#2f6f8f'], ['Cust / PO / Color', list.length]]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
     if (!list.length) return '<div class="tbl-wrap"><div class="msg">' + (loaded ? 'No ongoing rows.' : 'Loading...') + '</div></div>';
     return '<div class="tbl-wrap"><table><thead><tr><th></th><th>Customer</th><th>PO</th><th>Color</th><th>Style</th><th>Delivery</th><th>Lines</th><th class="n">Planned</th><th class="n">Packed (good)</th><th class="n">Balance</th><th style="min-width:150px;">Shipment fill</th></tr></thead><tbody>' +
       list.map(x => {
@@ -181,8 +181,8 @@
     let ot = 0, inf = 0, both = 0, pl = 0, pk = 0;
     list.forEach(d => { const i = doneInfo(d); if (i.onTime) ot++; if (i.inFull) inf++; if (i.onTime && i.inFull) both++; pl += d.planned; pk += d.packed; });
     const n = list.length;
-    $('kpis').innerHTML = kpiHtml([['Shipments', n], ['On time', ot + ' / ' + n, '#4ade80'], ['In full', inf + ' / ' + n, '#7dd3fc'],
-      ['DIFOT %', (n ? Math.round(both / n * 100) : 0) + '%', '#38bdf8'], ['Planned pcs', fmt(pl)], ['Shipped pcs', fmt(pk), '#4ade80']]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
+    $('kpis').innerHTML = kpiHtml([['Shipments', n], ['On time', ot + ' / ' + n, '#2f7d4f'], ['In full', inf + ' / ' + n, '#2f6f8f'],
+      ['DIFOT %', (n ? Math.round(both / n * 100) : 0) + '%', '#2f6f8f'], ['Planned pcs', fmt(pl)], ['Shipped pcs', fmt(pk), '#2f7d4f']]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
     if (!n) return '<div class="tbl-wrap"><div class="msg">No completed shipments yet.</div></div>';
     return '<div class="tbl-wrap"><table><thead><tr><th></th><th>Customer</th><th>PO</th><th>Color</th><th>Style</th><th>Delivery</th><th>Confirmed</th><th>Result</th><th>Lines</th><th class="n">Planned</th><th class="n">Shipped</th><th style="min-width:130px;">Fill</th><th>Confirmed by / remark</th></tr></thead><tbody>' +
       list.map(d => {
@@ -190,7 +190,7 @@
         const res = (i.onTime ? '<span class="pill p-ok">ON TIME</span>' : '<span class="pill p-bad">LATE ' + i.lateDays + ' d</span>') + ' ' + (i.inFull ? '<span class="pill p-done">IN FULL</span>' : '<span class="pill p-warn">SHORT ' + fmt(d.planned - d.packed) + '</span>');
         return '<tr class="g' + (isOpen ? ' open' : '') + '" data-k="' + esc(k) + '"><td><span class="car">&#9656;</span></td><td><b>' + esc(d.customer) + '</b></td><td>' + esc(d.poNo) + '</td><td>' + esc(d.color) + '</td><td>' + esc(d.styles.join(', ')) + '</td>' +
           '<td>' + esc(d.deliveryDate) + '</td><td>' + esc(String(d.confirmedAt).slice(0, 10)) + '</td><td>' + res + '</td><td>' + chips(d.lines) + '</td><td class="n">' + fmt(d.planned) + '</td><td class="n">' + fmt(d.packed) + '</td>' +
-          '<td>' + bar(p, p >= 100 ? '#38bdf8' : '#f59e0b') + '</td><td>' + esc(d.confirmedBy) + (d.remark ? '<div class="sub">' + esc(d.remark) + '</div>' : '') + '</td></tr>' +
+          '<td>' + bar(p, p >= 100 ? '#2f6f8f' : '#b8741a') + '</td><td>' + esc(d.confirmedBy) + (d.remark ? '<div class="sub">' + esc(d.remark) + '</div>' : '') + '</td></tr>' +
           (isOpen ? '<tr class="sz"><td colspan="13">' + sizeTable(d) + '</td></tr>' : '');
       }).join('') + '</tbody></table></div>';
   }
@@ -207,12 +207,12 @@
     const out = lineData(fc, q);
     let cut = 0, pk = 0;
     out.forEach(l => l.items.forEach(i => { cut += i.cut; pk += i.packed; }));
-    $('kpis').innerHTML = kpiHtml([['Lines running', out.length], ['Cut pcs (ongoing)', fmt(cut)], ['Packed good pcs', fmt(pk), '#4ade80'], ['Packed of cut', (cut ? Math.round(pk / cut * 100) : 0) + '%', '#38bdf8']]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
+    $('kpis').innerHTML = kpiHtml([['Lines running', out.length], ['Cut pcs (ongoing)', fmt(cut)], ['Packed good pcs', fmt(pk), '#2f7d4f'], ['Packed of cut', (cut ? Math.round(pk / cut * 100) : 0) + '%', '#2f6f8f']]).replace('<div class="kpis">', '').replace(/<\/div>$/, '');
     if (!out.length) return '<div class="tbl-wrap"><div class="msg">No lines to show.</div></div>';
     return '<div class="sub" style="margin-bottom:8px;">Click a line to open its details.</div><div class="lgrid">' + out.map(l => {
       const lc = l.items.reduce((a, i) => a + i.cut, 0), lp = l.items.reduce((a, i) => a + i.packed, 0), p = lc ? lp / lc * 100 : 0;
       return '<button type="button" class="ltile" data-line="' + esc(l.line) + '"><h3><span>' + esc(l.line) + '</span><span class="pct" style="font-size:15px;">' + p.toFixed(0) + '%</span></h3>' +
-        '<div class="bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%; background:#22c55e;"></i></div>' +
+        '<div class="bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%; background:#2f7d4f;"></i></div>' +
         '<div class="b">' + l.items.length + ' Customer / PO / Color &middot; cut ' + fmt(lc) + ' &middot; packed ' + fmt(lp) + '</div></button>';
     }).join('') + '</div>';
   }
@@ -230,14 +230,14 @@
       let sz = '';
       if (isOpen) {
         sz = '<tr class="sz"><td colspan="8">' + ((i.sizes && i.sizes.length) ? '<table class="in"><thead><tr><th>Size</th><th class="n">Cut</th><th class="n">Packed (good)</th><th class="n">Not packed yet</th><th style="min-width:130px;">Fill</th><th class="n">%</th></tr></thead><tbody>' +
-          i.sizes.map(s => { const sp = s.cut ? s.packed / s.cut * 100 : 0; return '<tr><td><b>' + esc(s.size) + '</b></td><td class="n">' + fmt(s.cut) + '</td><td class="n">' + fmt(s.packed) + '</td><td class="n">' + fmt(Math.max(0, s.cut - s.packed)) + '</td><td><div class="bar"><i style="width:' + Math.min(100, sp).toFixed(1) + '%; background:#22c55e;"></i></div></td><td class="n pct">' + sp.toFixed(0) + '%</td></tr>'; }).join('') +
+          i.sizes.map(s => { const sp = s.cut ? s.packed / s.cut * 100 : 0; return '<tr><td><b>' + esc(s.size) + '</b></td><td class="n">' + fmt(s.cut) + '</td><td class="n">' + fmt(s.packed) + '</td><td class="n">' + fmt(Math.max(0, s.cut - s.packed)) + '</td><td><div class="bar"><i style="width:' + Math.min(100, sp).toFixed(1) + '%; background:#2f7d4f;"></i></div></td><td class="n pct">' + sp.toFixed(0) + '%</td></tr>'; }).join('') +
           '</tbody></table>' : '<div class="sub">No size detail (update the server code).</div>') + '</td></tr>';
       }
       return '<tr class="g' + (isOpen ? ' open' : '') + '" data-k="' + esc(k) + '"><td><span class="car">&#9656;</span> <b>' + esc(i.customer) + '</b></td><td>' + esc(i.poNo) + '</td><td>' + esc(i.color) + '</td><td>' + esc(i.styles.join(', ')) + '</td>' +
-        '<td>' + esc(i.deliveryDate) + (left !== null && left < 0 ? '<div class="late">' + (-left) + ' d overdue</div>' : '') + '</td><td class="n">' + fmt(i.cut) + '</td><td class="n">' + fmt(i.packed) + '</td><td>' + bar(ip, '#38bdf8') + '</td></tr>' + sz;
+        '<td>' + esc(i.deliveryDate) + (left !== null && left < 0 ? '<div class="late">' + (-left) + ' d overdue</div>' : '') + '</td><td class="n">' + fmt(i.cut) + '</td><td class="n">' + fmt(i.packed) + '</td><td>' + bar(ip, '#2f6f8f') + '</td></tr>' + sz;
     }).join('');
     $('lineBox').innerHTML = '<div class="top"><h2>' + esc(l.line) + ' &middot; line details</h2><button class="btn" id="lineClose" type="button">&#10005; Close</button></div>' +
-      kpiHtml([['Customer / PO / Color', l.items.length], ['Cut pcs', fmt(lc)], ['Packed good pcs', fmt(lp), '#4ade80'], ['Packed of cut', p.toFixed(0) + '%', '#38bdf8']]) +
+      kpiHtml([['Customer / PO / Color', l.items.length], ['Cut pcs', fmt(lc)], ['Packed good pcs', fmt(lp), '#2f7d4f'], ['Packed of cut', p.toFixed(0) + '%', '#2f6f8f']]) +
       '<div class="tbl-wrap"><table><thead><tr><th>Customer</th><th>PO</th><th>Color</th><th>Style</th><th>Delivery</th><th class="n">Cut</th><th class="n">Packed (good)</th><th style="min-width:130px;">Packed of cut</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="sub" style="margin-top:8px;">Click a row to see it size by size.</div>';
     ov.classList.add('on');
@@ -323,7 +323,7 @@
         return;
       }
       clock(loaded ? 'OFFLINE - showing last data, retrying...' : 'CANNOT LOAD', false);
-      if (!loaded) $('view').innerHTML = '<div class="tbl-wrap"><div class="msg" style="color:#f87171;">' + esc(e.message) + '<div class="sub" style="margin-top:8px;">Trying again in ' + REFRESH_SEC + ' seconds.</div></div></div>';
+      if (!loaded) $('view').innerHTML = '<div class="tbl-wrap"><div class="msg" style="color:#b3382e;">' + esc(e.message) + '<div class="sub" style="margin-top:8px;">Trying again in ' + REFRESH_SEC + ' seconds.</div></div></div>';
     }
     timer = setTimeout(refresh, REFRESH_SEC * 1000);
   }
