@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PLANT EFFICIENCY</title>
+<style>
+  :root { --bg:#eef0f2; --panel:#fff; --panel2:#e4e8ec; --line:#cfd5db; --ink:#1f2933; --muted:#5d6b79; --accent:#2f6f8f; --ok:#2f7d4f; --warn:#b8741a; --bad:#b3382e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body, input, select, button, textarea { text-transform: uppercase; }
+  body { font-family:Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; background:var(--bg); color:var(--ink); padding:1.6vh 1.8vw; display:flex; flex-direction:column; gap:1.3vh; overflow:hidden; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  h1 { font-size:clamp(18px,2.2vw,32px); font-weight:800; letter-spacing:-.3px; }
+  h1 small { font-size:.5em; color:var(--muted); font-weight:700; margin-left:10px; }
+  .meta { display:flex; align-items:center; gap:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #clock { font-size:clamp(18px,2.2vw,30px); }
+  .st { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:#dcefe3; color:#1f5a38; }
+  .st.bad { background:#f6dedb; color:var(--bad); }
+  .fs { border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; color:var(--ink); }
+  .warnbar { background:#f7ead6; color:#7a4a0c; border:1px solid #e3c99b; border-radius:8px; padding:.6vh 1vw; font-weight:700; font-size:clamp(11px,1.1vw,15px); display:none; }
+  .kpis { display:grid; grid-template-columns:1.25fr repeat(4,1fr); gap:1vw; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:1vh 1vw; min-width:0; }
+  .kpi .l { font-size:clamp(10px,1vw,14px); font-weight:700; color:var(--muted); letter-spacing:.3px; }
+  .kpi .v { font-size:clamp(24px,3.6vw,50px); font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; }
+  .kpi .s { font-size:clamp(10px,1vw,14px); color:var(--muted); font-weight:700; margin-top:.2vh; }
+  .kpi.eff { display:flex; align-items:center; gap:1vw; }
+  .ring { --p:0; width:clamp(70px,8vw,120px); aspect-ratio:1; border-radius:50%; background:conic-gradient(var(--c,#9aa5b1) calc(var(--p)*1%), var(--panel2) 0); display:grid; place-items:center; flex:none; }
+  .ring i { width:76%; aspect-ratio:1; background:var(--panel); border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:800; font-size:clamp(16px,2.3vw,34px); font-variant-numeric:tabular-nums; }
+  .shift { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:.9vh 1vw; }
+  .shift .hd { display:flex; justify-content:space-between; font-size:clamp(10px,1vw,14px); font-weight:700; color:var(--muted); }
+  .sbar { position:relative; height:1.7vh; min-height:10px; background:var(--panel2); border-radius:8px; margin:.6vh 0 .3vh; overflow:hidden; }
+  .sbar .done { position:absolute; left:0; top:0; bottom:0; background:var(--accent); border-radius:8px; }
+  .sbar .brk { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(45deg,#c1c9d1,#c1c9d1 4px,#dde2e7 4px,#dde2e7 8px); }
+  .main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:1vw; }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:.8vh 1vw; display:flex; flex-direction:column; min-height:0; }
+  .box h2 { font-size:clamp(11px,1.15vw,16px); font-weight:800; color:var(--muted); letter-spacing:.4px; padding-bottom:.6vh; display:flex; justify-content:space-between; }
+  .box h2 span { font-weight:700; }
+  .lines { flex:1; min-height:0; display:grid; gap:.7vh; }
+  .ln { display:grid; grid-template-columns:4.2vw 5.2vw minmax(0,1fr) 6.2vw 5.2vw; gap:.8vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
+  .ln .nm { font-size:clamp(15px,2vw,28px); font-weight:800; }
+  .ln .op { font-size:clamp(10px,1vw,14px); color:var(--muted); font-weight:700; line-height:1.15; }
+  .ln .op b { display:block; color:var(--ink); font-size:clamp(11px,1.3vw,18px); }
+  .bw { min-width:0; }
+  .bt { position:relative; height:clamp(14px,2.8vh,30px); background:var(--panel2); border-radius:7px; overflow:visible; }
+  .bt .f { position:absolute; left:0; top:0; bottom:0; border-radius:7px; min-width:2px; }
+  .bt .mk { position:absolute; top:-3px; bottom:-3px; width:3px; background:var(--ink); border-radius:2px; }
+  .bn { display:flex; justify-content:space-between; font-size:clamp(10px,1vw,14px); font-weight:700; color:var(--muted); margin-top:.3vh; font-variant-numeric:tabular-nums; }
+  .ach { font-size:clamp(16px,2.1vw,30px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+  .ach small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
+  .ef { font-size:clamp(14px,1.8vw,26px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+  .ef small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
+  .lh { display:grid; grid-template-columns:4.2vw 5.2vw minmax(0,1fr) 6.2vw 5.2vw; gap:.8vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
+  .lh div:nth-child(4), .lh div:nth-child(5) { text-align:right; }
+  .right { display:flex; flex-direction:column; gap:1vh; min-height:0; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th { font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:800; text-align:right; padding:.3vh .3vw; border-bottom:2px solid var(--line); }
+  td { font-size:clamp(11px,1.15vw,16px); font-weight:700; text-align:right; padding:.45vh .3vw; border-bottom:1px solid #e4e8ec; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.tot td { font-weight:800; border-top:2px solid var(--line); }
+  .msg { padding:3vh; text-align:center; color:var(--muted); font-size:clamp(14px,1.6vw,22px); font-weight:700; }
+  .foot { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; gap:12px; }
+  .c-ok { color:var(--ok); } .c-warn { color:var(--warn); } .c-bad { color:var(--bad); } .c-na { color:var(--muted); }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Plant Efficiency <small id="sub"></small></h1>
+    <div class="meta"><span class="st" id="st">Loading...</span><button class="fs" id="fs" type="button">Full screen</button><span id="clock">--:--</span></div>
+  </div>
+  <div class="warnbar" id="warn"></div>
+  <div class="kpis">
+    <div class="kpi eff"><div class="ring" id="ring"><i id="rv">-</i></div><div><div class="l">Efficiency now</div><div class="s" id="rt">Target -</div><div class="s" id="rp"></div></div></div>
+    <div class="kpi"><div class="l">Packing In (pcs)</div><div class="v" id="vP">-</div><div class="s" id="sP"></div></div>
+    <div class="kpi"><div class="l">Earned minutes</div><div class="v" id="vE">-</div><div class="s" id="sE"></div></div>
+    <div class="kpi"><div class="l">Available minutes</div><div class="v" id="vA">-</div><div class="s" id="sA"></div></div>
+    <div class="kpi"><div class="l">Expected by shift end</div><div class="v" id="vX">-</div><div class="s" id="sX"></div></div>
+  </div>
+  <div class="shift">
+    <div class="hd"><span id="shL">-</span><span id="shM">-</span><span id="shR">-</span></div>
+    <div class="sbar" id="sbar"><div class="brk" id="sbrk"></div><div class="done" id="sdone"></div></div>
+  </div>
+  <div class="main">
+    <div class="box">
+      <h2><span>Line achievement against forecast (earned minutes)</span><span id="lgl"></span></h2>
+      <div class="lh"><div>LINE</div><div>OPERATORS</div><div>EARNED / FORECAST</div><div>ACHIEVED</div><div>EFFICIENCY</div></div>
+      <div class="lines" id="lines"><div class="msg">Loading...</div></div>
+    </div>
+    <div class="right">
+      <div class="box">
+        <h2><span>Hour by hour</span></h2>
+        <table><thead><tr><th>TIME</th><th>PCS</th><th>EARNED</th><th>AVAILABLE</th><th>EFF</th></tr></thead><tbody id="hrs"></tbody></table>
+      </div>
+      <div class="box" style="flex:1;">
+        <h2><span>Orders and styles today</span></h2>
+        <table><thead><tr><th>ORDER / STYLE</th><th>SMV</th><th>PCS</th><th>EARNED</th></tr></thead><tbody id="sty"></tbody></table>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Display only. Earned minutes = Packing In pcs x SMV. Efficiency = earned / (operators x worked minutes). Bar colour: green on or above the expected pace, orange within 15 %, red below. The black mark shows where the line should be by now.</span><span id="upd"></span></div>
+<script>
+(function () {
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';
+  const REFRESH_SEC = 30;
+  let KEY = '';
+  try { const m = /[#&?]k=([^&]+)/.exec(location.hash || ''); if (m) { KEY = decodeURIComponent(m[1]); try { localStorage.setItem('difotKey', KEY); } catch (e) {} } } catch (e) {}
+  if (!KEY) { try { KEY = localStorage.getItem('difotKey') || ''; } catch (e) {} }
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  let data = null;
+  const effCls = (e, t) => e === null || e === undefined ? 'c-na' : e >= t ? 'c-ok' : e >= t - 20 ? 'c-warn' : 'c-bad';
+  const effCol = (e, t) => e === null || e === undefined ? '#9aa5b1' : e >= t ? '#2f7d4f' : e >= t - 20 ? '#b8741a' : '#b3382e';
+  const paceCol = r => r === null ? '#7f93a6' : r >= 1 ? '#2f7d4f' : r >= 0.85 ? '#b8741a' : '#b3382e';
+  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const toMin = s => { const m = /^(\d+):(\d+)/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : 0; };
+  function render() {
+    if (!data) return;
+    const d = data, p = d.plant, sh = d.shift, T = sh.target;
+    $('sub').textContent = d.date || '';
+    // warnings
+    const w = [];
+    if (!d.inputAt || d.inputAt.slice(0, 10) !== d.date) w.push('Operators were not entered today. Efficiency needs them (SHOP FLOW > Industrial Engineering > Operators and Forecast).');
+    if (p.noSmvPcs > 0) w.push(fmt(p.noSmvPcs) + ' pcs packed have no SMV and are not in the earned minutes.');
+    $('warn').style.display = w.length ? 'block' : 'none'; $('warn').textContent = w.join('  ');
+    // KPIs
+    const e = p.eff;
+    $('rv').textContent = e === null ? '-' : e + '%';
+    const ring = $('ring'); ring.style.setProperty('--p', e === null ? 0 : Math.min(100, e)); ring.style.setProperty('--c', effCol(e, T));
+    $('rv').style.color = effCol(e, T);
+    $('rt').textContent = 'Target ' + T + '%';
+    const projEff = p.ops > 0 && sh.dayMin > 0 ? Math.round(p.projected * 100 / (p.ops * sh.dayMin)) : null;
+    $('rp').textContent = projEff === null ? '' : 'Projected ' + projEff + '% at shift end';
+    $('vP').textContent = fmt(p.pcs); $('sP').textContent = 'Expected ' + fmt(p.projectedPcs) + ' by shift end';
+    $('vE').textContent = fmt(p.em); $('sE').textContent = p.expectedNow ? 'Forecast so far ' + fmt(p.expectedNow) : '';
+    $('vA').textContent = fmt(p.avail); $('sA').textContent = fmt(p.ops) + ' operators x ' + fmt(sh.workedNow) + ' min';
+    $('vX').textContent = fmt(p.projected); $('sX').textContent = p.forecast ? 'Forecast ' + fmt(p.forecast) + ' min' : 'No forecast';
+    $('vX').className = 'v ' + (p.forecast ? (p.projected >= p.forecast ? 'c-ok' : p.projected >= p.forecast * 0.85 ? 'c-warn' : 'c-bad') : '');
+    // shift bar
+    const st = toMin(sh.start), en = toMin(sh.end), bs = toMin(sh.breakStart), be = toMin(sh.breakEnd), span = Math.max(1, en - st);
+    const nowM = toMin(String(d.at || '').slice(11, 16));
+    const clamp = x => Math.max(0, Math.min(100, x));
+    $('sbrk').style.left = clamp((bs - st) * 100 / span) + '%'; $('sbrk').style.width = clamp((be - bs) * 100 / span) + '%';
+    $('sdone').style.width = clamp((nowM - st) * 100 / span) + '%';
+    $('shL').textContent = 'Shift ' + sh.start + ' - ' + sh.end + ' (break ' + sh.breakStart + ' - ' + sh.breakEnd + ')';
+    $('shM').textContent = 'Worked ' + fmt(sh.workedNow) + ' of ' + fmt(sh.dayMin) + ' min (' + Math.round(sh.workedNow * 100 / Math.max(1, sh.dayMin)) + '%)';
+    $('shR').textContent = nowM >= en ? 'Shift finished' : nowM < st ? 'Shift not started' : fmt(Math.max(0, sh.dayMin - sh.workedNow)) + ' min left';
+    // lines
+    const L = d.lines || [];
+    $('lgl').textContent = L.length + ' lines';
+    const box = $('lines');
+    if (!L.length) { box.style.gridTemplateRows = ''; box.innerHTML = '<div class="msg">No operators or packing yet today.</div>'; }
+    else {
+      box.style.gridTemplateRows = 'repeat(' + L.length + ', minmax(0, 1fr))';
+      const scaleMax = x => Math.max(x.forecast, x.em, 1);
+      box.innerHTML = L.map(x => {
+        const mx = scaleMax(x) * 1.0;
+        const fillPct = clamp(x.em * 100 / mx), mkPct = clamp(x.expectedNow * 100 / mx);
+        const ratio = x.expectedNow > 0 ? x.em / x.expectedNow : null;
+        const achTxt = x.ach === null ? '-' : x.ach + '%';
+        return `<div class="ln"><div class="nm">${esc(x.line)}</div>
+          <div class="op"><b>${fmt(x.ops)}</b>${fmt(x.pcs)} pcs</div>
+          <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
+            <div class="bn"><span>${fmt(x.em)} earned</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + (x.forecastSet ? '' : ' (auto)') : 'No forecast'}</span></div></div>
+          <div class="ach" style="color:${paceCol(ratio)}">${achTxt}<small>OF FORECAST</small></div>
+          <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>EFFICIENCY</small></div></div>`;
+      }).join('');
+    }
+    // hours
+    const S = d.slots || [];
+    $('hrs').innerHTML = S.length ? S.map(s => `<tr><td>${esc(s.label)}</td><td>${fmt(s.pcs)}</td><td>${fmt(s.em)}</td><td>${fmt(s.avail)}</td><td class="${effCls(s.eff, T)}">${s.eff === null ? '-' : s.eff + '%'}</td></tr>`).join('')
+      + `<tr class="tot"><td>TOTAL</td><td>${fmt(p.pcs)}</td><td>${fmt(p.em)}</td><td>${fmt(p.avail)}</td><td class="${effCls(e, T)}">${e === null ? '-' : e + '%'}</td></tr>`
+      : '<tr><td colspan="5" class="c-na">Shift has not started.</td></tr>';
+    const Y = d.styles || [];
+    $('sty').innerHTML = Y.length ? Y.map(y => `<tr><td>${esc(y.orderNo)} / ${esc(y.styleNo)}</td><td>${y.smv ? y.smv : '<span class="c-bad">NONE</span>'}</td><td>${fmt(y.pcs)}</td><td>${fmt(y.em)}</td></tr>`).join('') : '<tr><td colspan="4" class="c-na">Nothing packed yet today.</td></tr>';
+  }
+  function setSt(t, ok) { const e = $('st'); e.textContent = t; e.className = 'st' + (ok ? '' : ' bad'); }
+  async function callApi(params) {
+    const q = Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+    try {
+      let res;
+      try { res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(params), signal: ctl.signal }); }
+      catch (e) { res = await fetch(API_URL + '?' + q, { signal: ctl.signal }); }
+      const j = JSON.parse(await res.text());
+      if (!j.ok) throw new Error(j.error || 'Error');
+      return j.data;
+    } finally { clearTimeout(to); }
+  }
+  let timer = null;
+  async function refresh() {
+    clearTimeout(timer);
+    try {
+      if (!KEY) throw new Error('Open the dashboard link with its key (address ends with #k=KEY).');
+      data = await callApi({ action: 'eff', key: KEY });
+      setSt('Live', true); $('upd').textContent = 'Updated ' + String(data.at || '').slice(11, 16);
+      render();
+    } catch (e) { setSt(/key/i.test(e.message) ? 'Key needed' : 'No connection', false); if (!data) $('lines').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
+    timer = setTimeout(refresh, REFRESH_SEC * 1000);
+  }
+  function tick() { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  $('fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
+  window.addEventListener('resize', render);
+  tick(); setInterval(tick, 30000);
+  setTimeout(refresh, 50);
+})();
+</script>
+</body>
+</html>

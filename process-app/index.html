@@ -424,7 +424,7 @@
             <label class="perm-check"><input type="checkbox" value="reprint" /> Reprint</label>
             <label class="perm-check"><input type="checkbox" value="register" /> Summary</label>
             <label class="perm-check"><input type="checkbox" value="shipment" /> Shipment Confirmation</label>
-            <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV)</label>
+            <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, Operators)</label>
             <label class="perm-check"><input type="checkbox" value="deliv" /> Change Delivery Date</label>
           </div>
           <label class="perm-check" style="margin-top:8px; border-color:var(--warn);"><input type="checkbox" id="newReadOnly" /> <strong>READ ONLY user</strong> (can open the ticked screens but cannot change anything, except in the screens ticked below)</label>
@@ -591,6 +591,7 @@
     <button class="tab-btn" data-tab="correct" data-dept="actions">Correct a wrong 2nd entry</button>
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
+    <button class="tab-btn" data-tab="effin" data-dept="ie">Operators and Forecast</button>
     <button class="tab-btn" data-tab="regcut" data-dept="reports">Waiting for Line In</button>
     <button class="tab-btn" data-tab="regwip" data-dept="reports">Line WIP</button>
     <button class="tab-btn" data-tab="regpack" data-dept="reports">Packing In Summary</button>
@@ -781,6 +782,30 @@
             <tbody id="dvLog"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- INDUSTRIAL ENGINEERING: operators + forecast per line, shift times (for the Efficiency dashboard) -->
+    <section id="tab-effin" class="tab-pane">
+      <div class="card">
+        <div class="card-title"><span>Operators and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
+          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost btn-sm" id="efRefresh" type="button">Refresh</button><button class="btn-success" id="efSave" type="button">Save</button></span>
+        </div>
+        <div id="efMsg"></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
+          <label style="font-size:12px; color:var(--muted);">Shift start<input type="time" id="efStart" style="display:block; width:120px;" /></label>
+          <label style="font-size:12px; color:var(--muted);">Shift end<input type="time" id="efEnd" style="display:block; width:120px;" /></label>
+          <label style="font-size:12px; color:var(--muted);">Break from<input type="time" id="efBs" style="display:block; width:120px;" /></label>
+          <label style="font-size:12px; color:var(--muted);">Break to<input type="time" id="efBe" style="display:block; width:120px;" /></label>
+          <label style="font-size:12px; color:var(--muted);">Target efficiency %<input type="number" id="efTarget" min="1" max="150" style="display:block; width:120px;" /></label>
+        </div>
+        <div class="table-wrap" id="efWrap">
+          <table>
+            <thead><tr><th style="width:90px;">Line</th><th style="width:200px;">Operators today</th><th style="width:300px;">Forecast earned minutes for the day (optional)</th><th>Forecast used</th></tr></thead>
+            <tbody id="efBody"></tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:8px;">Earned Minutes = Packing In pcs x SMV. Efficiency = Earned Minutes / (Operators x worked minutes). If the forecast is left empty it is Operators x shift minutes (break excluded) x target %. Enter the operators every morning.</div>
       </div>
     </section>
 
@@ -1017,7 +1042,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.60';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.61';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2845,6 +2870,43 @@
 
     /* ================= INDUSTRIAL ENGINEERING: SMV per Style ================= */
     let ieRows = [];
+    let efData = null;
+    async function loadEff() {
+      try { efData = await api('effInputGet'); renderEff(); } catch (e) { toast(e.message); }
+    }
+    function efDay() {
+      const hm = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+      const a = hm($('efStart').value), b = hm($('efEnd').value), c = hm($('efBs').value), d = hm($('efBe').value);
+      if (a === null || b === null || b <= a) return 0;
+      const br = c !== null && d !== null ? Math.max(0, Math.min(b, d) - Math.max(a, c)) : 0;
+      return b - a - br;
+    }
+    function efUsed() {
+      const day = efDay(), tg = Number($('efTarget').value) || 0;
+      document.querySelectorAll('#efBody tr').forEach(tr => {
+        const ops = Number(tr.querySelector('[data-efops]').value) || 0, fc = Number(tr.querySelector('[data-effc]').value) || 0;
+        tr.querySelector('.ef-used').textContent = fc > 0 ? fmtN(fc) + ' min' : ops > 0 && day > 0 ? fmtN(Math.round(ops * day * tg / 100)) + ' min (calculated)' : '-';
+      });
+    }
+    function renderEff() {
+      const d = efData; if (!d) return;
+      $('efStart').value = d.shift.start; $('efEnd').value = d.shift.end; $('efBs').value = d.shift.breakStart; $('efBe').value = d.shift.breakEnd; $('efTarget').value = d.shift.target;
+      $('efStamp').textContent = d.updatedAt ? `(last saved ${fmtDT(d.updatedAt)} by ${d.updatedBy})` : '(not saved yet)';
+      $('efBody').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td><strong>${esc(l.line)}</strong></td>
+        <td><input type="number" min="0" max="500" data-efops="${esc(l.line)}" value="${esc(l.ops)}" style="width:130px;" /></td>
+        <td><input type="number" min="0" max="1000000" data-effc="${esc(l.line)}" value="${esc(l.fc)}" placeholder="auto" style="width:170px;" /></td>
+        <td class="ef-used" style="color:var(--muted);"></td></tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted);">No production lines. Add lines in Planning first.</td></tr>';
+      efUsed();
+    }
+    async function efSave() {
+      const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => ({ line: tr.querySelector('[data-efops]').dataset.efops, ops: tr.querySelector('[data-efops]').value.trim(), fc: tr.querySelector('[data-effc]').value.trim() }));
+      await guarded($('efSave'), async () => {
+        try {
+          efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value, breakStart: $('efBs').value, breakEnd: $('efBe').value, target: $('efTarget').value } });
+          renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
+        } catch (e) { setMsg('efMsg', 'err', esc(e.message)); }
+      });
+    }
     async function loadIeSmv() {
       try { ieRows = (await api('ieStyles')).rows; renderIe(); } catch (e) { toast(e.message); }
     }
@@ -2874,7 +2936,7 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
     const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
@@ -2882,7 +2944,7 @@
       const u = session && session.user;
       if (tab === 'planned') tab = 'planning';
       if (tab === 'trimsum') tab = 'trims';
-      if (tab === 'iesmv') tab = 'ie';
+      if (tab === 'iesmv' || tab === 'effin') tab = 'ie';
       if (tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' || tab === 'secrep') tab = 'register';
       if (tab === 'barcheck' || tab === 'correct' || tab === 'dupt') tab = 'reprint';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
@@ -3005,7 +3067,7 @@
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' ? has('ie') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' ? has('ie') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
@@ -3272,6 +3334,8 @@
       $('dvFilter').addEventListener('change', () => renderDeliv(null)); $('dvSearch').addEventListener('input', () => renderDeliv(null)); $('dvRefresh').addEventListener('click', loadDeliv);
       $('ieBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-iesave]'); if (b) ieSave(b.dataset.iesave); });
       $('ieBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.iestyle) { ev.preventDefault(); ieSave(ev.target.dataset.iestyle); } });
+      $('efSave').addEventListener('click', efSave); $('efRefresh').addEventListener('click', loadEff);
+      $('efWrap').addEventListener('input', efUsed); ['efStart', 'efEnd', 'efBs', 'efBe', 'efTarget'].forEach(id => $(id).addEventListener('input', efUsed));
       $('ieFilter').addEventListener('change', renderIe); $('ieSearch').addEventListener('input', renderIe); $('ieRefresh').addEventListener('click', loadIeSmv);
       $('plStyle').addEventListener('change', () => {                          // same Style No already has an SMV in Planning: fill it
         if (planEdit || $('plSmv').value.trim()) return;
