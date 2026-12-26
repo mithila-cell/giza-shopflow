@@ -32,25 +32,28 @@
   .sbar { position:relative; height:1.7vh; min-height:10px; background:var(--panel2); border-radius:8px; margin:.6vh 0 .3vh; overflow:hidden; }
   .sbar .done { position:absolute; left:0; top:0; bottom:0; background:var(--accent); border-radius:8px; }
   .sbar .brk { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(45deg,#c1c9d1,#c1c9d1 4px,#dde2e7 4px,#dde2e7 8px); }
-  .main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:1vw; }
+  .main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); }
   .box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:.8vh 1vw; display:flex; flex-direction:column; min-height:0; }
   .box h2 { font-size:clamp(11px,1.15vw,16px); font-weight:800; color:var(--muted); letter-spacing:.4px; padding-bottom:.6vh; display:flex; justify-content:space-between; }
   .box h2 span { font-weight:700; }
-  .lines { flex:1; min-height:0; display:grid; gap:.7vh; }
-  .ln { display:grid; grid-template-columns:4.2vw 5.2vw minmax(0,1fr) 6.2vw 5.2vw; gap:.8vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
-  .ln .nm { font-size:clamp(15px,2vw,28px); font-weight:800; }
+  .lines { flex:1; min-height:0; display:grid; gap:.7vh 2vw; }
+  .ln { display:grid; grid-template-columns:4.6vw 6vw minmax(0,1fr) 7vw 7vw; gap:1vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
+  .ln .nm { font-size:clamp(18px,2.6vw,38px); font-weight:800; }
+  .two .ln { grid-template-columns:3.6vw 4.6vw minmax(0,1fr) 5.2vw 5.2vw; gap:.6vw; }
+  .two .ln .nm { font-size:clamp(16px,2.1vw,30px); } .two .ach { font-size:clamp(15px,1.9vw,28px); } .two .ef { font-size:clamp(14px,1.7vw,24px); }
+  .two .ach small, .two .ef small { display:none; } .bn span { white-space:nowrap; } .two .bn { font-size:clamp(9px,.9vw,13px); }
   .ln .op { font-size:clamp(10px,1vw,14px); color:var(--muted); font-weight:700; line-height:1.15; }
   .ln .op b { display:block; color:var(--ink); font-size:clamp(11px,1.3vw,18px); }
   .bw { min-width:0; }
-  .bt { position:relative; height:clamp(14px,2.8vh,30px); background:var(--panel2); border-radius:7px; overflow:visible; }
+  .bt { position:relative; height:clamp(16px,3.6vh,42px); background:var(--panel2); border-radius:7px; overflow:visible; }
   .bt .f { position:absolute; left:0; top:0; bottom:0; border-radius:7px; min-width:2px; }
   .bt .mk { position:absolute; top:-3px; bottom:-3px; width:3px; background:var(--ink); border-radius:2px; }
-  .bn { display:flex; justify-content:space-between; font-size:clamp(10px,1vw,14px); font-weight:700; color:var(--muted); margin-top:.3vh; font-variant-numeric:tabular-nums; }
-  .ach { font-size:clamp(16px,2.1vw,30px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+  .bn { display:flex; justify-content:space-between; font-size:clamp(11px,1.15vw,17px); font-weight:700; color:var(--muted); margin-top:.3vh; font-variant-numeric:tabular-nums; }
+  .ach { font-size:clamp(18px,2.6vw,38px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
   .ach small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
-  .ef { font-size:clamp(14px,1.8vw,26px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+  .ef { font-size:clamp(16px,2.2vw,32px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
   .ef small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
-  .lh { display:grid; grid-template-columns:4.2vw 5.2vw minmax(0,1fr) 6.2vw 5.2vw; gap:.8vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
+  .lh { display:grid; grid-template-columns:4.6vw 6vw minmax(0,1fr) 7vw 7vw; gap:1vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
   .lh div:nth-child(4), .lh div:nth-child(5) { text-align:right; }
   .right { display:flex; flex-direction:column; gap:1vh; min-height:0; }
   table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
@@ -82,19 +85,9 @@
   </div>
   <div class="main">
     <div class="box">
-      <h2><span>Line achievement against forecast (earned minutes)</span><span id="lgl"></span></h2>
+      <h2><span>Line performance: achievement against forecast (earned minutes)</span><span id="lgl"></span></h2>
       <div class="lh"><div>LINE</div><div>OPERATORS</div><div>EARNED / FORECAST</div><div>ACHIEVED</div><div>EFFICIENCY</div></div>
       <div class="lines" id="lines"><div class="msg">Loading...</div></div>
-    </div>
-    <div class="right">
-      <div class="box">
-        <h2><span>Hour by hour</span></h2>
-        <table><thead><tr><th>TIME</th><th>PCS</th><th>EARNED</th><th>AVAILABLE</th><th>EFF</th></tr></thead><tbody id="hrs"></tbody></table>
-      </div>
-      <div class="box" style="flex:1;">
-        <h2><span>Orders and styles today</span></h2>
-        <table><thead><tr><th>ORDER / STYLE</th><th>SMV</th><th>PCS</th><th>EARNED</th></tr></thead><tbody id="sty"></tbody></table>
-      </div>
     </div>
   </div>
   <div class="foot"><span>Display only. Earned minutes = Packing In pcs x SMV. Efficiency = earned / (operators x worked minutes). Bar colour: green on or above the expected pace, orange within 15 %, red below. The black mark shows where the line should be by now.</span><span id="upd"></span></div>
@@ -149,9 +142,11 @@
     const L = d.lines || [];
     $('lgl').textContent = L.length + ' lines';
     const box = $('lines');
-    if (!L.length) { box.style.gridTemplateRows = ''; box.innerHTML = '<div class="msg">No operators or packing yet today.</div>'; }
+    if (!L.length) { box.style.gridTemplateRows = ''; box.style.gridTemplateColumns = ''; box.innerHTML = '<div class="msg">No operators or packing yet today.</div>'; }
     else {
-      box.style.gridTemplateRows = 'repeat(' + L.length + ', minmax(0, 1fr))';
+      const cols = L.length > 6 ? 2 : 1, rowsN = Math.ceil(L.length / cols);
+      box.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))'; box.style.gridTemplateRows = 'repeat(' + rowsN + ', minmax(0, 1fr))';
+      box.classList.toggle('two', cols === 2); document.querySelector('.lh').style.display = cols === 1 ? 'grid' : 'none';
       const scaleMax = x => Math.max(x.forecast, x.em, 1);
       box.innerHTML = L.map(x => {
         const mx = scaleMax(x) * 1.0;
@@ -166,13 +161,6 @@
           <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>EFFICIENCY</small></div></div>`;
       }).join('');
     }
-    // hours
-    const S = d.slots || [];
-    $('hrs').innerHTML = S.length ? S.map(s => `<tr><td>${esc(s.label)}</td><td>${fmt(s.pcs)}</td><td>${fmt(s.em)}</td><td>${fmt(s.avail)}</td><td class="${effCls(s.eff, T)}">${s.eff === null ? '-' : s.eff + '%'}</td></tr>`).join('')
-      + `<tr class="tot"><td>TOTAL</td><td>${fmt(p.pcs)}</td><td>${fmt(p.em)}</td><td>${fmt(p.avail)}</td><td class="${effCls(e, T)}">${e === null ? '-' : e + '%'}</td></tr>`
-      : '<tr><td colspan="5" class="c-na">Shift has not started.</td></tr>';
-    const Y = d.styles || [];
-    $('sty').innerHTML = Y.length ? Y.map(y => `<tr><td>${esc(y.orderNo)} / ${esc(y.styleNo)}</td><td>${y.smv ? y.smv : '<span class="c-bad">NONE</span>'}</td><td>${fmt(y.pcs)}</td><td>${fmt(y.em)}</td></tr>`).join('') : '<tr><td colspan="4" class="c-na">Nothing packed yet today.</td></tr>';
   }
   function setSt(t, ok) { const e = $('st'); e.textContent = t; e.className = 'st' + (ok ? '' : ' bad'); }
   async function callApi(params) {
