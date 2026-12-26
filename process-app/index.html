@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SHOP FLOW - GIZA APPAREL (PLANT 2)</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
@@ -1056,7 +1058,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.64';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.65';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -3142,9 +3144,9 @@
       bar.style.transition = `width ${SPLASH_SECONDS}s linear`; bar.style.width = '100%';
       let left = SPLASH_SECONDS;
       const iv = setInterval(() => { left -= 1; if (left >= 0) cd.textContent = left; }, 1000);
+      cb();                                              // the app loads its data BEHIND the logo, so it is ready when the logo goes
       setTimeout(() => {
         clearInterval(iv);
-        cb();
         splash.classList.add('fade-out');
         setTimeout(() => { splash.classList.add('hidden'); splash.classList.remove('fade-out'); }, 450);
       }, SPLASH_SECONDS * 1000);
