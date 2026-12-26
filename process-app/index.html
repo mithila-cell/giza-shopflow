@@ -342,6 +342,12 @@
       #tab-planning .card, #tab-planned .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-planned .card-title { margin-bottom: 8px; }
       #tab-planned .table-wrap { max-height: calc(100vh - 226px); overflow: auto; }
+      #efWrap { max-height: calc(100vh - 395px); overflow: auto; }
+      #efWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--panel, #12161c); }
+      #efWrap td, #efWrap th { padding: 3px 8px; }
+      #efWrap input { padding: 4px 8px; height: 30px; }
+      #efWrap input:disabled { background: transparent; border-color: transparent; color: inherit; opacity: 1; -webkit-text-fill-color: currentColor; }
+      #efWrap tr:nth-child(even) td { background: rgba(127,127,127,.07); }
       #tab-planned .table-wrap thead th { position: sticky; top: 0; z-index: 2; }
       #tab-planned td, #tab-planned th { padding-left: 7px; padding-right: 7px; }
       #tab-planning .card-title { margin-bottom: 8px; }
@@ -789,7 +795,7 @@
     <section id="tab-effin" class="tab-pane">
       <div class="card">
         <div class="card-title"><span>Operators and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
-          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost btn-sm" id="efRefresh" type="button">Refresh</button><button class="btn-success" id="efSave" type="button">Save</button></span>
+          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost" id="efEdit" type="button">Edit</button><button class="btn-success" id="efSave" type="button">Save</button></span>
         </div>
         <div id="efMsg"></div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
@@ -2871,7 +2877,11 @@
 
     /* ================= INDUSTRIAL ENGINEERING: SMV per Style ================= */
     let ieRows = [];
-    let efData = null, efDirty = false;
+    let efData = null, efDirty = false, efEdit = false;
+    function efLock() {
+      document.querySelectorAll('#tab-effin input').forEach(i => { i.disabled = !efEdit; });
+      $('efSave').disabled = !efEdit; $('efEdit').disabled = efEdit; $('efEdit').textContent = efEdit ? 'Editing' : 'Edit';
+    }
     function efUsed() {
       const brk = efData ? efData.breakMin : 30, dh = efData ? efData.defaultHrs : 8.5;
       document.querySelectorAll('#efBody tr').forEach(tr => {
@@ -2888,6 +2898,7 @@
     function renderEff() {
       const d = efData; if (!d) return;
       $('efStart').value = d.shift.start; $('efEnd').value = d.shift.end; $('efBs').value = d.shift.breakStart; $('efBe').value = d.shift.breakEnd; $('efTarget').value = d.shift.target;
+      if (!d.updatedAt && !efEdit) efEdit = true;
       $('efStamp').textContent = d.updatedAt ? `(last saved ${fmtDT(d.updatedAt)} by ${d.updatedBy})` : '(not saved yet)';
       $('efStyles').innerHTML = Object.keys(d.smv || {}).sort().map(k => `<option value="${esc(k)}"></option>`).join('');
       $('efBody').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td><strong>${esc(l.line)}</strong></td>
@@ -2896,7 +2907,7 @@
         <td><input type="number" min="0" max="500" data-eftm="${esc(l.line)}" value="${esc(l.ops)}" style="width:90px;" /></td>
         <td><input type="number" min="1" max="24" step="0.25" data-efhr="${esc(l.line)}" value="${esc(l.hrs)}" placeholder="${esc(d.defaultHrs)}" style="width:100px;" /></td>
         <td class="ef-av"></td><td class="ef-em"></td><td class="ef-pe"></td></tr>`).join('') : '<tr><td colspan="8" style="color:var(--muted);">No production lines. Add lines in Planning first.</td></tr>';
-      efUsed();
+      efUsed(); efLock();
     }
     async function efSave() {
       const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => { const g = k => tr.querySelector('[data-' + k + ']'); const e = g('eftm');
@@ -2904,9 +2915,10 @@
       await guarded($('efSave'), async () => {
         try {
           efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value, breakStart: $('efBs').value, breakEnd: $('efBe').value, target: $('efTarget').value } });
-          efDirty = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
+          efDirty = false; efEdit = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
         } catch (e) { setMsg('efMsg', 'err', esc(e.message)); }
       });
+      efLock();
     }
     async function loadEff(force) {
       if (efDirty && force !== true) return;          // never wipe what the user is typing (background refresh)
@@ -3339,7 +3351,14 @@
       $('dvFilter').addEventListener('change', () => renderDeliv(null)); $('dvSearch').addEventListener('input', () => renderDeliv(null)); $('dvRefresh').addEventListener('click', loadDeliv);
       $('ieBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-iesave]'); if (b) ieSave(b.dataset.iesave); });
       $('ieBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.iestyle) { ev.preventDefault(); ieSave(ev.target.dataset.iestyle); } });
-      $('efSave').addEventListener('click', efSave); $('efRefresh').addEventListener('click', () => { efDirty = false; loadEff(true); });
+      $('efSave').addEventListener('click', efSave); $('efEdit').addEventListener('click', () => { efEdit = true; efLock(); const f = document.querySelector('#efBody input'); if (f) f.focus(); });
+      $('efWrap').addEventListener('keydown', e => {       // Excel style: Enter / arrow down = next line, arrow up = previous line (same column)
+        const el = e.target; if (!el || el.tagName !== 'INPUT' || !['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+        const td = el.closest('td'), tr = td.parentElement, idx = Array.prototype.indexOf.call(tr.children, td);
+        const next = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
+        if (!next) return; e.preventDefault();
+        const n = next.children[idx].querySelector('input'); if (n) { n.focus(); n.select && n.select(); }
+      });
       $('efWrap').addEventListener('input', () => { efDirty = true; efUsed(); }); ['efStart', 'efEnd', 'efBs', 'efBe', 'efTarget'].forEach(id => $(id).addEventListener('input', () => { efDirty = true; efUsed(); }));
       $('ieFilter').addEventListener('change', renderIe); $('ieSearch').addEventListener('input', renderIe); $('ieRefresh').addEventListener('click', loadIeSmv);
       $('plStyle').addEventListener('change', () => {                          // same Style No already has an SMV in Planning: fill it
