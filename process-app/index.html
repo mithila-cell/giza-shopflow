@@ -2784,7 +2784,8 @@
       { id: 'finishing',  name: 'Finishing',   color: '#d2d1d0', ink: '#1f1f21' },
       { id: 'stores',     name: 'Stores',      color: '#3f6128', ink: '#fff' },
       { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff' },
-      { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' }
+      { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' },
+      { id: 'ie',         name: 'Industrial Engineering', color: '#7a5a8a', ink: '#fff' }     // no screens yet: opens an empty page until some are added
     ];
     const SUB_COLORS = ['#6f87b0', '#b9622a', '#3f6128', '#2f6f73', '#7a5a8a', '#5b5a58'];   // Barcode Check, Reprint, Correct, Shipment...
     let curDept = '';
@@ -2794,10 +2795,11 @@
       document.querySelectorAll('.tab-btn[data-dept]').forEach(b => b.classList.toggle('dept-off', b.dataset.dept !== d));
     }
     function renderHome() {
-      const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0);
+      const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0 || x.d.id === 'ie');
       $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span></button>`).join('');
       $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => {
         const d = DEPTS.find(x => x.id === t.dataset.dept);
+        if (d && !deptTabs(d.id).length) { renderSubMenu(d); return; }
         if (d && deptTabs(d.id).length > 1) { renderSubMenu(d); return; }       // a department with several screens: a second screen of big buttons
         const b = deptTabs(t.dataset.dept)[0]; if (b) activateTab(b.dataset.tab);
       }));
@@ -2805,6 +2807,7 @@
     function renderSubMenu(d) {
       const btns = deptTabs(d.id);
       $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map((b, i) => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="background:${SUB_COLORS[i % SUB_COLORS.length]}; color:#fff;"><span class="dn">${esc(b.textContent.trim())}</span></button>`).join('');
+      if (!btns.length) $('homeGrid').insertAdjacentHTML('beforeend', '<div class="hint" style="align-self:center; font-size:16px;">No screens in this department yet.</div>');
       $('subBack').addEventListener('click', renderHome);
       $('homeGrid').querySelectorAll('.sub-tile').forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
     }
