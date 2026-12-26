@@ -673,9 +673,9 @@
         <form id="cutForm">
           <div class="form-grid">
             <div class="field"><label>Order No</label><input type="text" class="caps" id="gOrder" maxlength="30" autocomplete="off" required /></div>
-            <div class="field"><label>Style No</label><input type="text" class="caps" id="gStyle" maxlength="40" required /></div>
-            <div class="field"><label>PO No</label><input type="text" class="caps" id="gPo" maxlength="40" required /></div>
-            <div class="field"><label>Color</label><input type="text" class="caps" id="gColor" maxlength="80" required /></div>
+            <div class="field"><label>Style No</label><input type="text" class="caps" id="gStyle" maxlength="40" list="dgStyle" autocomplete="off" required /><datalist id="dgStyle"></datalist></div>
+            <div class="field"><label>PO No</label><input type="text" class="caps" id="gPo" maxlength="40" list="dgPo" autocomplete="off" required /><datalist id="dgPo"></datalist></div>
+            <div class="field"><label>Color</label><input type="text" class="caps" id="gColor" maxlength="80" list="dgColor" autocomplete="off" required /><datalist id="dgColor"></datalist></div>
             <div class="field"><label>Cut No</label><input type="text" class="caps" id="gCut" maxlength="30" required /></div>
             <div class="field"><label style="color:var(--accent);">Line No *</label><select id="gLine" required style="border-color:var(--accent);"></select></div>
             <div class="field"><label>Size</label><input type="text" class="caps" id="gSize" maxlength="20" required /></div>
@@ -1853,6 +1853,35 @@
         setMsg('cutMsg', 'err', esc(err.message));
         loadCutting();                                                               // show what the server says (already printed)
       }
+    }
+
+
+    // Barcode Generate: typing the Order No fills Style / PO / Color from the Planning lines of that order (only empty boxes; one choice = filled, several = dropdown)
+    function genOrderLines() {
+      const o = $('gOrder').value.trim().toUpperCase().replace(/^[#\s]+/, '');
+      return o ? planRows.filter(p => String(p.orderNo).toUpperCase() === o) : [];
+    }
+    function genLists() {
+      const all = genOrderLines(), st = $('gStyle').value.trim().toUpperCase();
+      const bySt = st ? all.filter(p => String(p.styleNo).toUpperCase() === st) : all;
+      const po = $('gPo').value.trim().toUpperCase(), byPo = po ? bySt.filter(p => String(p.poNo).toUpperCase() === po) : bySt;
+      const uniq = (a, f) => Array.from(new Set(a.map(f))).filter(Boolean);
+      $('dgStyle').innerHTML = uniq(all, p => p.styleNo).map(x => `<option value="${esc(x)}">`).join('');
+      $('dgPo').innerHTML = uniq(bySt, p => p.poNo).map(x => `<option value="${esc(x)}">`).join('');
+      $('dgColor').innerHTML = uniq(byPo, p => p.color).map(x => `<option value="${esc(x)}">`).join('');
+      return { all, bySt, byPo, uniq };
+    }
+    function genFillFrom(id, vals) { if (!$(id).value.trim() && vals.length === 1) $(id).value = vals[0]; }
+    async function onGenOrderEntered() {
+      $('gOrder').value = $('gOrder').value.replace(/^[#\s]+/, '');
+      if (!$('gOrder').value.trim()) return;
+      if (!OFF.offline) { try { planRows = await api('listPlanning'); } catch (e) {} }     // fresh Planning, so a just-saved order is found
+      let L = genLists();
+      if (!L.all.length) return;
+      genFillFrom('gStyle', L.uniq(L.all, p => p.styleNo)); L = genLists();
+      genFillFrom('gPo', L.uniq(L.bySt, p => p.poNo)); L = genLists();
+      genFillFrom('gColor', L.uniq(L.byPo, p => p.color));
+      genLists(); orderSizesSoon();
     }
 
     // size wise Planned / Cut / Packing In / Balance for the order typed in the Generate form
@@ -3041,6 +3070,8 @@
       $('cutForm').addEventListener('submit', onCreateCut);
       $('gQty').addEventListener('input', onQtyInput);
       ['gOrder', 'gStyle', 'gPo', 'gColor'].forEach(id => $(id).addEventListener('input', orderSizesSoon));
+      $('gOrder').addEventListener('change', onGenOrderEntered); $('gOrder').addEventListener('blur', onGenOrderEntered);
+      ['gStyle', 'gPo'].forEach(id => $(id).addEventListener('change', () => { const L = genLists(); if (id === 'gStyle') { genFillFrom('gPo', L.uniq(L.bySt, p => p.poNo)); } const M = genLists(); genFillFrom('gColor', M.uniq(M.byPo, p => p.color)); genLists(); orderSizesSoon(); }));
       $('orderSizes').addEventListener('click', ev => { const tr = ev.target.closest('[data-ossize]'); if (tr) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); } });
       $('printBatchBtn').addEventListener('click', onPrintOriginal);
       $('ticketModalClose').addEventListener('click', closeTicketModal);
