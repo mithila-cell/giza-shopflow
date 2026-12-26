@@ -417,8 +417,9 @@
       </div>
       <form id="addUserForm" class="card" style="background:var(--panel-2);">
         <div class="form-grid">
-          <div class="field"><label>New Username</label><input type="text" id="newUsername" placeholder="e.g. Seconds01" required /></div>
-          <div class="field"><label>Password (min 6)</label><input type="text" id="newPassword" placeholder="Enter password" required /></div>
+          <div class="field"><label>First name</label><input type="text" id="newFirst" placeholder="e.g. Mithila" autocomplete="off" required /></div>
+          <div class="field"><label>Last name</label><input type="text" id="newLast" placeholder="e.g. Dhanarathna" autocomplete="off" required /></div>
+          <div class="field"><label>Username (automatic)</label><input type="text" id="newUserPreview" readonly placeholder="MithilaD" /></div>
           <div class="field"><label>Designation</label><input type="text" id="newRoleLabel" value="Floor Operator" required /></div>
         </div>
         <div class="field" style="margin-top:10px;">
@@ -1058,7 +1059,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.65';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.66';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -3214,14 +3215,21 @@
       } catch (e) { toast(e.message); }
     }
 
+    function previewUser() {
+      const cap = w => w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '';
+      const f = cap($('newFirst').value.replace(/[^A-Za-z0-9]/g, '')), l = cap($('newLast').value.replace(/[^A-Za-z0-9]/g, ''));
+      $('newUserPreview').value = f && l ? f + l.charAt(0) : '';
+    }
+    $('newFirst').addEventListener('input', previewUser); $('newLast').addEventListener('input', previewUser);
+
     async function onAddUser(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
         const tabs = Array.from(document.querySelectorAll('#permCheckboxes input:checked')).map(c => c.value);
         try {
-          const r = await api('addUser', { username: $('newUsername').value, password: $('newPassword').value, role: $('newRoleLabel').value, tabs: tabs, readOnly: $('newReadOnly').checked, editTabs: Array.from(document.querySelectorAll('#editCheckboxes input:checked')).map(c => c.value) });
-          $('newUsername').value = ''; $('newPassword').value = '';
-          $('adminMsg').innerHTML = `<span style="color:var(--accent-2); font-weight:700;">User "${esc(r.username)}" added!</span>`;
+          const r = await api('addUser', { firstName: $('newFirst').value, lastName: $('newLast').value, role: $('newRoleLabel').value, tabs: tabs, readOnly: $('newReadOnly').checked, editTabs: Array.from(document.querySelectorAll('#editCheckboxes input:checked')).map(c => c.value) });
+          $('newFirst').value = ''; $('newLast').value = ''; $('newUserPreview').value = '';
+          $('adminMsg').innerHTML = `<span style="color:var(--accent-2); font-weight:700;">User "${esc(r.username)}" added! First password: ${esc(r.firstPassword || '')} (changed at first login)</span>`;
           renderUsers();
         } catch (err) { $('adminMsg').innerHTML = `<span style="color:var(--danger); font-weight:700;">${esc(err.message)}</span>`; }
       });
