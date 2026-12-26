@@ -122,6 +122,17 @@
   $('fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
   window.addEventListener('resize', render);
   window.__setDemo = f => { DEMO = f; };
+  // sample data for testing: open the page with  #demo  at the end of the address (no key, no server needed)
+  if (/[#&]demo\b/.test(location.hash || '')) {
+    const t0 = Date.now();
+    DEMO = () => {
+      const x = Math.floor((Date.now() - t0) / 60000);
+      const W = [['B2','E809','AFB-PL CV87','IP','W1T BRIGHT WHITE','M',560,42],['B5','E810','KT-221','NR','NAVY','L',840,38],['B6','E810','KT-221','NR','SKY','M',300,30,'Zips short, due 3 pm'],['B1','E809','AFB-PL CV87','WH','W1T BRIGHT WHITE','S',1200,27],['B7','WS25612','AG739461','BPO-3','GREY','M',480,21],['B3','E812','HX-90','PO1','BLACK','XL',720,15],['B9','E812','HX-90','PO2','OLIVE','M',360,9],['B4','E815','SP-14','PO1','RED','S',600,4]];
+      const waiting = W.map(w => ({ line: w[0], orderNo: w[1], styleNo: w[2], poNo: w[3], color: w[4], size: w[5], qty: w[6], ageMin: w[7] + x, status: w[8] ? 'NOT_READY' : 'PENDING', remark: w[8] || '' }));
+      return { at: new Date().toISOString().replace('T', ' ').slice(0, 19), waiting: waiting, waitingCount: waiting.length, waitingPcs: waiting.reduce((a, g) => a + g.qty, 0), notReadyCount: 1, readyToday: 9, readyTodayPcs: 4200 };
+    };
+    $('upd').textContent = 'DEMO data';
+  }
   tick(); setInterval(tick, 30000);
   setTimeout(refresh, 50);
 })();
