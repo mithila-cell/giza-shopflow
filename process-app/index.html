@@ -831,7 +831,7 @@
         </div>
         <div class="card">
           <div class="card-title"><span>Live Line WIP vs STD WIP</span><button class="btn-ghost btn-sm" id="lineInRefresh">Refresh</button></div>
-          <div class="hint" style="margin-bottom:8px;"><span style="color:#fb923c;">■</span> LOW (&lt; 150) &nbsp; <span style="color:#4ade80;">■</span> OPTIMAL &nbsp; <span style="color:#f87171;">■</span> HOLD (&gt; STD WIP)</div>
+          <div class="hint" style="margin-bottom:8px;"><span style="color:#fb923c;">■</span> LOW (&lt; 35.7% of STD WIP) &nbsp; <span style="color:#4ade80;">■</span> OPTIMAL &nbsp; <span style="color:#f87171;">■</span> HOLD (&gt; STD WIP + 100, Line In blocked)</div>
           <div class="wip-grid" id="lineInWipTable"></div>
         </div>
       </div>
@@ -1014,7 +1014,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.56';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.57';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1229,7 +1229,7 @@
       const row = lsGet(rcKey('lineWip', {}), []).find(r => r.line === b.lineNo);
       if (row) {
         const queued = OFF.ops.filter(o => o.type === 'linein' && o.line === b.lineNo).reduce((a, o) => a + (o.qty || 0), 0);
-        if (Number(row.wip) + queued + b.origQty > Number(row.limit)) return `HOLD! ${b.lineNo} WIP (${Number(row.wip) + queued}, offline estimate) + ${b.origQty} would exceed STD WIP (${row.limit}). Line In blocked!`;
+        if (Number(row.wip) + queued + b.origQty > Number(row.limit) + WIP_HOLD_EXTRA) return `HOLD! ${b.lineNo} WIP (${Number(row.wip) + queued}, offline estimate) + ${b.origQty} would exceed STD WIP (${row.limit}) + ${WIP_HOLD_EXTRA}. Line In blocked!`;
       }
       return '';
     }
@@ -1402,10 +1402,13 @@
     }
 
     /* ================= WIP ZONES ================= */
+    const WIP_LOW_PCT = 0.357, WIP_HOLD_EXTRA = 100;
     function wipZone(wip, limit) {
-      if (wip > limit) return { cls: 'pill-hold', label: `HOLD (> ${limit})`, color: '#f87171' };
-      if (wip < 150) return { cls: 'pill-low', label: 'LOW WIP (< 150)', color: '#fb923c' };
-      return { cls: 'pill-open', label: `OPTIMAL (150 – ${limit})`, color: '#4ade80' };
+      // ONE law, the same as the TV board: LOW below 35.7% of STD WIP, OPTIMAL up to STD WIP + 100, HOLD above that (Line In blocked)
+      const std = Number(limit) > 0 ? Number(limit) : 360, low = Math.round(std * WIP_LOW_PCT), top = std + WIP_HOLD_EXTRA;
+      if (wip > top) return { cls: 'pill-hold', label: `HOLD (> ${top})`, color: '#f87171' };
+      if (wip < std * WIP_LOW_PCT) return { cls: 'pill-low', label: `LOW WIP (< ${low})`, color: '#fb923c' };
+      return { cls: 'pill-open', label: `OPTIMAL (${low} – ${top})`, color: '#4ade80' };
     }
 
     /* ================= BARCODE (Code 128, built in) & TICKET ================= */
@@ -2192,7 +2195,7 @@
       if (!row || !(Number(row.limit) > 0)) return '';
       const queued = Q.linein.filter(it => it.state === '').reduce((a, it) => { const c = LI.chips.find(x => x.barcode === it.code); return a + (c && c.lineNo === b.lineNo ? Number(c.origQty) || 0 : 0); }, 0);
       const now = Number(row.wip) + queued;
-      if (now + Number(b.origQty) > Number(row.limit)) return `HOLD! ${b.lineNo} WIP (${now}) + ${b.origQty} would exceed STD WIP (${row.limit}). ${code} was NOT added to the list.`;
+      if (now + Number(b.origQty) > Number(row.limit) + WIP_HOLD_EXTRA) return `HOLD! ${b.lineNo} WIP (${now}) + ${b.origQty} would exceed STD WIP (${row.limit}) + ${WIP_HOLD_EXTRA}. ${code} was NOT added to the list.`;
       return '';
     }
 
