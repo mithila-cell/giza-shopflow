@@ -683,7 +683,7 @@
           </div>
           <div id="orderSizes"></div>
           <div id="splitPreview" class="hint" style="margin:12px 0 0;"></div>
-          <div style="margin-top:14px;"><button type="submit" class="btn-primary btn-lg">Generate Bundles &amp; Barcodes</button></div>
+          <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><button type="submit" class="btn-primary btn-lg">Generate Bundles &amp; Barcodes</button><button type="button" id="cutClear" class="btn-sm" style="background:#e5383b; color:#fff; border:0; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer;">Clear</button></div>
         </form>
         <div id="cutMsg"></div>
       </div>
@@ -3070,6 +3070,11 @@
       $('cutForm').addEventListener('submit', onCreateCut);
       $('gQty').addEventListener('input', onQtyInput);
       ['gOrder', 'gStyle', 'gPo', 'gColor'].forEach(id => $(id).addEventListener('input', orderSizesSoon));
+      $('cutClear').addEventListener('click', () => {
+        ['gOrder', 'gStyle', 'gPo', 'gColor', 'gCut', 'gSize', 'gQty'].forEach(id => { $(id).value = ''; });
+        ['dgStyle', 'dgPo', 'dgColor', 'orderSizes', 'splitPreview', 'cutMsg'].forEach(id => { $(id).innerHTML = ''; });
+        osSeq++; $('gOrder').focus();
+      });
       $('gOrder').addEventListener('change', onGenOrderEntered); $('gOrder').addEventListener('blur', onGenOrderEntered);
       ['gStyle', 'gPo'].forEach(id => $(id).addEventListener('change', () => { const L = genLists(); if (id === 'gStyle') { genFillFrom('gPo', L.uniq(L.bySt, p => p.poNo)); } const M = genLists(); genFillFrom('gColor', M.uniq(M.byPo, p => p.color)); genLists(); orderSizesSoon(); }));
       $('orderSizes').addEventListener('click', ev => { const tr = ev.target.closest('[data-ossize]'); if (tr) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); } });
