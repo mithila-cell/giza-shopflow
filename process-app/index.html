@@ -201,7 +201,7 @@
     .od-row { cursor: pointer; }
     .od-row:hover td { background: var(--panel-2); }
     body.readonly .wo { display: none !important; }
-    body.readonly #tab-trims th.tr-chk, body.readonly #tab-trims #trBody td:first-child { display: none; }
+    body.readonly #tab-trims th.tr-chk, body.readonly #tab-trims #trBody td:first-child, body.readonly #tab-trims #trBody td.tr-done { display: none; }
     body.readonly #tab-planning .grid-2 { grid-template-columns: 1fr; }
     .tr-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
     .tr-bar .grow { flex: 1; font-size: 13px; color: var(--muted); }
@@ -707,7 +707,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th class="tr-chk" style="width:34px;"><input type="checkbox" id="trAll" /></th><th>Generated</th><th>Order No</th><th>Style No</th><th>PO No</th><th>Color</th><th>Cut No</th><th>Line</th><th>Size</th><th>Total Qty</th><th>Trims</th></tr></thead>
+            <thead><tr><th class="tr-chk" style="width:34px;"><input type="checkbox" id="trAll" /></th><th>Generated</th><th>Order No</th><th>Style No</th><th>PO No</th><th>Color</th><th>Cut No</th><th>Line</th><th>Size</th><th>Total Qty</th><th>Trims</th><th style="width:110px;"></th></tr></thead>
             <tbody id="trBody"></tbody>
           </table>
         </div>
@@ -907,6 +907,7 @@
             <input type="text" class="caps" id="regSearch" placeholder="Search barcode / order / style / PO..." />
             <button class="btn-ghost btn-sm" id="regRefresh">Refresh</button>
             <span style="font-size:12px; color:var(--muted);" id="regCount"></span>
+            <button class="btn-warn btn-sm hidden" id="regReprintAll" type="button">Reprint all shown</button>
           </span>
         </div>
         <div id="regTotals" class="alert alert-ok" style="margin:0 0 10px; font-weight:700;"></div>
@@ -2409,6 +2410,13 @@
       $('regFrom').value = iso(f); $('regTo').value = iso(d);
     }
     let regMode = 'line';
+    function canReprint() { return !!(session && session.user && (session.user.tabs || []).indexOf('reprint') >= 0); }
+    // from a report straight to Reprint Ticket: the barcode(s) are filled in, the cursor waits in the password box
+    function goReprint(codes) {
+      activateTab('reprint');
+      $('rpCodes').value = codes.join(' ');
+      setTimeout(() => { $('rpPin').focus(); }, 120);
+    }
     function openRegister(mode) {
       regMode = mode;
       $('regTitle').textContent = mode === 'pack' ? 'Packing In Summary' : mode === 'wip' ? 'Line WIP (in the line now)' : mode === 'cut' ? 'Waiting for Line In (barcode made, not scanned in)' : 'Line In Summary';
@@ -2416,14 +2424,15 @@
       const sel = $('regStatus');
       sel.innerHTML = mode !== 'line' ? '<option value="PACKED">PACKED</option>' : '<option value="">All status</option><option value="LINE_WIP">LINE_WIP (in the line)</option><option value="PACKED">PACKED</option>';
       sel.classList.toggle('hidden', mode !== 'line');
-      $('regThA').textContent = mode === 'cut' ? 'Cut (waiting)' : 'Line In'; $('regThA').style.display = ''; $('regThB').style.display = mode === 'cut' ? 'none' : '';
+      $('regThA').textContent = mode === 'cut' ? 'Cut (waiting)' : 'Line In'; $('regThA').style.display = ''; $('regThB').textContent = mode === 'cut' ? 'Reprint' : 'Packing In'; $('regThB').style.display = '';
       loadRegister();
     }
     async function loadRegister() {
       regDefaultDates();
       try {
-        const r = await api('registerList', { mode: regMode, from: $('regFrom').value, to: $('regTo').value, status: $('regStatus').value, line: $('regLine').value, q: $('regSearch').value });
+        const r = await api('registerList', { mode: regMode, from: $('regFrom').value, to: $('regTo').value, status: regMode === 'line' ? $('regStatus').value : '', line: $('regLine').value, q: $('regSearch').value });
         const rows = r.rows, t = r.total;
+        $('regReprintAll').classList.toggle('hidden', !(regMode === 'cut' && canReprint() && rows.length));
         $('regCount').textContent = r.truncated ? `first ${rows.length} of ${t.bundles} shown` : `${rows.length} shown`;
         const bl = Object.keys(r.byLine || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byLine[k].pcs)}</b>`).join(' &nbsp;·&nbsp; ');
         const head = regMode === 'cut' ? 'WAITING FOR LINE IN' : regMode === 'wip' ? 'LINE WIP NOW' : regMode === 'pack' ? 'TOTAL PACKED IN' : 'TOTAL LINE IN';
@@ -2435,7 +2444,7 @@
           <td>${esc(b.origQty)}</td>
           <td style="color:var(--warn); font-weight:700;">${esc(b.secondQty)}</td>
           <td style="color:var(--accent-2); font-weight:700;">${esc(b.goodQty)}</td>
-          <td>${statusPill(b.status)}</td><td>${esc(b.reprints)}</td>${regMode === 'cut' ? `<td>${esc(fmtTime(b.createdAt))}<br><span style="font-size:11px; color:var(--warn);">${Math.max(0, Math.floor((Date.now() - new Date(String(b.createdAt).replace(' ', 'T')).getTime()) / 86400000))} d waiting</span></td>` : `<td>${b.lineInAt ? esc(fmtTime(b.lineInAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.lineInBy || '') + '</span>' : '—'}</td><td>${b.packedAt ? esc(fmtTime(b.packedAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.packedBy || '') + '</span>' : '—'}</td>`}</tr>`).join('')
+          <td>${statusPill(b.status)}</td><td>${esc(b.reprints)}</td>${regMode === 'cut' ? `<td>${esc(fmtTime(b.createdAt))}<br><span style="font-size:11px; color:var(--warn);">${Math.max(0, Math.floor((Date.now() - new Date(String(b.createdAt).replace(' ', 'T')).getTime()) / 86400000))} d waiting</span></td><td>${canReprint() ? `<button type="button" class="btn-warn btn-sm" data-rpgo="${esc(b.barcode)}">Reprint</button>` : ''}</td>` : `<td>${b.lineInAt ? esc(fmtTime(b.lineInAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.lineInBy || '') + '</span>' : '—'}</td><td>${b.packedAt ? esc(fmtTime(b.packedAt)) + '<br><span style="font-size:11px; color:var(--muted);">' + esc(b.packedBy || '') + '</span>' : '—'}</td>`}</tr>`).join('')
           : `<tr><td colspan="14" style="color:var(--muted);">No records</td></tr>`;
       } catch (e) { toast(e.message); }
     }
@@ -2621,8 +2630,9 @@
           <td>${esc(fmtDT(g.createdAt))}${g.printedAt ? '<div class="sizes-line">Tag printed</div>' : ''}</td><td><strong>${esc(g.orderNo)}</strong></td><td>${esc(g.styleNo)}</td><td>${esc(g.poNo)}</td>
           <td>${esc(g.color)}</td><td>${esc(g.cutNo)}</td><td>${esc(g.lineNo)}</td>
           <td><strong>${esc(g.size)}</strong></td><td><strong style="font-size:15px;">${esc(g.qty)}</strong></td>
-          <td>${trimsCell(g, true)}</td></tr>`).join('')
-          : `<tr><td colspan="11" style="color:var(--muted);">${$('trStatus').value === 'OPEN' ? 'Nothing waiting. All trims are done.' : 'No records'}</td></tr>`;
+          <td>${trimsCell(g, true)}</td>
+          <td class="tr-done" style="text-align:right;">${g.trimsStatus === 'READY' ? '' : `<button type="button" class="btn-success btn-sm" data-trdone="${esc(g.key)}" style="padding:8px 18px; font-weight:800;">Done</button>`}</td></tr>`).join('')
+          : `<tr><td colspan="12" style="color:var(--muted);">${$('trStatus').value === 'OPEN' ? 'Nothing waiting. All trims are done.' : 'No records'}</td></tr>`;
         trBar();
       } catch (e) { toast(e.message); }
     }
@@ -2693,8 +2703,8 @@
       $('trTag').disabled = !sel.length;
       $('trAll').checked = trGroups.length > 0 && sel.length === trGroups.length;
     }
-    async function trSet(ready) {
-      const sel = trGroups.filter(g => trSelected.has(g.key) && g.trimsStatus !== (ready ? 'READY' : 'NOT_READY'));
+    async function trSet(ready, only) {
+      const sel = trGroups.filter(g => (only != null ? g.key === only : trSelected.has(g.key)) && g.trimsStatus !== (ready ? 'READY' : 'NOT_READY'));
       if (!sel.length) return;
       const remark = $('trRemark').value.trim();
       if (!ready && remark.length < 3) {
@@ -2703,8 +2713,8 @@
         return;
       }
       const pcs = sel.reduce((a, g) => a + g.qty, 0);
-      if (!confirm(ready ? `Mark ${sel.length} line(s) (${pcs} pcs) as TRIMS READY?` : `Mark ${sel.length} line(s) (${pcs} pcs) as TRIMS NOT READY?\n\nRemark: ${remark}`)) return;
-      const btn = ready ? $('trReady') : $('trNotReady');
+      if (only == null && !confirm(ready ? `Mark ${sel.length} line(s) (${pcs} pcs) as TRIMS READY?` : `Mark ${sel.length} line(s) (${pcs} pcs) as TRIMS NOT READY?\n\nRemark: ${remark}`)) return;
+      const btn = only != null ? document.querySelector(`[data-trdone="${CSS.escape(only)}"]`) || $('trReady') : ready ? $('trReady') : $('trNotReady');
       await guarded(btn, async () => {
         try {
           const ids = sel.reduce((a, g) => a.concat(g.ids), []);
@@ -3115,6 +3125,7 @@
       $('trSearch').addEventListener('keydown', ev => { if (ev.key === 'Enter') loadTrims(); });
       $('trReady').addEventListener('click', () => trSet(true));
       $('trNotReady').addEventListener('click', () => trSet(false));
+      $('trBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-trdone]'); if (b) trSet(true, b.dataset.trdone); });
       $('trBody').addEventListener('change', ev => {
         const k = ev.target.dataset && ev.target.dataset.trkey;
         if (k == null) return;
@@ -3131,6 +3142,8 @@
       $('bcLine').addEventListener('change', bcCheckLine);
       $('bcCode').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); bcCheckBarcode(); } });
       $('regRefresh').addEventListener('click', loadRegister);
+      $('regBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-rpgo]'); if (b) goReprint([b.dataset.rpgo]); });
+      $('regReprintAll').addEventListener('click', () => { const c = Array.from(document.querySelectorAll('#regBody [data-rpgo]')).map(x => x.dataset.rpgo); if (c.length) goReprint(c); });
       secReasonsInit();
       { const d = new Date(), p = n => String(n).padStart(2, '0'), f = x => x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()); $('secTo').value = f(d); d.setDate(d.getDate() - 30); $('secFrom').value = f(d); }
       $('secExport').addEventListener('click', secExport);
