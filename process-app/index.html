@@ -799,13 +799,14 @@
           <label style="font-size:12px; color:var(--muted);">Break to<input type="time" id="efBe" style="display:block; width:120px;" /></label>
           <label style="font-size:12px; color:var(--muted);">Target efficiency %<input type="number" id="efTarget" min="1" max="150" style="display:block; width:120px;" /></label>
         </div>
+        <datalist id="efStyles"></datalist>
         <div class="table-wrap" id="efWrap">
           <table>
-            <thead><tr><th style="width:90px;">Line</th><th style="width:200px;">Operators today</th><th style="width:300px;">Forecast earned minutes for the day (optional)</th><th>Forecast used</th></tr></thead>
+            <thead><tr><th style="width:70px;">Line</th><th style="width:150px;">Style No</th><th style="width:130px;">Forecast (pcs)</th><th style="width:110px;">TM</th><th style="width:130px;">Working hours</th><th>Available min</th><th>Forecast earned min</th><th>Planned efficiency</th></tr></thead>
             <tbody id="efBody"></tbody>
           </table>
         </div>
-        <div class="hint" style="margin-top:8px;">Earned Minutes = Packing In pcs x SMV. Efficiency = Earned Minutes / (Operators x worked minutes). If the forecast is left empty it is Operators x shift minutes (break excluded) x target %. Enter the operators every morning.</div>
+        <div class="hint" style="margin-top:8px;">TM = team members (operators) on the line. Working hours include the break; the break (30 min) is taken off: Available min = TM x (hours x 60 - break). Forecast earned min = Forecast pcs x SMV of the style. Planned efficiency = Forecast earned min / Available min. Actual Earned Minutes = Packing In pcs x SMV. Enter this every morning.</div>
       </div>
     </section>
 
@@ -1042,7 +1043,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.61';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.62';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2871,41 +2872,44 @@
     /* ================= INDUSTRIAL ENGINEERING: SMV per Style ================= */
     let ieRows = [];
     let efData = null;
-    async function loadEff() {
-      try { efData = await api('effInputGet'); renderEff(); } catch (e) { toast(e.message); }
-    }
-    function efDay() {
-      const hm = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
-      const a = hm($('efStart').value), b = hm($('efEnd').value), c = hm($('efBs').value), d = hm($('efBe').value);
-      if (a === null || b === null || b <= a) return 0;
-      const br = c !== null && d !== null ? Math.max(0, Math.min(b, d) - Math.max(a, c)) : 0;
-      return b - a - br;
-    }
     function efUsed() {
-      const day = efDay(), tg = Number($('efTarget').value) || 0;
+      const brk = efData ? efData.breakMin : 30, dh = efData ? efData.defaultHrs : 8.5;
       document.querySelectorAll('#efBody tr').forEach(tr => {
-        const ops = Number(tr.querySelector('[data-efops]').value) || 0, fc = Number(tr.querySelector('[data-effc]').value) || 0;
-        tr.querySelector('.ef-used').textContent = fc > 0 ? fmtN(fc) + ' min' : ops > 0 && day > 0 ? fmtN(Math.round(ops * day * tg / 100)) + ' min (calculated)' : '-';
+        const g = k => tr.querySelector('[data-' + k + ']').value.trim();
+        const tm = Number(g('eftm')) || 0, hrs = Number(g('efhr')) || dh, fc = Number(g('effc')) || 0, st = g('efst').toUpperCase();
+        const smv = efData && efData.smv ? (efData.smv[st] || 0) : 0;
+        const av = tm * Math.max(0, Math.round(hrs * 60 - brk)), em = Math.round(fc * smv);
+        const set = (c, v) => { tr.querySelector('.' + c).innerHTML = v; };
+        set('ef-av', tm > 0 ? fmtN(av) : '-');
+        set('ef-em', st && !smv ? '<span style="color:var(--warn);">no SMV for ' + esc(st) + '</span>' : fc > 0 && smv ? fmtN(em) + ' <span style="color:var(--muted);font-size:11px;">(SMV ' + smv + ')</span>' : '-');
+        set('ef-pe', av > 0 && em > 0 ? '<strong>' + Math.round(em * 100 / av) + '%</strong>' : '-');
       });
     }
     function renderEff() {
       const d = efData; if (!d) return;
       $('efStart').value = d.shift.start; $('efEnd').value = d.shift.end; $('efBs').value = d.shift.breakStart; $('efBe').value = d.shift.breakEnd; $('efTarget').value = d.shift.target;
       $('efStamp').textContent = d.updatedAt ? `(last saved ${fmtDT(d.updatedAt)} by ${d.updatedBy})` : '(not saved yet)';
+      $('efStyles').innerHTML = Object.keys(d.smv || {}).sort().map(k => `<option value="${esc(k)}"></option>`).join('');
       $('efBody').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td><strong>${esc(l.line)}</strong></td>
-        <td><input type="number" min="0" max="500" data-efops="${esc(l.line)}" value="${esc(l.ops)}" style="width:130px;" /></td>
-        <td><input type="number" min="0" max="1000000" data-effc="${esc(l.line)}" value="${esc(l.fc)}" placeholder="auto" style="width:170px;" /></td>
-        <td class="ef-used" style="color:var(--muted);"></td></tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted);">No production lines. Add lines in Planning first.</td></tr>';
+        <td><input type="text" list="efStyles" data-efst="${esc(l.line)}" value="${esc(l.style)}" placeholder="Style No" style="width:140px;" /></td>
+        <td><input type="number" min="0" max="1000000" data-effc="${esc(l.line)}" value="${esc(l.fc)}" style="width:110px;" /></td>
+        <td><input type="number" min="0" max="500" data-eftm="${esc(l.line)}" value="${esc(l.ops)}" style="width:90px;" /></td>
+        <td><input type="number" min="1" max="24" step="0.25" data-efhr="${esc(l.line)}" value="${esc(l.hrs)}" placeholder="${esc(d.defaultHrs)}" style="width:100px;" /></td>
+        <td class="ef-av"></td><td class="ef-em"></td><td class="ef-pe"></td></tr>`).join('') : '<tr><td colspan="8" style="color:var(--muted);">No production lines. Add lines in Planning first.</td></tr>';
       efUsed();
     }
     async function efSave() {
-      const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => ({ line: tr.querySelector('[data-efops]').dataset.efops, ops: tr.querySelector('[data-efops]').value.trim(), fc: tr.querySelector('[data-effc]').value.trim() }));
+      const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => { const g = k => tr.querySelector('[data-' + k + ']'); const e = g('eftm');
+        return { line: e.dataset.eftm, style: g('efst').value.trim(), fc: g('effc').value.trim(), ops: e.value.trim(), hrs: g('efhr').value.trim() }; });
       await guarded($('efSave'), async () => {
         try {
           efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value, breakStart: $('efBs').value, breakEnd: $('efBe').value, target: $('efTarget').value } });
           renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
         } catch (e) { setMsg('efMsg', 'err', esc(e.message)); }
       });
+    }
+    async function loadEff() {
+      try { efData = await api('effInputGet'); renderEff(); } catch (e) { toast(e.message); }
     }
     async function loadIeSmv() {
       try { ieRows = (await api('ieStyles')).rows; renderIe(); } catch (e) { toast(e.message); }

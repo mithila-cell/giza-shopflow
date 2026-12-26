@@ -37,7 +37,7 @@
   .box h2 { font-size:clamp(11px,1.15vw,16px); font-weight:800; color:var(--muted); letter-spacing:.4px; padding-bottom:.6vh; display:flex; justify-content:space-between; }
   .box h2 span { font-weight:700; }
   .lines { flex:1; min-height:0; display:grid; gap:.7vh 2vw; }
-  .ln { display:grid; grid-template-columns:4.6vw 6vw minmax(0,1fr) 7vw 7vw; gap:1vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
+  .ln { display:grid; grid-template-columns:4.6vw 8.5vw minmax(0,1fr) 7vw 7vw; gap:1vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
   .ln .nm { font-size:clamp(18px,2.6vw,38px); font-weight:800; }
   .two .ln { grid-template-columns:3.6vw 4.6vw minmax(0,1fr) 5.2vw 5.2vw; gap:.6vw; }
   .two .ln .nm { font-size:clamp(16px,2.1vw,30px); } .two .ach { font-size:clamp(15px,1.9vw,28px); } .two .ef { font-size:clamp(14px,1.7vw,24px); }
@@ -55,12 +55,12 @@
   body.dense h1 { font-size:clamp(16px,1.7vw,26px); }
   body.dense .box { padding:.6vh .8vw; } body.dense .box h2 { padding-bottom:.3vh; }
   .lines.dense { grid-auto-flow:column; gap:0 1.6vw; }
-  .dh { display:grid; grid-template-columns:3.4vw minmax(0,1fr) 4vw 4vw; gap:.6vw; align-items:end; font-size:clamp(8px,.75vw,11px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.2vh; }
+  .dh { display:grid; grid-template-columns:6.2vw minmax(0,1fr) 3.8vw 3.8vw; gap:.6vw; align-items:end; font-size:clamp(8px,.75vw,11px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.2vh; }
   .dh div:nth-child(3), .dh div:nth-child(4) { text-align:right; }
-  .dl { display:grid; grid-template-columns:3.4vw minmax(0,1fr) 4vw 4vw; gap:.6vw; align-items:center; border-bottom:1px solid #dfe4e9; min-height:0; padding:0 .3vw; }
+  .dl { display:grid; grid-template-columns:6.2vw minmax(0,1fr) 3.8vw 3.8vw; gap:.6vw; align-items:center; border-bottom:1px solid #dfe4e9; min-height:0; padding:0 .3vw; }
   .dl:nth-child(even) { background:#f4f6f8; }
-  .dl .nm { font-size:clamp(14px,1.7vw,26px); font-weight:800; line-height:1; }
-  .dl .nm small { display:block; font-size:clamp(8px,.7vw,11px); color:var(--muted); font-weight:700; margin-top:.2vh; }
+  .dl .nm { font-size:clamp(14px,1.7vw,26px); font-weight:800; line-height:1; min-width:0; }
+  .dl .nm small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; font-size:clamp(8px,.7vw,11px); color:var(--muted); font-weight:700; margin-top:.2vh; }
   .dl .bt { height:clamp(12px,2.6vh,26px); }
   .dl .bn { font-size:clamp(9px,.85vw,13px); margin-top:.15vh; }
   .dl .ach { font-size:clamp(14px,1.65vw,26px); } .dl .ef { font-size:clamp(13px,1.45vw,22px); }
@@ -75,7 +75,7 @@
   .ach small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
   .ef { font-size:clamp(16px,2.2vw,32px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
   .ef small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
-  .lh { display:grid; grid-template-columns:4.6vw 6vw minmax(0,1fr) 7vw 7vw; gap:1vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
+  .lh { display:grid; grid-template-columns:4.6vw 8.5vw minmax(0,1fr) 7vw 7vw; gap:1vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
   .lh div:nth-child(4), .lh div:nth-child(5) { text-align:right; }
   .right { display:flex; flex-direction:column; gap:1vh; min-height:0; }
   table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
@@ -107,8 +107,8 @@
   </div>
   <div class="main">
     <div class="box">
-      <h2><span>Line performance: achievement against forecast (earned minutes)</span><span id="lgl"></span></h2>
-      <div class="lh"><div>LINE</div><div>OPERATORS</div><div>EARNED / FORECAST</div><div>ACHIEVED</div><div>EFFICIENCY</div></div>
+      <h2><span>Line performance: Packing In against forecast (pcs)</span><span id="lgl"></span></h2>
+      <div class="lh"><div>LINE</div><div>TM / STYLE</div><div>PACKED / FORECAST (PCS)</div><div>ACHIEVED</div><div>EFFICIENCY</div></div>
       <div class="lines" id="lines"><div class="msg">Loading...</div></div>
     </div>
   </div>
@@ -136,6 +136,8 @@
     // warnings
     const w = [];
     if (!d.inputAt || d.inputAt.slice(0, 10) !== d.date) w.push('Operators were not entered today. Efficiency needs them (SHOP FLOW > Industrial Engineering > Operators and Forecast).');
+    const ns = (d.lines || []).filter(x => x.noSmv).map(x => x.line + ' (' + x.style + ')');
+    if (ns.length) w.push('No SMV for the style of line ' + ns.join(', ') + '. Add it in Industrial Engineering > SMV Add or Change.');
     if (p.noSmvPcs > 0) w.push(fmt(p.noSmvPcs) + ' pcs packed have no SMV and are not in the earned minutes.');
     $('warn').style.display = w.length ? 'block' : 'none'; $('warn').textContent = w.join('  ');
     // KPIs
@@ -144,13 +146,13 @@
     const ring = $('ring'); ring.style.setProperty('--p', e === null ? 0 : Math.min(100, e)); ring.style.setProperty('--c', effCol(e, T));
     $('rv').style.color = effCol(e, T);
     $('rt').textContent = 'Target ' + T + '%';
-    const projEff = p.ops > 0 && sh.dayMin > 0 ? Math.round(p.projected * 100 / (p.ops * sh.dayMin)) : null;
-    $('rp').textContent = projEff === null ? '' : 'Projected ' + projEff + '% at shift end';
-    $('vP').textContent = fmt(p.pcs); $('sP').textContent = 'Expected ' + fmt(p.projectedPcs) + ' by shift end';
-    $('vE').textContent = fmt(p.em); $('sE').textContent = p.expectedNow ? 'Forecast so far ' + fmt(p.expectedNow) : '';
+    const projEff = p.availDay > 0 ? Math.round(p.projected * 100 / p.availDay) : null;
+    $('rp').textContent = (p.planEff !== null && p.planEff !== undefined ? 'Planned ' + p.planEff + '%  ' : '') + (projEff === null ? '' : 'Projected ' + projEff + '%');
+    $('vP').textContent = fmt(p.pcs); $('sP').textContent = (p.forecast ? 'Forecast ' + fmt(p.forecast) + ' pcs · ' : '') + 'expected ' + fmt(p.projectedPcs);
+    $('vE').textContent = fmt(p.em); $('sE').textContent = p.forecastEm ? 'Forecast ' + fmt(p.forecastEm) + ' min for the day' : '';
     $('vA').textContent = fmt(p.avail); $('sA').textContent = fmt(p.ops) + ' operators x ' + fmt(sh.workedNow) + ' min';
-    $('vX').textContent = fmt(p.projected); $('sX').textContent = p.forecast ? 'Forecast ' + fmt(p.forecast) + ' min' : 'No forecast';
-    $('vX').className = 'v ' + (p.forecast ? (p.projected >= p.forecast ? 'c-ok' : p.projected >= p.forecast * 0.85 ? 'c-warn' : 'c-bad') : '');
+    $('vX').textContent = fmt(p.projected); $('sX').textContent = p.forecastEm ? 'Forecast ' + fmt(p.forecastEm) + ' min' : 'No forecast';
+    $('vX').className = 'v ' + (p.forecastEm ? (p.projected >= p.forecastEm ? 'c-ok' : p.projected >= p.forecastEm * 0.85 ? 'c-warn' : 'c-bad') : '');
     // shift bar
     const st = toMin(sh.start), en = toMin(sh.end), bs = toMin(sh.breakStart), be = toMin(sh.breakEnd), span = Math.max(1, en - st);
     const nowM = toMin(String(d.at || '').slice(11, 16));
@@ -170,21 +172,21 @@
       box.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))'; box.style.gridTemplateRows = 'repeat(' + rowsN + ', minmax(0, 1fr))';
       box.classList.toggle('two', cols >= 2); box.classList.toggle('three', cols === 3); document.querySelector('.lh').style.display = cols === 1 ? 'grid' : 'none';
       if (cols !== 3) { document.body.classList.remove('dense'); box.classList.remove('dense'); }
-      const scaleMax = x => Math.max(x.forecast, x.em, 1);
+      const scaleMax = x => Math.max(x.forecast, x.pcs, 1);
       document.body.classList.toggle('dense', cols === 3); box.classList.toggle('dense', cols === 3);
       if (cols === 3) {
         box.style.gridTemplateRows = 'auto repeat(' + rowsN + ', minmax(0, 1fr))';
         const cells = [];
         for (let c = 0; c < 3; c++) {
-          cells.push('<div class="dh"><div>LINE</div><div>EARNED / FORECAST (MIN)</div><div>ACHIEVED</div><div>EFFIC.</div></div>');
+          cells.push('<div class="dh"><div>LINE</div><div>PACKED / FORECAST (PCS)</div><div>ACHIEVED</div><div>EFFIC.</div></div>');
           for (let r = 0; r < rowsN; r++) {
             const x = L[c * rowsN + r];
             if (!x) { cells.push('<div class="dl"></div>'); continue; }
-            const mx = scaleMax(x), fillPct = clamp(x.em * 100 / mx), mkPct = clamp(x.expectedNow * 100 / mx);
-            const ratio = x.expectedNow > 0 ? x.em / x.expectedNow : null;
-            cells.push(`<div class="dl"><div class="nm">${esc(x.line)}<small>${fmt(x.ops)} OPS</small></div>
+            const mx = scaleMax(x), fillPct = clamp(x.pcs * 100 / mx), mkPct = clamp(x.expectedNow * 100 / mx);
+            const ratio = x.expectedNow > 0 ? x.pcs / x.expectedNow : null;
+            cells.push(`<div class="dl"><div class="nm">${esc(x.line)}<small>${fmt(x.ops)} TM<br>${esc(x.style || '-')}</small></div>
               <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
-              <div class="bn"><span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'NO FORECAST'}</span></div></div>
+              <div class="bn"><span>${fmt(x.pcs)} / ${x.forecast > 0 ? fmt(x.forecast) : 'NO FORECAST'}</span></div></div>
               <div class="ach" style="color:${paceCol(ratio)}">${x.ach === null ? '-' : x.ach + '%'}</div>
               <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}</div></div>`);
           }
@@ -194,15 +196,15 @@
       }
       box.innerHTML = L.map(x => {
         const mx = scaleMax(x) * 1.0;
-        const fillPct = clamp(x.em * 100 / mx), mkPct = clamp(x.expectedNow * 100 / mx);
-        const ratio = x.expectedNow > 0 ? x.em / x.expectedNow : null;
+        const fillPct = clamp(x.pcs * 100 / mx), mkPct = clamp(x.expectedNow * 100 / mx);
+        const ratio = x.expectedNow > 0 ? x.pcs / x.expectedNow : null;
         const achTxt = x.ach === null ? '-' : x.ach + '%';
         return `<div class="ln"><div class="nm">${esc(x.line)}</div>
-          <div class="op"><b>${fmt(x.ops)}</b>${fmt(x.pcs)} pcs</div>
+          <div class="op"><b>${fmt(x.ops)} TM</b>${esc(x.style || '-')}</div>
           <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
-            <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.em)} earned</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + (x.forecastSet ? '' : ' (auto)') : 'No forecast'}</span>`}</div></div>
+            <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.pcs)} pcs packed</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + ' pcs' : 'No forecast'}</span>`}</div></div>
           <div class="ach" style="color:${paceCol(ratio)}">${achTxt}<small>OF FORECAST</small></div>
-          <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>EFFICIENCY</small></div></div>`;
+          <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>${x.planEff !== null && x.planEff !== undefined ? 'PLAN ' + x.planEff + '%' : 'EFFICIENCY'}</small></div></div>`;
       }).join('');
     }
   }
