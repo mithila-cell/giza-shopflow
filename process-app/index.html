@@ -2871,7 +2871,7 @@
 
     /* ================= INDUSTRIAL ENGINEERING: SMV per Style ================= */
     let ieRows = [];
-    let efData = null;
+    let efData = null, efDirty = false;
     function efUsed() {
       const brk = efData ? efData.breakMin : 30, dh = efData ? efData.defaultHrs : 8.5;
       document.querySelectorAll('#efBody tr').forEach(tr => {
@@ -2904,12 +2904,13 @@
       await guarded($('efSave'), async () => {
         try {
           efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value, breakStart: $('efBs').value, breakEnd: $('efBe').value, target: $('efTarget').value } });
-          renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
+          efDirty = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
         } catch (e) { setMsg('efMsg', 'err', esc(e.message)); }
       });
     }
-    async function loadEff() {
-      try { efData = await api('effInputGet'); renderEff(); } catch (e) { toast(e.message); }
+    async function loadEff(force) {
+      if (efDirty && force !== true) return;          // never wipe what the user is typing (background refresh)
+      try { const d = await api('effInputGet'); if (efDirty && force !== true) return; efData = d; efDirty = false; renderEff(); } catch (e) { toast(e.message); }
     }
     async function loadIeSmv() {
       try { ieRows = (await api('ieStyles')).rows; renderIe(); } catch (e) { toast(e.message); }
@@ -3338,8 +3339,8 @@
       $('dvFilter').addEventListener('change', () => renderDeliv(null)); $('dvSearch').addEventListener('input', () => renderDeliv(null)); $('dvRefresh').addEventListener('click', loadDeliv);
       $('ieBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-iesave]'); if (b) ieSave(b.dataset.iesave); });
       $('ieBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.iestyle) { ev.preventDefault(); ieSave(ev.target.dataset.iestyle); } });
-      $('efSave').addEventListener('click', efSave); $('efRefresh').addEventListener('click', loadEff);
-      $('efWrap').addEventListener('input', efUsed); ['efStart', 'efEnd', 'efBs', 'efBe', 'efTarget'].forEach(id => $(id).addEventListener('input', efUsed));
+      $('efSave').addEventListener('click', efSave); $('efRefresh').addEventListener('click', () => { efDirty = false; loadEff(true); });
+      $('efWrap').addEventListener('input', () => { efDirty = true; efUsed(); }); ['efStart', 'efEnd', 'efBs', 'efBe', 'efTarget'].forEach(id => $(id).addEventListener('input', () => { efDirty = true; efUsed(); }));
       $('ieFilter').addEventListener('change', renderIe); $('ieSearch').addEventListener('input', renderIe); $('ieRefresh').addEventListener('click', loadIeSmv);
       $('plStyle').addEventListener('change', () => {                          // same Style No already has an SMV in Planning: fill it
         if (planEdit || $('plSmv').value.trim()) return;
