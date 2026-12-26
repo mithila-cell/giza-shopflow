@@ -342,7 +342,7 @@
       #tab-planning .card, #tab-planned .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-planned .card-title { margin-bottom: 8px; }
       #tab-planned .table-wrap { max-height: calc(100vh - 226px); overflow: auto; }
-      #efWrap { max-height: calc(100vh - 395px); overflow: auto; }
+      #efWrap { max-height: calc(100vh - 300px); overflow: auto; }
       #efWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--panel, #12161c); }
       #efWrap td, #efWrap th { padding: 3px 8px; }
       #efWrap input { padding: 4px 8px; height: 30px; }
@@ -791,28 +791,24 @@
       </div>
     </section>
 
-    <!-- INDUSTRIAL ENGINEERING: operators + forecast per line, shift times (for the Efficiency dashboard) -->
+    <!-- INDUSTRIAL ENGINEERING: line sheet (Style, TM, SMV, Forecast pcs) for the Efficiency dashboard -->
     <section id="tab-effin" class="tab-pane">
       <div class="card">
         <div class="card-title"><span>Operators and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
-          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost" id="efEdit" type="button">Edit</button><button class="btn-success" id="efSave" type="button">Save</button></span>
+          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost btn-sm" id="efEdit" type="button">Edit</button><button class="btn-success btn-sm" id="efSave" type="button">Save</button></span>
         </div>
         <div id="efMsg"></div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
-          <label style="font-size:12px; color:var(--muted);">Shift start<input type="time" id="efStart" style="display:block; width:120px;" /></label>
-          <label style="font-size:12px; color:var(--muted);">Shift end<input type="time" id="efEnd" style="display:block; width:120px;" /></label>
-          <label style="font-size:12px; color:var(--muted);">Break from<input type="time" id="efBs" style="display:block; width:120px;" /></label>
-          <label style="font-size:12px; color:var(--muted);">Break to<input type="time" id="efBe" style="display:block; width:120px;" /></label>
-          <label style="font-size:12px; color:var(--muted);">Target efficiency %<input type="number" id="efTarget" min="1" max="150" style="display:block; width:120px;" /></label>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:8px;">
+          <label style="font-size:12px; color:var(--muted);">Start time<input type="time" id="efStart" style="display:block; width:130px;" /></label>
+          <label style="font-size:12px; color:var(--muted);">End time<input type="time" id="efEnd" style="display:block; width:130px;" /></label>
+          <span class="hint" style="margin:0 0 6px;">Break 12:00 - 12:30 (30 min) is taken off automatically.</span>
         </div>
-        <datalist id="efStyles"></datalist>
         <div class="table-wrap" id="efWrap">
           <table>
-            <thead><tr><th style="width:70px;">Line</th><th style="width:150px;">Style No</th><th style="width:130px;">Forecast (pcs)</th><th style="width:110px;">TM</th><th style="width:130px;">Working hours</th><th>Available min</th><th>Forecast earned min</th><th>Planned efficiency</th></tr></thead>
+            <thead><tr><th>Line No</th><th>Style No</th><th>TM</th><th>SMV</th><th>Forecast pcs</th><th>Available min</th><th>Forecast earned min</th><th>Planned Eff %</th></tr></thead>
             <tbody id="efBody"></tbody>
           </table>
         </div>
-        <div class="hint" style="margin-top:8px;">TM = team members (operators) on the line. Working hours include the break; the break (30 min) is taken off: Available min = TM x (hours x 60 - break). Forecast earned min = Forecast pcs x SMV of the style. Planned efficiency = Forecast earned min / Available min. Actual Earned Minutes = Packing In pcs x SMV. Enter this every morning.</div>
       </div>
     </section>
 
@@ -1049,7 +1045,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.62';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.63';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2877,52 +2873,57 @@
 
     /* ================= INDUSTRIAL ENGINEERING: SMV per Style ================= */
     let ieRows = [];
-    let efData = null, efDirty = false, efEdit = false;
+    let efData = null, efEdit = false;
+    const efNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
     function efLock() {
       document.querySelectorAll('#tab-effin input').forEach(i => { i.disabled = !efEdit; });
-      $('efSave').disabled = !efEdit; $('efEdit').disabled = efEdit; $('efEdit').textContent = efEdit ? 'Editing' : 'Edit';
+      $('efSave').disabled = !efEdit; $('efEdit').disabled = efEdit;
     }
-    function efUsed() {
-      const brk = efData ? efData.breakMin : 30, dh = efData ? efData.defaultHrs : 8.5;
+    function efDayMin() {
+      const hm = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+      const a = hm($('efStart').value), b = hm($('efEnd').value);
+      if (a === null || b === null || b <= a) return 0;
+      return b - a - Math.max(0, Math.min(b, 750) - Math.max(a, 720));     // minus the 12:00-12:30 break
+    }
+    function efCalc() {
+      const day = efDayMin();
       document.querySelectorAll('#efBody tr').forEach(tr => {
-        const g = k => tr.querySelector('[data-' + k + ']').value.trim();
-        const tm = Number(g('eftm')) || 0, hrs = Number(g('efhr')) || dh, fc = Number(g('effc')) || 0, st = g('efst').toUpperCase();
-        const smv = efData && efData.smv ? (efData.smv[st] || 0) : 0;
-        const av = tm * Math.max(0, Math.round(hrs * 60 - brk)), em = Math.round(fc * smv);
-        const set = (c, v) => { tr.querySelector('.' + c).innerHTML = v; };
-        set('ef-av', tm > 0 ? fmtN(av) : '-');
-        set('ef-em', st && !smv ? '<span style="color:var(--warn);">no SMV for ' + esc(st) + '</span>' : fc > 0 && smv ? fmtN(em) + ' <span style="color:var(--muted);font-size:11px;">(SMV ' + smv + ')</span>' : '-');
-        set('ef-pe', av > 0 && em > 0 ? '<strong>' + Math.round(em * 100 / av) + '%</strong>' : '-');
+        const g = k => efNum(tr.querySelector('[data-' + k + ']').value);
+        const tm = g('eftm'), smv = g('efsmv'), fc = g('effc');
+        const av = tm * day, em = Math.round(fc * smv);
+        tr.querySelector('.ef-av').textContent = tm > 0 && day > 0 ? fmtN(av) : '';
+        tr.querySelector('.ef-em').textContent = em > 0 ? fmtN(em) : '';
+        const pe = tr.querySelector('.ef-pe');
+        pe.textContent = av > 0 && em > 0 ? Math.round(em * 100 / av) + '%' : '';
       });
     }
     function renderEff() {
       const d = efData; if (!d) return;
-      $('efStart').value = d.shift.start; $('efEnd').value = d.shift.end; $('efBs').value = d.shift.breakStart; $('efBe').value = d.shift.breakEnd; $('efTarget').value = d.shift.target;
-      if (!d.updatedAt && !efEdit) efEdit = true;
+      if (!d.updatedAt) efEdit = true;
+      $('efStart').value = d.shift.start; $('efEnd').value = d.shift.end;
       $('efStamp').textContent = d.updatedAt ? `(last saved ${fmtDT(d.updatedAt)} by ${d.updatedBy})` : '(not saved yet)';
-      $('efStyles').innerHTML = Object.keys(d.smv || {}).sort().map(k => `<option value="${esc(k)}"></option>`).join('');
       $('efBody').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td><strong>${esc(l.line)}</strong></td>
-        <td><input type="text" list="efStyles" data-efst="${esc(l.line)}" value="${esc(l.style)}" placeholder="Style No" style="width:140px;" /></td>
-        <td><input type="number" min="0" max="1000000" data-effc="${esc(l.line)}" value="${esc(l.fc)}" style="width:110px;" /></td>
-        <td><input type="number" min="0" max="500" data-eftm="${esc(l.line)}" value="${esc(l.ops)}" style="width:90px;" /></td>
-        <td><input type="number" min="1" max="24" step="0.25" data-efhr="${esc(l.line)}" value="${esc(l.hrs)}" placeholder="${esc(d.defaultHrs)}" style="width:100px;" /></td>
-        <td class="ef-av"></td><td class="ef-em"></td><td class="ef-pe"></td></tr>`).join('') : '<tr><td colspan="8" style="color:var(--muted);">No production lines. Add lines in Planning first.</td></tr>';
-      efUsed(); efLock();
+        <td><input type="text" data-efst="${esc(l.line)}" value="${esc(l.style)}" style="width:150px;" /></td>
+        <td><input type="text" inputmode="numeric" data-eftm="${esc(l.line)}" value="${esc(l.ops)}" style="width:80px;" /></td>
+        <td><input type="text" inputmode="decimal" data-efsmv="${esc(l.line)}" value="${esc(l.smv)}" style="width:90px;" /></td>
+        <td><input type="text" inputmode="numeric" data-effc="${esc(l.line)}" value="${esc(l.fc)}" style="width:110px;" /></td>
+        <td class="ef-av"></td><td class="ef-em"></td><td class="ef-pe" style="font-weight:700;"></td></tr>`).join('') : '<tr><td colspan="8" style="color:var(--muted);">No production lines.</td></tr>';
+      efCalc(); efLock();
+    }
+    async function loadEff() {
+      if (efEdit && efData) return;                 // never wipe what is being typed
+      try { efData = await api('effInputGet'); renderEff(); } catch (e) { toast(e.message); }
     }
     async function efSave() {
       const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => { const g = k => tr.querySelector('[data-' + k + ']'); const e = g('eftm');
-        return { line: e.dataset.eftm, style: g('efst').value.trim(), fc: g('effc').value.trim(), ops: e.value.trim(), hrs: g('efhr').value.trim() }; });
+        return { line: e.dataset.eftm, style: g('efst').value.trim(), ops: e.value.trim(), smv: g('efsmv').value.trim().replace(',', '.'), fc: g('effc').value.trim() }; });
       await guarded($('efSave'), async () => {
         try {
-          efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value, breakStart: $('efBs').value, breakEnd: $('efBe').value, target: $('efTarget').value } });
-          efDirty = false; efEdit = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers from now on.');
+          efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value } });
+          efEdit = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers now.');
         } catch (e) { setMsg('efMsg', 'err', esc(e.message)); }
       });
       efLock();
-    }
-    async function loadEff(force) {
-      if (efDirty && force !== true) return;          // never wipe what the user is typing (background refresh)
-      try { const d = await api('effInputGet'); if (efDirty && force !== true) return; efData = d; efDirty = false; renderEff(); } catch (e) { toast(e.message); }
     }
     async function loadIeSmv() {
       try { ieRows = (await api('ieStyles')).rows; renderIe(); } catch (e) { toast(e.message); }
@@ -3351,7 +3352,9 @@
       $('dvFilter').addEventListener('change', () => renderDeliv(null)); $('dvSearch').addEventListener('input', () => renderDeliv(null)); $('dvRefresh').addEventListener('click', loadDeliv);
       $('ieBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-iesave]'); if (b) ieSave(b.dataset.iesave); });
       $('ieBody').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.iestyle) { ev.preventDefault(); ieSave(ev.target.dataset.iestyle); } });
-      $('efSave').addEventListener('click', efSave); $('efEdit').addEventListener('click', () => { efEdit = true; efLock(); const f = document.querySelector('#efBody input'); if (f) f.focus(); });
+      $('efSave').addEventListener('click', efSave);
+      $('efEdit').addEventListener('click', () => { efEdit = true; efLock(); const f = document.querySelector('#efBody input'); if (f) f.focus(); });
+      $('tab-effin').addEventListener('input', efCalc);
       $('efWrap').addEventListener('keydown', e => {       // Excel style: Enter / arrow down = next line, arrow up = previous line (same column)
         const el = e.target; if (!el || el.tagName !== 'INPUT' || !['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
         const td = el.closest('td'), tr = td.parentElement, idx = Array.prototype.indexOf.call(tr.children, td);
@@ -3359,7 +3362,6 @@
         if (!next) return; e.preventDefault();
         const n = next.children[idx].querySelector('input'); if (n) { n.focus(); n.select && n.select(); }
       });
-      $('efWrap').addEventListener('input', () => { efDirty = true; efUsed(); }); ['efStart', 'efEnd', 'efBs', 'efBe', 'efTarget'].forEach(id => $(id).addEventListener('input', () => { efDirty = true; efUsed(); }));
       $('ieFilter').addEventListener('change', renderIe); $('ieSearch').addEventListener('input', renderIe); $('ieRefresh').addEventListener('click', loadIeSmv);
       $('plStyle').addEventListener('change', () => {                          // same Style No already has an SMV in Planning: fill it
         if (planEdit || $('plSmv').value.trim()) return;
