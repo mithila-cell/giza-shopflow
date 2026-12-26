@@ -3266,13 +3266,27 @@
       el.innerHTML = !LINES.length ? '<span style="color:var(--warn);">No lines yet. Type a line number below (1 = B1) and press Add Line.</span>' : LINES.map(l => `<span class="size-chip"><span class="chip-main">${esc(l)}</span><button type="button" class="wo" data-line-del="${esc(l)}" title="Remove line ${esc(l)}">✕</button></span>`).join('');
       $('lineCount').textContent = `${LINES.length} lines`;
     }
+    function lineNamesLocal(text) {                       // same rules as the server: "1" = B1, "1 2 3", "1-26", "B5"
+      const out = [];
+      for (const tok of String(text || '').toUpperCase().split(/[\s,;]+/).filter(Boolean)) {
+        const r = /^B?(\d{1,3})-B?(\d{1,3})$/.exec(tok);
+        if (r) { const x = +r[1], z = +r[2]; if (z < x || z - x > 99) return null; for (let i = x; i <= z; i++) out.push('B' + i); }
+        else if (/^\d{1,3}$/.test(tok)) out.push('B' + (+tok));
+        else if (/^[A-Z]{1,3}\d{1,3}$/.test(tok)) out.push(tok);
+        else return null;
+      }
+      return out;
+    }
+    const lineSortLocal = (p, q) => { const a = /^([A-Z]+)(\d+)$/.exec(p), b = /^([A-Z]+)(\d+)$/.exec(q); return a && b ? (a[1] === b[1] ? a[2] - b[2] : (a[1] < b[1] ? -1 : 1)) : (p < q ? -1 : 1); };
     async function onAddLine() {
       const name = $('lineNew').value.trim().toUpperCase();
       if (!name) { $('lineNew').focus(); return; }
-      await guarded($('lineAddBtn'), async () => {
-        try { setLines(await api('addLine', { line: name })); $('lineNew').value = ''; setMsg('lineMsg', 'ok', `Line(s) added: ${esc(LINES.join(', '))}. They are in every Line list now.`); }
-        catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
-      });
+      const before = LINES.slice(), guess = lineNamesLocal(name);
+      const fresh = guess ? guess.filter((n, i) => guess.indexOf(n) === i && before.indexOf(n) < 0) : [];
+      if (fresh.length) { LINES = before.concat(fresh).sort(lineSortLocal); renderLineChips(); $('lineNew').value = ''; }       // shows at once, the server confirms in the background
+      $('lineMsg').innerHTML = '<div class="alert alert-info">Saving...</div>';
+      try { setLines(await api('addLine', { line: name })); $('lineNew').value = ''; setMsg('lineMsg', 'ok', `Line(s) added: ${esc(LINES.join(', '))}. They are in every Line list now.`); }
+      catch (err) { LINES = before; renderLineChips(); $('lineNew').value = name; setMsg('lineMsg', 'err', esc(err.message)); }
     }
     async function onClearLines() {
       if (!LINES.length) return;
@@ -3282,9 +3296,11 @@
     }
     async function onDelLine(name) {
       if (!(await askYes(`Remove line <strong>${esc(name)}</strong>?<br><span style="color:var(--muted)">Only possible when it has no WIP.</span>`, 'Remove'))) return;
+      const before = LINES.slice();
+      LINES = before.filter(l => l !== name); renderLineChips();                      // gone at once, the server confirms in the background
       $('lineMsg').innerHTML = `<div class="alert alert-info">Removing line ${esc(name)}...</div>`;
       try { setLines(await api('removeLine', { line: name })); setMsg('lineMsg', 'ok', `Line ${esc(name)} removed.`); }
-      catch (err) { setMsg('lineMsg', 'err', esc(err.message)) }
+      catch (err) { LINES = before; renderLineChips(); setMsg('lineMsg', 'err', esc(err.message)); }
     }
 
     /* ================= WIRING ================= */
