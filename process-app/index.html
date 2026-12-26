@@ -3073,7 +3073,7 @@
       $('cutClear').addEventListener('click', () => {
         ['gOrder', 'gStyle', 'gPo', 'gColor', 'gCut', 'gSize', 'gQty'].forEach(id => { $(id).value = ''; });
         ['dgStyle', 'dgPo', 'dgColor', 'orderSizes', 'splitPreview', 'cutMsg'].forEach(id => { $(id).innerHTML = ''; });
-        osSeq++; $('gOrder').focus();
+        $('gLine').selectedIndex = 0; osSeq++; $('gOrder').focus();
       });
       $('gOrder').addEventListener('change', onGenOrderEntered); $('gOrder').addEventListener('blur', onGenOrderEntered);
       ['gStyle', 'gPo'].forEach(id => $(id).addEventListener('change', () => { const L = genLists(); if (id === 'gStyle') { genFillFrom('gPo', L.uniq(L.bySt, p => p.poNo)); } const M = genLists(); genFillFrom('gColor', M.uniq(M.byPo, p => p.color)); genLists(); orderSizesSoon(); }));
