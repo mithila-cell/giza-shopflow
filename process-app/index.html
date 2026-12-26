@@ -492,6 +492,15 @@
     </div>
   </div>
 
+  <!-- Yes / No question (replaces the browser confirm box, which some browsers block) -->
+  <div id="askModal" class="modal-backdrop hidden" style="z-index:12500;">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="card-title"><span id="askTitle">Please confirm</span></div>
+      <div id="askBody" style="font-size:15px; line-height:1.45;"></div>
+      <div style="display:flex; gap:10px; margin-top:16px;"><button type="button" class="btn-danger" id="askYes" style="min-width:120px;">Yes</button><button type="button" class="btn-ghost" id="askNo" style="min-width:100px;">No</button></div>
+    </div>
+  </div>
+
   <!-- Size wise Qty of one planned line (click the Total Qty in PLANNED ORDERS) -->
   <div id="szModal" class="modal-backdrop hidden" style="z-index:8800;">
     <div class="modal-card" style="max-width:460px;">
@@ -1102,6 +1111,14 @@
     $('warnOk').addEventListener('click', popupClose); $('warnX').addEventListener('click', popupClose);
     $('warnModal').addEventListener('click', ev => { if (ev.target === $('warnModal')) popupClose(); });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('warnModal').classList.contains('hidden')) { ev.stopPropagation(); popupClose(); } }, true);
+    function askYes(html, yesText) {
+      return new Promise(res => {
+        $('askBody').innerHTML = html; $('askYes').textContent = yesText || 'Yes';
+        $('askModal').classList.remove('hidden'); $('askNo').focus();
+        const done = v => { $('askModal').classList.add('hidden'); $('askYes').onclick = $('askNo').onclick = null; res(v); };
+        $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false);
+      });
+    }
     function toast(msg, type) {
       if (!type || type === 'err' || type === 'warn') { popup(esc(msg), type === 'warn' ? 'warn' : 'err'); return; }
       const t = $('toast');
@@ -3259,12 +3276,13 @@
     }
     async function onClearLines() {
       if (!LINES.length) return;
-      if (!confirm('Remove ALL ' + LINES.length + ' lines?\n(Only possible when no line has WIP. Add them again by typing the line number.)')) return;
+      if (!(await askYes('Remove <strong>ALL ' + LINES.length + ' lines</strong>?<br><span style="color:var(--muted)">Only possible when no line has WIP. Add them again by typing the line number.</span>', 'Remove all'))) return;
       try { setLines(await api('clearLines')); setMsg('lineMsg', 'ok', 'All lines removed. Type a line number (1 = B1) and press Add Line.'); }
       catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
     }
     async function onDelLine(name) {
-      if (!confirm(`Remove line ${name}? (Only possible when it has no WIP.)`)) return;
+      if (!(await askYes(`Remove line <strong>${esc(name)}</strong>?<br><span style="color:var(--muted)">Only possible when it has no WIP.</span>`, 'Remove'))) return;
+      $('lineMsg').innerHTML = `<div class="alert alert-info">Removing line ${esc(name)}...</div>`;
       try { setLines(await api('removeLine', { line: name })); setMsg('lineMsg', 'ok', `Line ${esc(name)} removed.`); }
       catch (err) { setMsg('lineMsg', 'err', esc(err.message)) }
     }
