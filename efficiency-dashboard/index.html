@@ -37,12 +37,12 @@
   .box h2 { font-size:clamp(11px,1.15vw,16px); font-weight:800; color:var(--muted); letter-spacing:.4px; padding-bottom:.6vh; display:flex; justify-content:space-between; }
   .box h2 span { font-weight:700; }
   .lines { flex:1; min-height:0; display:grid; gap:.7vh 2vw; }
-  .ln { display:grid; grid-template-columns:4.6vw 8.5vw minmax(0,1fr) 7vw 7vw; gap:1vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
+  .ln { display:grid; grid-template-columns:4.6vw minmax(0,1fr) 7vw 7vw; gap:1.2vw; align-items:center; border-bottom:1px solid #e4e8ec; min-height:0; }
   .ln .nm { font-size:clamp(18px,2.6vw,38px); font-weight:800; }
-  .two .ln { grid-template-columns:3.6vw 4.6vw minmax(0,1fr) 5.2vw 5.2vw; gap:.6vw; }
+  .two .ln { grid-template-columns:3.6vw minmax(0,1fr) 5.2vw 5.2vw; gap:.8vw; }
   .two .ln .nm { font-size:clamp(16px,2.1vw,30px); } .two .ach { font-size:clamp(15px,1.9vw,28px); } .two .ef { font-size:clamp(14px,1.7vw,24px); }
   .two .ach small, .two .ef small { display:none; } .bn span { white-space:nowrap; } .two .bn { font-size:clamp(9px,.9vw,13px); }
-  .three .ln { grid-template-columns:2.8vw 3.4vw minmax(0,1fr) 3.9vw 3.9vw; gap:.45vw; }
+  .three .ln { grid-template-columns:2.8vw minmax(0,1fr) 3.9vw 3.9vw; gap:.6vw; }
   .three .ln .nm { font-size:clamp(12px,1.4vw,22px); } .three .ach { font-size:clamp(12px,1.35vw,20px); } .three .ef { font-size:clamp(11px,1.2vw,18px); }
   .three .ln .op { font-size:clamp(8px,.75vw,11px); } .three .ln .op b { font-size:clamp(10px,1vw,15px); }
   .three .bt { height:clamp(10px,2.2vh,22px); } .three .bn { font-size:clamp(8px,.75vw,11px); margin-top:.1vh; }
@@ -55,9 +55,9 @@
   body.dense h1 { font-size:clamp(16px,1.7vw,26px); }
   body.dense .box { padding:.6vh .8vw; } body.dense .box h2 { padding-bottom:.3vh; }
   .lines.dense { grid-auto-flow:column; gap:0 1.6vw; }
-  .dh { display:grid; grid-template-columns:6.2vw minmax(0,1fr) 3.8vw 3.8vw; gap:.6vw; align-items:end; font-size:clamp(8px,.75vw,11px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.2vh; }
+  .dh { display:grid; grid-template-columns:3.6vw minmax(0,1fr) 3.8vw 3.8vw; gap:.6vw; align-items:end; font-size:clamp(8px,.75vw,11px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.2vh; }
   .dh div:nth-child(3), .dh div:nth-child(4) { text-align:right; }
-  .dl { display:grid; grid-template-columns:6.2vw minmax(0,1fr) 3.8vw 3.8vw; gap:.6vw; align-items:center; border-bottom:1px solid #dfe4e9; min-height:0; padding:0 .3vw; }
+  .dl { display:grid; grid-template-columns:3.6vw minmax(0,1fr) 3.8vw 3.8vw; gap:.6vw; align-items:center; border-bottom:1px solid #dfe4e9; min-height:0; padding:0 .3vw; }
   .dl:nth-child(even) { background:#f4f6f8; }
   .dl .nm { font-size:clamp(14px,1.7vw,26px); font-weight:800; line-height:1; min-width:0; }
   .dl .nm small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; font-size:clamp(8px,.7vw,11px); color:var(--muted); font-weight:700; margin-top:.2vh; }
@@ -75,7 +75,7 @@
   .ach small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
   .ef { font-size:clamp(16px,2.2vw,32px); font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
   .ef small { display:block; font-size:clamp(9px,.9vw,12px); color:var(--muted); font-weight:700; }
-  .lh { display:grid; grid-template-columns:4.6vw 8.5vw minmax(0,1fr) 7vw 7vw; gap:1vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
+  .lh { display:grid; grid-template-columns:4.6vw minmax(0,1fr) 7vw 7vw; gap:1.2vw; font-size:clamp(9px,.9vw,12px); font-weight:800; color:var(--muted); border-bottom:2px solid var(--line); padding-bottom:.4vh; }
   .lh div:nth-child(4), .lh div:nth-child(5) { text-align:right; }
   .right { display:flex; flex-direction:column; gap:1vh; min-height:0; }
   table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
@@ -108,7 +108,7 @@
   <div class="main">
     <div class="box">
       <h2><span>Line performance: Packing In against forecast (pcs)</span><span id="lgl"></span></h2>
-      <div class="lh"><div>LINE</div><div>TM / STYLE</div><div>PACKED / FORECAST (PCS)</div><div>ACHIEVED</div><div>EFFICIENCY</div></div>
+      <div class="lh"><div>LINE</div><div>PACKED / FORECAST (PCS)</div><div>ACHIEVED</div><div>EFFICIENCY</div></div>
       <div class="lines" id="lines"><div class="msg">Loading...</div></div>
     </div>
   </div>
@@ -181,7 +181,7 @@
             if (!x) { cells.push('<div class="dl"></div>'); continue; }
             const mx = scaleMax(x), fillPct = clamp(x.pcs * 100 / mx), mkPct = clamp(x.expectedNow * 100 / mx);
             const ratio = x.expectedNow > 0 ? x.pcs / x.expectedNow : null;
-            cells.push(`<div class="dl"><div class="nm">${esc(x.line)}<small>${fmt(x.ops)} TM<br>${esc(x.style || '-')}</small></div>
+            cells.push(`<div class="dl"><div class="nm">${esc(x.line)}</div>
               <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
               <div class="bn"><span>${fmt(x.pcs)} / ${x.forecast > 0 ? fmt(x.forecast) : 'NO FORECAST'}</span></div></div>
               <div class="ach" style="color:${paceCol(ratio)}">${x.ach === null ? '-' : x.ach + '%'}</div>
@@ -197,7 +197,6 @@
         const ratio = x.expectedNow > 0 ? x.pcs / x.expectedNow : null;
         const achTxt = x.ach === null ? '-' : x.ach + '%';
         return `<div class="ln"><div class="nm">${esc(x.line)}</div>
-          <div class="op"><b>${fmt(x.ops)} TM</b>${esc(x.style || '-')}</div>
           <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
             <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.pcs)} pcs packed</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + ' pcs' : 'No forecast'}</span>`}</div></div>
           <div class="ach" style="color:${paceCol(ratio)}">${achTxt}<small>OF FORECAST</small></div>
