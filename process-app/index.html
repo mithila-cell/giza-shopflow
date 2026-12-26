@@ -643,8 +643,9 @@
           <div class="card-title"><span>Production Lines</span><span style="font-size:12px; color:var(--muted);" id="lineCount"></span></div>
           <div id="lineChips" class="quick-chips"></div>
           <div class="wo" style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-            <input type="text" class="caps" id="lineNew" maxlength="6" placeholder="New line, e.g. B28" style="flex:1; min-width:140px;" />
+            <input type="text" class="caps" id="lineNew" maxlength="40" placeholder="Line no: 1 = B1  (or 1 2 3  /  1-26)" style="flex:1; min-width:140px;" />
             <button type="button" class="btn-primary" id="lineAddBtn">+ Add Line</button>
+            <button type="button" class="btn-danger" id="lineClearBtn">Remove all lines</button>
           </div>
           <div id="lineMsg"></div>
           <div style="font-size:12px; color:var(--muted); margin-top:10px;">A new line appears at once in Barcode Generate, Line In, Summary, Barcode Check and on the TV dashboard. A line can be removed only while it has no WIP.</div>
@@ -1014,7 +1015,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.58';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-26.59';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1405,7 +1406,7 @@
     const WIP_LOW_PCT = 0.357, WIP_HOLD_EXTRA = 100;
     function wipZone(wip, limit) {
       // ONE law, the same as the TV board: LOW below 35.7% of STD WIP, OPTIMAL up to STD WIP + 100, HOLD above that (Line In blocked)
-      const std = Number(limit) > 0 ? Number(limit) : 360, low = Math.round(std * WIP_LOW_PCT), top = std + WIP_HOLD_EXTRA;
+      const std = Number(limit) > 0 ? Number(limit) : 400, low = Math.round(std * WIP_LOW_PCT), top = std + WIP_HOLD_EXTRA;
       if (wip > top) return { cls: 'pill-hold', label: `HOLD (> ${top})`, color: '#f87171' };
       if (wip < std * WIP_LOW_PCT) return { cls: 'pill-low', label: `LOW WIP (< ${low})`, color: '#fb923c' };
       return { cls: 'pill-open', label: `OPTIMAL (${low} – ${top})`, color: '#4ade80' };
@@ -3144,7 +3145,7 @@
       renderLineChips();
     }
     function setLines(list) {
-      if (!Array.isArray(list) || !list.length) return;
+      if (!Array.isArray(list)) return;
       LINES = list.slice();
       try { localStorage.setItem('gf_lines', JSON.stringify(LINES)); } catch (e) { /* ignore */ }
       fillLineSelects();
@@ -3152,16 +3153,22 @@
     async function loadLines() { try { setLines(await api('lines')); } catch (e) { /* the saved list stays */ } }
     function renderLineChips() {
       const el = $('lineChips'); if (!el) return;
-      el.innerHTML = LINES.map(l => `<span class="size-chip"><span class="chip-main">${esc(l)}</span><button type="button" class="wo" data-line-del="${esc(l)}" title="Remove line ${esc(l)}">✕</button></span>`).join('');
+      el.innerHTML = !LINES.length ? '<span style="color:var(--warn);">No lines yet. Type a line number below (1 = B1) and press Add Line.</span>' : LINES.map(l => `<span class="size-chip"><span class="chip-main">${esc(l)}</span><button type="button" class="wo" data-line-del="${esc(l)}" title="Remove line ${esc(l)}">✕</button></span>`).join('');
       $('lineCount').textContent = `${LINES.length} lines`;
     }
     async function onAddLine() {
       const name = $('lineNew').value.trim().toUpperCase();
       if (!name) { $('lineNew').focus(); return; }
       await guarded($('lineAddBtn'), async () => {
-        try { setLines(await api('addLine', { line: name })); $('lineNew').value = ''; setMsg('lineMsg', 'ok', `Line ${esc(name)} added. It is in every Line list now.`); }
+        try { setLines(await api('addLine', { line: name })); $('lineNew').value = ''; setMsg('lineMsg', 'ok', `Line(s) added: ${esc(LINES.join(', '))}. They are in every Line list now.`); }
         catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
       });
+    }
+    async function onClearLines() {
+      if (!LINES.length) return;
+      if (!confirm('Remove ALL ' + LINES.length + ' lines?\n(Only possible when no line has WIP. Add them again by typing the line number.)')) return;
+      try { setLines(await api('clearLines')); setMsg('lineMsg', 'ok', 'All lines removed. Type a line number (1 = B1) and press Add Line.'); }
+      catch (err) { setMsg('lineMsg', 'err', esc(err.message)); }
     }
     async function onDelLine(name) {
       if (!confirm(`Remove line ${name}? (Only possible when it has no WIP.)`)) return;
@@ -3194,7 +3201,7 @@
       $('plSize').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if ($('plSize').value.trim()) $('plQty').focus(); } });
       $('plQty').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); addPlanSize(); } });
       $('plSearch').addEventListener('input', renderPlanning);
-      $('lineAddBtn').addEventListener('click', onAddLine);
+      $('lineAddBtn').addEventListener('click', onAddLine); $('lineClearBtn').addEventListener('click', onClearLines);
       $('lineNew').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); onAddLine(); } });
       $('odClose').addEventListener('click', closeOrderDetail);
       $('szClose').addEventListener('click', () => $('szModal').classList.add('hidden'));

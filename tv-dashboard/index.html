@@ -91,7 +91,7 @@
   const LOW_PCT = 0.357, HOLD_EXTRA = 100;
   const STARVE_MIN = 5;          // orange and no Line In for this many minutes -> the card flashes in 4 colours
     function getWipZone(wip, limit) {
-    const std = Number(limit) > 0 ? Number(limit) : 360;
+    const std = Number(limit) > 0 ? Number(limit) : 400;
     if (wip < std * LOW_PCT) return { zone: 'low', pillClass: 'pill-low', color: '#fb923c', barColor: '#f97316', badge: 'LOW' };
     if (wip <= std + HOLD_EXTRA) return { zone: 'open', pillClass: 'pill-open', color: '#4ade80', barColor: 'var(--accent-2)', badge: 'OK' };
     return { zone: 'hold', pillClass: 'pill-hold', color: '#f87171', barColor: 'var(--danger)', badge: 'HOLD' };
@@ -126,7 +126,7 @@
         return `<div class="line-tv-card nodata"><div style="font-size:15px; font-weight:800;">${line}</div>
           <div style="font-size:26px; font-weight:800;">--</div><div class="progress-bar"><div class="progress-fill" style="width:0"></div></div></div>`;
       }
-      const wip = Number(d.wip) || 0, limit = Number(d.limit) || 360;
+      const wip = Number(d.wip) || 0, limit = Number(d.limit) || 400;
       const z = getWipZone(wip, limit);
       const gap = minutesSinceIn(d);
       const starved = z.zone === 'low' && gap !== null && gap >= STARVE_MIN;     // every line without input: orange for the first 5 minutes, then the 4-colour flash until a Line In comes
