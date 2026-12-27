@@ -848,7 +848,7 @@
     <section id="tab-hourly" class="tab-pane">
       <div class="card">
         <div class="card-title"><span>Hourly Production <span id="hrStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
-          <span style="display:flex; gap:8px; align-items:center;"><span class="hr-mode"><button class="btn-sm on" id="hrModeHour" type="button">By hour</button><button class="btn-sm" id="hrModeSheet" type="button">Full sheet</button></span><button class="btn-success btn-sm" id="hrSave" type="button">Save</button></span>
+          <span style="display:flex; gap:8px; align-items:center;"><span class="hr-mode"><button class="btn-sm on" id="hrModeHour" type="button">By hour</button><button class="btn-sm" id="hrModeSheet" type="button">Full sheet</button></span><button class="btn-sm" id="hrPhotoBtn" type="button">&#128247; Read photo</button><input type="file" id="hrPhotoFile" accept="image/*" capture="environment" class="hidden" /><button class="btn-success btn-sm" id="hrSave" type="button">Save</button></span>
         </div>
         <div id="hrMsg"></div>
         <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;">
@@ -856,6 +856,11 @@
           <label style="font-size:12px; color:var(--muted);">Line<select id="hrLine" style="display:block; width:130px;"><option value="">All lines</option></select></label>
           <label style="font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:center; margin-bottom:6px;"><input type="checkbox" id="hrAll" /> Show lines with no Forecast</label>
           <span class="hint" style="margin:0 0 6px;">Target per hour = Forecast ÷ working hours (from TM Allocation and Forecast).</span>
+        </div>
+        <div id="hrPhoto" class="hidden" style="border:1px solid #3b4252; border-radius:10px; padding:10px; margin:10px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><strong>Numbers read from the photo</strong><span style="display:flex; gap:8px;"><button class="btn-success btn-sm" id="hrPhotoOk" type="button">Save these numbers</button><button class="btn-sm" id="hrPhotoNo" type="button">Cancel</button></span></div>
+          <div class="hint" style="margin:6px 0;">Check every number against the paper. Changed cells are outlined. Empty cells are skipped (nothing is cleared). You can correct a number here before saving. Nothing is saved until you press Save.</div>
+          <div class="table-wrap" style="max-height:calc(100vh - 380px); overflow:auto;"><table><thead id="hrPhotoHead"></thead><tbody id="hrPhotoBody"></tbody></table></div>
         </div>
         <div class="hr-slots" id="hrSlots"></div>
         <div class="table-wrap" id="hrWrap">
@@ -1131,7 +1136,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-27.69';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-27.70';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1217,7 +1222,7 @@
       }
       let res;
       const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-      const to = ctl ? setTimeout(() => ctl.abort(), action === 'parsePlanPdf' ? 170000 : 30000) : 0;
+      const to = ctl ? setTimeout(() => ctl.abort(), (action === 'parsePlanPdf' || action === 'hourlyPhoto') ? 170000 : 30000) : 0;
       try {
         res = await fetch(API_URL, {
           method: 'POST', signal: ctl ? ctl.signal : undefined,
@@ -2994,7 +2999,54 @@
     /* ================= HOURLY PRODUCTION (pcs per hour per line) ================= */
     let hrData = null, hrSlot = 0, hrDirty = false;
     function hrToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    let hrMode = 'hour';
+    let hrMode = 'hour', hrPhotoRows = null;
+    function hrShrink(file, maxPx) {                                  // photo -> JPEG data URL, longest side at most maxPx
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => { const k = Math.min(1, maxPx / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85)); };
+        img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('This photo could not be opened.')); };
+        img.src = url;
+      });
+    }
+    async function hrPhotoRead(file) {
+      if (!file) return;
+      setMsg('hrMsg', 'ok', 'Reading the photo... this takes 10 to 30 seconds.');
+      await guarded($('hrPhotoBtn'), async () => {
+        try {
+          const dataUrl = await hrShrink(file, 2000);
+          const r = await api('hourlyPhoto', { image: dataUrl });
+          hrPhotoRows = r.rows; renderHrPhoto(r);
+          setMsg('hrMsg', 'ok', 'Photo read. Check the numbers below, then press <strong>Save these numbers</strong>.' + (r.quota ? ' (AI reads today: ' + r.quota.used + ' / ' + r.quota.limit + ')' : ''));
+        } catch (e) { setMsg('hrMsg', 'err', esc(e.message)); }
+      });
+    }
+    function renderHrPhoto(r) {
+      const d = hrData, byLine = {}; d.lines.forEach(l => { byLine[String(l.line).toUpperCase()] = l; });
+      const n = Math.min(d.slots.length, Math.max(r.hourCount || 0, 1));
+      $('hrPhotoHead').innerHTML = '<tr><th>Line</th>' + d.slots.slice(0, n).map((s, k) => `<th>${k + 1}.<br>${esc(s.label)}</th>`).join('') + '</tr>';
+      $('hrPhotoBody').innerHTML = r.rows.map(row => {
+        const l = byLine[String(row.line).toUpperCase()];
+        if (!l) return `<tr><td><strong>${esc(row.line)}</strong></td><td colspan="${n}" style="color:#e8695f;">Not a line in this system - skipped</td></tr>`;
+        return `<tr><td><strong>${esc(l.line)}</strong></td>` + d.slots.slice(0, n).map((s, k) => {
+          const v = row.hours[k], was = l.hours[k], diff = v != null && v !== was;
+          return `<td><input type="text" inputmode="numeric" data-phl="${esc(l.line)}" data-phk="${k}" data-was="${was == null ? '' : was}" value="${v == null ? '' : v}" style="width:64px; text-align:center;${diff ? ' outline:2px solid #5aa7ff;' : ''}" /></td>`;
+        }).join('') + '</tr>';
+      }).join('');
+      $('hrPhoto').classList.remove('hidden');
+    }
+    async function hrPhotoSave() {
+      const entries = [];
+      document.querySelectorAll('#hrPhotoBody [data-phl]').forEach(i => { const v = i.value.trim(); if (v !== '' && v !== i.dataset.was) entries.push({ line: i.dataset.phl, slot: +i.dataset.phk, pcs: v }); });
+      if (!entries.length) { setMsg('hrMsg', 'err', 'Nothing new to save: every number is already in the system.'); return; }
+      await guarded($('hrPhotoOk'), async () => {
+        try {
+          hrData = await api('hourlySave', { date: $('hrDate').value, entries: entries });
+          $('hrPhoto').classList.add('hidden'); hrPhotoRows = null; hrDirty = false; renderHr();
+          setMsg('hrMsg', 'ok', '<strong>Saved</strong> ' + entries.length + ' number(s) from the photo. The board shows them within a few seconds.');
+        } catch (e) { setMsg('hrMsg', 'err', esc(e.message)); }
+      });
+    }
     function hrRows() {
       const d = hrData, sel = $('hrLine'), keep = sel.value;
       sel.innerHTML = '<option value="">All lines</option>' + d.lines.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); sel.value = keep;
@@ -3595,6 +3647,10 @@
       $('hrAll').addEventListener('change', () => { hrDirty = false; renderHr(); });
       $('hrBody').addEventListener('input', () => { hrDirty = true; });
       $('hrSheetBody').addEventListener('input', () => { hrDirty = true; });
+      $('hrPhotoBtn').addEventListener('click', () => { if (!hrData) { toast('Open the tab first.'); return; } $('hrPhotoFile').value = ''; $('hrPhotoFile').click(); });
+      $('hrPhotoFile').addEventListener('change', e => hrPhotoRead(e.target.files && e.target.files[0]));
+      $('hrPhotoOk').addEventListener('click', hrPhotoSave);
+      $('hrPhotoNo').addEventListener('click', () => { $('hrPhoto').classList.add('hidden'); hrPhotoRows = null; });
       $('hrModeHour').addEventListener('click', () => { hrMode = 'hour'; hrDirty = false; renderHr(); });
       $('hrModeSheet').addEventListener('click', () => { hrMode = 'sheet'; hrDirty = false; renderHr(); });
       $('hrSheetWrap').addEventListener('keydown', e => {            // Enter / arrow down = next line, arrow up = previous line, left / right = next hour
