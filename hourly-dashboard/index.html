@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOURLY PRODUCTION BOARD</title>
+<style>
+  :root { --bg:#111a2e; --tile:#232d44; --now:#3d4a68; --ok:#2f7d4f; --bad:#a8383b; --gold:#d9b45a; --idx:#8fb3e8; --txt:#f1f5fb; --mut:#9fb0cf; --sum:#0a1020; --blue:#1f4f8a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font-family: Arial, Helvetica, sans-serif; }
+  body { display: flex; flex-direction: column; padding: 8px 12px 6px; gap: 6px; }
+  header { display: flex; align-items: center; gap: 14px; height: 36px; flex: none; }
+  header h1 { font-size: 20px; font-weight: 800; letter-spacing: .05em; }
+  header .sub { color: var(--mut); font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+  header .sp { flex: 1; }
+  .st { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: #1d4d33; color: #cfeedd; letter-spacing: .05em; }
+  .st.bad { background: #5a2226; color: #ffd9d9; }
+  #upd { color: var(--mut); font-size: 11px; letter-spacing: .05em; }
+  #clock { font-size: 24px; font-weight: 800; }
+  button { height: 24px; padding: 0 10px; border-radius: 5px; border: 1px solid #3b5688; background: transparent; color: #cfd9ec; font-size: 11px; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
+  #board { flex: 1; min-height: 0; display: grid; gap: 3px; font-size: clamp(11px, 1.12vw, 26px); }
+  .c { display: flex; align-items: center; justify-content: center; border-radius: 3px; background: var(--tile); font-weight: 800; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .c.h { background: transparent; color: var(--gold); font-size: .95em; }
+  .c.lab { justify-content: flex-start; padding-left: 6px; background: transparent; color: var(--idx); font-size: .9em; gap: 5px; }
+  .c.lab small { color: var(--mut); font-size: .62em; font-weight: 700; }
+  .c.ok { background: var(--ok); } .c.bad { background: var(--bad); } .c.now { background: var(--now); } .c.na { color: #56627f; }
+  .c.sum { background: var(--sum); }
+  .c.sum.cm { background: var(--blue); }
+  .c.sum.lab { background: transparent; color: var(--gold); font-size: .66em; letter-spacing: .02em; white-space: normal; text-align: left; line-height: 1.1; }
+  .c.tot { background: #17213a; color: var(--gold); }
+  .pos { color: #7fd1a0; } .neg { color: #ff8f8f; } .zer { color: #fff; }
+  .msg { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; color: var(--mut); font-size: 20px; font-weight: 700; }
+  .foot { flex: none; text-align: center; color: #6d7d9f; font-size: 10px; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HOURLY PRODUCTION</h1><span class="sub" id="sub"></span>
+  <span class="sp"></span>
+  <span class="st bad" id="st">Loading</span><span id="upd"></span>
+  <button id="fs" type="button">FULL SCREEN</button>
+  <span id="clock">--:--</span>
+</header>
+<div id="board"><div class="msg">Loading...</div></div>
+<div class="foot">DISPLAY ONLY. GREEN = AT OR ABOVE THE TARGET OF THAT HOUR, RED = BELOW. TARGET = FORECAST / WORKING HOURS. EFFICIENCY = PCS x SMV / (TM x WORKED MINUTES).</div>
+<script>
+(function () {
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';
+  const REFRESH_SEC = 30, EFF_TARGET = 85;
+  let KEY = '';
+  try { const m = /[#&?]k=([^&]+)/.exec(location.hash || ''); if (m) { KEY = decodeURIComponent(m[1]); try { localStorage.setItem('difotKey', KEY); } catch (e) {} } } catch (e) {}
+  if (!KEY) { try { KEY = localStorage.getItem('difotKey') || ''; } catch (e) {} }
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
+  let data = null;
+  const sgn = n => n == null ? '' : n > 0 ? '+' + fmt(n) : fmt(n);
+  const sgnCls = n => n == null ? 'na' : n > 0 ? 'pos' : n < 0 ? 'neg' : 'zer';
+  function render() {
+    if (!data) return;
+    const d = data, S = d.slots, L = d.lines, P = d.plant, N = S.length, cur = d.currentSlot;
+    $('sub').textContent = (d.date || '') + '  ·  ' + d.shift.start + ' - ' + d.shift.end;
+    const nCols = L.length;
+    const b = $('board');
+    b.style.gridTemplateColumns = 'minmax(104px,1.5fr) repeat(' + nCols + ', 1fr) minmax(70px,1.15fr)';
+    b.style.gridTemplateRows = 'repeat(' + (1 + N + 7) + ', 1fr)';
+    let h = '<div class="c h"></div>' + L.map(l => '<div class="c h">' + esc(l.line) + '</div>').join('') + '<div class="c h">TOTAL</div>';
+    for (let k = 0; k < N; k++) {
+      h += '<div class="c lab">' + (k + 1) + '.<small>' + esc(S[k].label) + '</small></div>';
+      L.forEach(l => {
+        const v = l.hours[k], t = l.targets[k], working = l.active || l.lastSlot >= 0;
+        let cls = 'c', txt = '-';
+        if (v != null) { txt = fmt(v); cls += l.fc > 0 ? (v >= t ? ' ok' : ' bad') : ''; }
+        else if (k === cur) { cls += ' now'; }
+        else if (k < cur && working) { cls += ' bad'; }
+        else { cls += ' na'; }
+        h += '<div class="' + cls + '">' + txt + '</div>';
+      });
+      h += '<div class="c tot">' + (P.perSlot[k] ? fmt(P.perSlot[k]) : '-') + '</div>';
+    }
+    const row = (label, fn, tot, cls) => {
+      h += '<div class="c sum lab">' + label + '</div>';
+      L.forEach(l => { const r = fn(l); h += '<div class="c sum ' + (cls || '') + ' ' + (r.c || '') + '">' + r.t + '</div>'; });
+      const t = tot; h += '<div class="c sum ' + (cls || '') + ' ' + (t.c || '') + '">' + t.t + '</div>';
+    };
+    const effC = e => e == null ? 'na' : e >= EFF_TARGET ? 'pos' : 'neg';
+    const aqlSum = L.reduce((a, l) => a + (l.aql || 0), 0);
+    row('EFFICIENCY', l => ({ t: l.eff == null ? '-' : l.eff + '<small style="font-size:.6em">%</small>', c: effC(l.eff) }), { t: P.eff == null ? '-' : P.eff + '<small style="font-size:.6em">%</small>', c: effC(P.eff) });
+    row('CUM MIN', l => ({ t: l.lastSlot >= 0 ? fmt(l.earned) : '-' }), { t: P.cumMin ? fmt(P.cumMin) : '-' }, 'cm');
+    row('CUM PLAN', l => ({ t: l.lastSlot >= 0 ? fmt(l.cumPlan) : '-' }), { t: P.cumPlan ? fmt(P.cumPlan) : '-' });
+    row('DAILY PLAN', l => ({ t: l.fc > 0 ? fmt(l.fc) : '-' }), { t: P.dailyPlan ? fmt(P.dailyPlan) : '-' });
+    row('VARIANCE PCS', l => ({ t: l.varPcs == null ? '-' : sgn(l.varPcs), c: sgnCls(l.varPcs) }), { t: P.cumPcs || P.cumPlan ? sgn(P.varPcs) : '-', c: sgnCls(P.cumPcs || P.cumPlan ? P.varPcs : null) });
+    row('VARIANCE MIN', l => ({ t: l.varMin == null ? '-' : sgn(l.varMin), c: sgnCls(l.varMin) }), { t: P.cumPcs || P.cumPlan ? sgn(P.varMin) : '-', c: sgnCls(P.cumPcs || P.cumPlan ? P.varMin : null) });
+    row('AQL COUNT', l => ({ t: l.aql == null ? '-' : fmt(l.aql) }), { t: aqlSum ? fmt(aqlSum) : '-' });
+    b.innerHTML = h;
+  }
+  function setSt(t, ok) { const e = $('st'); e.textContent = t; e.className = 'st' + (ok ? '' : ' bad'); }
+  async function callApi(params) {
+    const q = Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+    try {
+      let res;
+      try { res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(params), signal: ctl.signal }); }
+      catch (e) { res = await fetch(API_URL + '?' + q, { signal: ctl.signal }); }
+      const j = JSON.parse(await res.text());
+      if (!j.ok) throw new Error(j.error || 'Error');
+      return j.data;
+    } finally { clearTimeout(to); }
+  }
+  let timer = null;
+  async function refresh() {
+    clearTimeout(timer);
+    try {
+      if (!KEY) throw new Error('Open the dashboard link with its key (address ends with #k=KEY).');
+      data = await callApi({ action: 'hourly', key: KEY });
+      setSt('Live', true); $('upd').textContent = 'UPDATED ' + String(data.at || '').slice(11, 16);
+      render();
+    } catch (e) { setSt(/key/i.test(e.message) ? 'Key needed' : 'No connection', false); if (!data) $('board').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
+    timer = setTimeout(refresh, REFRESH_SEC * 1000);
+  }
+  function tick() { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  $('fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
+  window.addEventListener('resize', render);
+  tick(); setInterval(tick, 30000);
+  setTimeout(refresh, 50);
+})();
+</script>
+</body>
+</html>

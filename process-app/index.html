@@ -346,6 +346,17 @@
       #tab-planning .card, #tab-planned .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-planned .card-title { margin-bottom: 8px; }
       #tab-planned .table-wrap { max-height: calc(100vh - 226px); overflow: auto; }
+      #hrWrap { max-height: calc(100vh - 330px); overflow: auto; }
+      #hrWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--panel, #12161c); }
+      #hrWrap td, #hrWrap th { padding: 3px 8px; }
+      #hrWrap input { padding: 4px 8px; height: 32px; }
+      #hrWrap tr:nth-child(even) td { background: rgba(127,127,127,.07); }
+      .hr-slots { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+      .hr-slot { min-width: 78px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-size: 12px; line-height: 1.25; text-align: center; }
+      .hr-slot b { display: block; font-size: 14px; }
+      .hr-slot.on { background: var(--accent, #3b6aa8); color: #fff; border-color: transparent; }
+      .hr-slot.has::after { content: ' \2713'; }
+      .hr-slot.now { box-shadow: inset 0 0 0 2px var(--accent-2, #3f7d4a); }
       #efWrap { max-height: calc(100vh - 300px); overflow: auto; }
       #efWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--panel, #12161c); }
       #efWrap td, #efWrap th { padding: 3px 8px; }
@@ -438,6 +449,7 @@
             <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, TM Allocation)</label>
             <label class="perm-check"><input type="checkbox" value="deliv" /> Change Delivery Date</label>
             <label class="perm-check"><input type="checkbox" value="dash" /> Dashboards (open the display dashboards)</label>
+            <label class="perm-check"><input type="checkbox" value="hourly" /> Hourly Production (enter pcs per hour)</label>
           </div>
           <label class="perm-check" style="margin-top:8px; border-color:var(--warn);"><input type="checkbox" id="newReadOnly" /> <strong>READ ONLY user</strong> (can open the ticked screens but cannot change anything, except in the screens ticked below)</label>
           <div id="editBox" class="hidden" style="margin-top:8px; padding:8px 10px; border:1px dashed var(--warn); border-radius:8px;">
@@ -613,10 +625,12 @@
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
     <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation and Forecast</button>
+    <button class="tab-btn" data-tab="hourly" data-dept="production">Hourly Production</button>
     <button class="tab-btn" data-tab="dashtv" data-dept="dash">WIP Monitor</button>
     <button class="tab-btn" data-tab="dashdifot" data-dept="dash">DIFOT</button>
     <button class="tab-btn" data-tab="dashsub" data-dept="dash">Sub Stores</button>
     <button class="tab-btn" data-tab="dasheff" data-dept="dash">Hourly Packing Output</button>
+    <button class="tab-btn" data-tab="dashhourly" data-dept="dash">Hourly Production</button>
     <button class="tab-btn" data-tab="regcut" data-dept="reports">Waiting for Line In</button>
     <button class="tab-btn" data-tab="regwip" data-dept="reports">Line WIP</button>
     <button class="tab-btn" data-tab="regpack" data-dept="reports">Packing In Summary</button>
@@ -811,6 +825,27 @@
     </section>
 
     <!-- INDUSTRIAL ENGINEERING: line sheet (Style, TM, SMV, Forecast pcs) for the Efficiency dashboard -->
+    <section id="tab-hourly" class="tab-pane">
+      <div class="card">
+        <div class="card-title"><span>Hourly Production <span id="hrStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
+          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-success btn-sm" id="hrSave" type="button">Save</button></span>
+        </div>
+        <div id="hrMsg"></div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;">
+          <label style="font-size:12px; color:var(--muted);">Date<input type="date" id="hrDate" style="display:block; width:150px;" /></label>
+          <label style="font-size:12px; color:var(--muted);">Line<select id="hrLine" style="display:block; width:130px;"><option value="">All lines</option></select></label>
+          <label style="font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:center; margin-bottom:6px;"><input type="checkbox" id="hrAll" /> Show lines with no Forecast</label>
+          <span class="hint" style="margin:0 0 6px;">Target per hour = Forecast ÷ working hours (from TM Allocation and Forecast).</span>
+        </div>
+        <div class="hr-slots" id="hrSlots"></div>
+        <div class="table-wrap" id="hrWrap">
+          <table>
+            <thead><tr><th>Line No</th><th>Style No</th><th>Target this hour</th><th>Pcs this hour</th><th>Day so far</th><th>Day target</th><th>AQL count (day)</th></tr></thead>
+            <tbody id="hrBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
     <section id="tab-effin" class="tab-pane">
       <div class="card">
         <div class="card-title"><span>TM Allocation and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
@@ -1064,7 +1099,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-27.68';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-27.69';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2924,6 +2959,52 @@
         pe.textContent = av > 0 && em > 0 ? Math.round(em * 100 / av) + '%' : '';
       });
     }
+    /* ================= HOURLY PRODUCTION (pcs per hour per line) ================= */
+    let hrData = null, hrSlot = 0, hrDirty = false;
+    function hrToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function renderHr() {
+      const d = hrData; if (!d) return;
+      $('hrStamp').textContent = '(' + d.shift.start + ' - ' + d.shift.end + ', ' + d.slots.length + ' hours)';
+      $('hrSlots').innerHTML = d.slots.map((s, k) => {
+        const has = d.lines.some(l => l.hours[k] != null);
+        return `<button type="button" class="hr-slot${k === hrSlot ? ' on' : ''}${has ? ' has' : ''}${k === d.currentSlot ? ' now' : ''}" data-hrslot="${k}"><b>${k + 1}.</b>${esc(s.label)}</button>`;
+      }).join('');
+      const sel = $('hrLine'), keep = sel.value;
+      sel.innerHTML = '<option value="">All lines</option>' + d.lines.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); sel.value = keep;
+      const all = $('hrAll').checked, one = sel.value;
+      let rows = d.lines.filter(l => one ? l.line === one : (all || l.active || l.lastSlot >= 0));
+      $('hrBody').innerHTML = rows.length ? rows.map(l => {
+        const v = l.hours[hrSlot];
+        return `<tr><td><strong>${esc(l.line)}</strong></td><td>${esc(l.style)}</td><td>${l.fc > 0 ? esc(fmtN(l.targets[hrSlot])) : '<span style="color:var(--muted);">no forecast</span>'}</td>
+          <td><input type="text" inputmode="numeric" data-hrpcs="${esc(l.line)}" data-was="${v == null ? '' : v}" value="${v == null ? '' : v}" style="width:110px;" /></td>
+          <td>${esc(fmtN(l.total))}</td><td>${l.fc > 0 ? esc(fmtN(l.fc)) : ''}</td>
+          <td><input type="text" inputmode="numeric" data-hraql="${esc(l.line)}" data-was="${l.aql == null ? '' : l.aql}" value="${l.aql == null ? '' : l.aql}" style="width:90px;" /></td></tr>`;
+      }).join('') : '<tr><td colspan="7" style="color:var(--muted);">No lines with a Forecast yet. Enter TM, SMV and Forecast in Industrial Engineering > TM Allocation and Forecast, or tick "Show lines with no Forecast".</td></tr>';
+      hrDirty = false;
+    }
+    async function loadHourly(keepSlot) {
+      if (hrDirty && hrData) return;                          // never wipe what is being typed
+      if (!$('hrDate').value) { $('hrDate').value = hrToday(); }
+      try {
+        hrData = await api('hourlyGet', { date: $('hrDate').value });
+        if (!keepSlot) { const c = hrData.currentSlot; hrSlot = c < 0 ? 0 : Math.min(c, hrData.slots.length - 1); }
+        renderHr();
+      } catch (e) { toast(e.message); }
+    }
+    async function hrSave() {
+      const entries = [], aql = [];
+      document.querySelectorAll('#hrBody [data-hrpcs]').forEach(i => { if (i.value.trim() !== i.dataset.was) entries.push({ line: i.dataset.hrpcs, slot: hrSlot, pcs: i.value.trim() }); });
+      document.querySelectorAll('#hrBody [data-hraql]').forEach(i => { if (i.value.trim() !== i.dataset.was) aql.push({ line: i.dataset.hraql, aql: i.value.trim() }); });
+      if (!entries.length && !aql.length) { setMsg('hrMsg', 'err', 'Nothing was changed.'); return; }
+      await guarded($('hrSave'), async () => {
+        try {
+          hrData = await api('hourlySave', { date: $('hrDate').value, entries: entries, aql: aql });
+          hrDirty = false; renderHr();
+          setMsg('hrMsg', 'ok', '<strong>Saved</strong> hour ' + (hrSlot + 1) + ' (' + esc(hrData.slots[hrSlot].label) + '): ' + entries.length + ' line(s). The board shows it within a few seconds.');
+          const first = document.querySelector('#hrBody [data-hrpcs]'); if (first) first.focus();
+        } catch (e) { setMsg('hrMsg', 'err', esc(e.message)); }
+      });
+    }
     function renderEff() {
       const d = efData; if (!d) return;
       if (!d.updatedAt) efEdit = true;
@@ -2981,7 +3062,7 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, hourly: loadHourly, deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
     const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
@@ -3060,7 +3141,7 @@
       renderHome(); window.scrollTo(0, 0);
     }
     /* Dashboards: each button opens the display dashboard in its own browser tab (not a SHOP FLOW tab). */
-    const DASH_PAGES = { dashtv: ['tv-dashboard', false], dashdifot: ['difot-dashboard', true], dashsub: ['substores-dashboard', true], dasheff: ['efficiency-dashboard', true] };
+    const DASH_PAGES = { dashtv: ['tv-dashboard', false], dashdifot: ['difot-dashboard', true], dashsub: ['substores-dashboard', true], dasheff: ['efficiency-dashboard', true], dashhourly: ['hourly-dashboard', true] };
     let dashKeyCache = '';
     function dashBase() { return /github\.io$/i.test(location.hostname) ? new URL('../', location.href).href : 'https://mithila-cell.github.io/giza-shopflow/'; }
     function dashUrl(tab, key) { const p = DASH_PAGES[tab]; return dashBase() + p[0] + '/' + (p[1] && key ? '#k=' + encodeURIComponent(key) : ''); }
@@ -3428,6 +3509,19 @@
       $('efSave').addEventListener('click', efSave);
       $('efEdit').addEventListener('click', () => { efEdit = true; efLock(); const f = document.querySelector('#efBody input'); if (f) f.focus(); });
       $('tab-effin').addEventListener('input', efCalc);
+      $('hrSave').addEventListener('click', hrSave);
+      $('hrSlots').addEventListener('click', e => { const b = e.target.closest('[data-hrslot]'); if (!b) return; hrSlot = +b.dataset.hrslot; hrDirty = false; renderHr(); });
+      $('hrDate').addEventListener('change', () => { hrDirty = false; loadHourly(false); });
+      $('hrLine').addEventListener('change', () => { hrDirty = false; renderHr(); });
+      $('hrAll').addEventListener('change', () => { hrDirty = false; renderHr(); });
+      $('hrBody').addEventListener('input', () => { hrDirty = true; });
+      $('hrWrap').addEventListener('keydown', e => {                // Enter / arrow down = next line, arrow up = previous line (same column)
+        if (!/^(Enter|ArrowDown|ArrowUp)$/.test(e.key) || !e.target.matches('input')) return;
+        e.preventDefault();
+        const col = e.target.hasAttribute('data-hraql') ? 'data-hraql' : 'data-hrpcs';
+        const all = Array.from(document.querySelectorAll('#hrBody [' + col + ']')), i = all.indexOf(e.target), n = all[e.key === 'ArrowUp' ? i - 1 : i + 1];
+        if (n) { n.focus(); n.select(); }
+      });
       $('efWrap').addEventListener('keydown', e => {       // Excel style: Enter / arrow down = next line, arrow up = previous line (same column)
         const el = e.target; if (!el || el.tagName !== 'INPUT' || !['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
         const td = el.closest('td'), tr = td.parentElement, idx = Array.prototype.indexOf.call(tr.children, td);
