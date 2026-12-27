@@ -135,7 +135,7 @@
     $('sub').textContent = d.date || '';
     // warnings
     const w = [];
-    if (!d.inputAt || d.inputAt.slice(0, 10) !== d.date) w.push('TM allocation was not entered today. Efficiency needs them (SHOP FLOW > Industrial Engineering > TM Allocation and Forecast).');
+    if (!d.inputAt || d.inputAt.slice(0, 10) !== d.date) w.push('TM allocation was not entered today. Efficiency needs them (SHOP FLOW > Industrial Engineering > TM Allocation).');
     const ns = (d.lines || []).filter(x => x.noSmv).map(x => x.line + ' (' + x.style + ')');
     if (ns.length) w.push('No SMV for the style of line ' + ns.join(', ') + '. Add it in Industrial Engineering > SMV Add or Change.');
     if (p.noSmvPcs > 0) w.push(fmt(p.noSmvPcs) + ' pcs packed have no SMV and are not in the earned minutes.');

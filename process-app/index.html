@@ -643,7 +643,7 @@
     <button class="tab-btn" data-tab="correct" data-dept="actions">Correct a wrong 2nd entry</button>
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
-    <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation and Forecast</button>
+    <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation</button>
     <button class="tab-btn" data-tab="hourly" data-dept="production">Hourly Production</button>
     <button class="tab-btn" data-tab="hrtab" data-dept="production">Line Tablet</button>
     <button class="tab-btn" data-tab="dashtv" data-dept="dash">WIP Monitor</button>
@@ -683,7 +683,6 @@
                 <div id="plSizes" class="quick-chips"></div>
                 <div id="plTotal" class="plan-total"></div>
               </div>
-              <div class="field"><label>SMV</label><input type="number" id="plSmv" min="0.001" max="999" step="0.001" /></div>
               <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="plExtra" min="0" max="20" step="0.5" value="6" required /></div>
               <div class="field"><label>Customer</label><input type="text" class="caps" id="plCustomer" maxlength="60" required /></div>
               <div class="field"><label>Country</label><input type="text" class="caps" id="plCountry" maxlength="40" required /></div>
@@ -725,7 +724,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Total Qty</th><th>SMV</th><th>Extra %</th><th>Cut Qty</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
+              <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Total Qty</th><th>Extra %</th><th>Cut Qty</th><th>Customer</th><th>Country</th><th>Delivery</th><th class="wo"></th></tr></thead>
               <tbody id="planBody"></tbody>
             </table>
           </div>
@@ -855,7 +854,7 @@
           <label style="font-size:12px; color:var(--muted);">Date<input type="date" id="hrDate" style="display:block; width:150px;" /></label>
           <label style="font-size:12px; color:var(--muted);">Line<select id="hrLine" style="display:block; width:130px;"><option value="">All lines</option></select></label>
           <label style="font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:center; margin-bottom:6px;"><input type="checkbox" id="hrAll" /> Show lines with no Forecast</label>
-          <span class="hint" style="margin:0 0 6px;">Target per hour = Forecast ÷ working hours (from TM Allocation and Forecast).</span>
+          <span class="hint" style="margin:0 0 6px;">Each morning type the Style No and the day's Forecast for every line. Target per hour = Forecast ÷ working hours. TM comes from TM Allocation, SMV from the Planning board.</span>
         </div>
         <div id="hrPhoto" class="hidden" style="border:1px solid #3b4252; border-radius:10px; padding:10px; margin:10px 0;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;"><strong>Numbers read from the photo</strong><span style="display:flex; gap:8px;"><button class="btn-success btn-sm" id="hrPhotoOk" type="button">Save these numbers</button><button class="btn-sm" id="hrPhotoNo" type="button">Cancel</button></span></div>
@@ -865,7 +864,7 @@
         <div class="hr-slots" id="hrSlots"></div>
         <div class="table-wrap" id="hrWrap">
           <table>
-            <thead><tr><th>Line No</th><th>Style No</th><th>Target this hour</th><th>Pcs this hour</th><th>Day so far</th><th>Day target</th></tr></thead>
+            <thead><tr><th>Line No</th><th>Style No</th><th>Forecast (day pcs)</th><th>SMV</th><th>Target this hour</th><th>Pcs this hour</th><th>Day so far</th></tr></thead>
             <tbody id="hrBody"></tbody>
           </table>
         </div>
@@ -885,7 +884,7 @@
     </section>
     <section id="tab-effin" class="tab-pane">
       <div class="card">
-        <div class="card-title"><span>TM Allocation and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
+        <div class="card-title"><span>TM Allocation <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
           <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost btn-sm" id="efEdit" type="button">Edit</button><button class="btn-success btn-sm" id="efSave" type="button">Save</button></span>
         </div>
         <div id="efMsg"></div>
@@ -896,7 +895,7 @@
         </div>
         <div class="table-wrap" id="efWrap">
           <table>
-            <thead><tr><th>Line No</th><th>Style No</th><th>TM</th><th>SMV</th><th>Forecast pcs</th><th>Available min</th><th>Forecast earned min</th><th>Planned Eff %</th></tr></thead>
+            <thead><tr><th>Line No</th><th>TM</th><th>Available min</th></tr></thead>
             <tbody id="efBody"></tbody>
           </table>
         </div>
@@ -1136,7 +1135,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-27.72';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-27.73';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1691,7 +1690,7 @@
       const last = lines.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
       const setIfEmpty = (id, val) => { if (!$(id).value.trim() && val != null && val !== '') $(id).value = val; };
       setIfEmpty('plStyle', last.styleNo); setIfEmpty('plCustomer', last.customer); setIfEmpty('plCountry', last.country);
-      setIfEmpty('plDate', last.deliveryDate); setIfEmpty('plSmv', last.smv);
+      setIfEmpty('plDate', last.deliveryDate);
       if (last.extraPct !== '' && last.extraPct != null) $('plExtra').value = last.extraPct;
       fillPlanLists();
       const ps = new Set(lines.map(p => p.poNo)), cs = new Set(lines.map(p => p.color));
@@ -1730,7 +1729,7 @@
           : (sizeEntries(p).some(z => z.qty) ? `<strong>${esc(fmtN(total(p)))}</strong>` : '—');
         return `<tr class="od-row" data-od="${planRows.indexOf(p)}" title="Click for full details">
         <td><strong>${esc(p.orderNo)}</strong>${tag}${updTag(p)}</td><td>${esc(p.styleNo)}</td><td>${esc(p.poNo)}</td><td>${esc(p.color)}</td>
-        <td><span class="sz-link" data-szbk="${planRows.indexOf(p)}" title="Click for the size wise Qty">${totTxt}</span></td><td>${esc(p.smv || '—')}</td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
+        <td><span class="sz-link" data-szbk="${planRows.indexOf(p)}" title="Click for the size wise Qty">${totTxt}</span></td><td>${esc(p.extraPct === '' || p.extraPct == null ? '6' : p.extraPct)}%</td>
         <td>${!pend && p.cutQty > 0 ? `<strong style="color:var(--accent-2);">${esc(fmtN(p.cutQty))}</strong>${total(p) ? ` <span style="font-size:11px; color:var(--muted);">(${Math.round(p.cutQty / total(p) * 100)}%)</span>` : ''}` : '<span style="color:var(--muted);">—</span>'}</td>
         <td>${esc(p.customer)}</td><td>${esc(p.country)}</td><td>${esc(fmtDate(p.deliveryDate))}</td>
         <td class="wo"><button type="button" class="btn-ghost btn-sm" data-edit="${planRows.indexOf(p)}">Edit</button></td></tr>`;
@@ -1908,7 +1907,6 @@
           <div class="field"><label>Customer</label>${inp('pvCustomer', d.customer, '100%')}</div>
           <div class="field"><label>Country</label>${inp('pvCountry', d.country, '100%')}</div>
           <div class="field"><label>Delivery Date</label><input type="date" id="pvDate" /></div>
-          <div class="field"><label>SMV</label><input type="number" id="pvSmv" min="0.001" max="999" step="0.001" /></div>
           <div class="field"><label>Extra cut allowed (%)</label><input type="number" id="pvExtra" min="0" max="20" step="0.5" value="${d.extraPct != null ? d.extraPct : 4}" /></div>
         </div>
         <div style="overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
@@ -1930,7 +1928,6 @@
       const v = id => $(id).value.trim();
       const bad = m => { setMsg('pvMsg', 'err', esc(m)); };
       const rowPo = !$('pvPo'); if (!v('pvOrder') || !v('pvStyle') || (!rowPo && !v('pvPo')) || !v('pvCustomer') || !v('pvCountry')) return bad('Order No, Style No, PO No, Customer and Country are all required.');
-      if (v('pvSmv') && !(Number(v('pvSmv')) > 0)) return bad('SMV must be above 0.');
       const jobs = [];
       $('pdfBody').querySelectorAll('tbody tr').forEach(tr => {
         if (!tr.querySelector('.pv-use').checked) return;
@@ -1945,7 +1942,7 @@
       const done = [];
       for (const j of jobs) {
         try {
-          const r = await api('savePlanning', { orderNo: v('pvOrder'), styleNo: v('pvStyle'), poNo: j.po || v('pvPo'), color: j.color, sizes: j.sizes, smv: v('pvSmv'),
+          const r = await api('savePlanning', { orderNo: v('pvOrder'), styleNo: v('pvStyle'), poNo: j.po || v('pvPo'), color: j.color, sizes: j.sizes,
             extraPct: v('pvExtra'), customer: v('pvCustomer'), country: v('pvCountry'), deliveryDate: v('pvDate') });
           done.push(`${j.po ? j.po + ' ' : ''}${j.color} ${r.updated ? 'updated' : 'saved'}`);
         } catch (e) {
@@ -1969,7 +1966,7 @@
         try {
           const r = await api('savePlanning', {
             orderNo: $('plOrder').value, styleNo: $('plStyle').value, poNo: $('plPo').value, color: $('plColor').value,
-            sizes: planSizes, smv: $('plSmv').value, extraPct: $('plExtra').value,
+            sizes: planSizes, extraPct: $('plExtra').value,
             customer: $('plCustomer').value, country: $('plCountry').value, deliveryDate: $('plDate').value,
             orig: planEdit
           });
@@ -1985,7 +1982,7 @@
       if (!p) return;
       planEdit = { orderNo: p.orderNo, styleNo: p.styleNo, poNo: p.poNo, color: p.color };
       $('plOrder').value = p.orderNo; $('plStyle').value = p.styleNo; $('plPo').value = p.poNo; $('plColor').value = p.color;
-      $('plCustomer').value = p.customer; $('plCountry').value = p.country; $('plDate').value = p.deliveryDate; $('plSmv').value = p.smv || ''; $('plExtra').value = p.extraPct === '' || p.extraPct == null ? 6 : p.extraPct;
+      $('plCustomer').value = p.customer; $('plCountry').value = p.country; $('plDate').value = p.deliveryDate; $('plExtra').value = p.extraPct === '' || p.extraPct == null ? 6 : p.extraPct;
       planSizes = sizeEntries(p); $('plSize').value = ''; $('plQty').value = ''; renderPlanSizes();
       setMsg('planMsg', 'warn', `Editing ${esc(p.orderNo)} / ${esc(p.poNo)} / ${esc(p.color)}`);
       $('plOrder').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2987,13 +2984,9 @@
     function efCalc() {
       const day = efDayMin();
       document.querySelectorAll('#efBody tr').forEach(tr => {
-        const g = k => efNum(tr.querySelector('[data-' + k + ']').value);
-        const tm = g('eftm'), smv = g('efsmv'), fc = g('effc');
-        const av = tm * day, em = Math.round(fc * smv);
+        const e = tr.querySelector('[data-eftm]'); if (!e) return;
+        const tm = efNum(e.value), av = tm * day;
         tr.querySelector('.ef-av').textContent = tm > 0 && day > 0 ? fmtN(av) : '';
-        tr.querySelector('.ef-em').textContent = em > 0 ? fmtN(em) : '';
-        const pe = tr.querySelector('.ef-pe');
-        pe.textContent = av > 0 && em > 0 ? Math.round(em * 100 / av) + '%' : '';
       });
     }
     /* ================= HOURLY PRODUCTION (pcs per hour per line) ================= */
@@ -3051,7 +3044,7 @@
       const d = hrData, sel = $('hrLine'), keep = sel.value;
       sel.innerHTML = '<option value="">All lines</option>' + d.lines.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); sel.value = keep;
       const all = $('hrAll').checked, one = sel.value;
-      return d.lines.filter(l => one ? l.line === one : (all || l.active || l.lastSlot >= 0));
+      return d.lines.filter(l => one ? l.line === one : (all || l.active || l.lastSlot >= 0 || l.tm > 0));
     }
     function renderHr() {
       const d = hrData; if (!d) return;
@@ -3063,17 +3056,20 @@
         return `<button type="button" class="hr-slot${k === hrSlot ? ' on' : ''}${has ? ' has' : ''}${k === d.currentSlot ? ' now' : ''}" data-hrslot="${k}"><b>${k + 1}.</b>${esc(s.label)}</button>`;
       }).join('');
       const rows = hrRows();
+      const smvCell = l => l.smv > 0 ? esc(String(l.smv)) : (l.style ? '<span style="color:var(--warn);">not in Planning</span>' : '');
+      const planIn = l => `<td><input type="text" class="caps" data-hrstyle="${esc(l.line)}" data-was="${esc(l.style)}" value="${esc(l.style)}" style="width:120px;" /></td>
+          <td><input type="text" inputmode="numeric" data-hrfc="${esc(l.line)}" data-was="${l.fc > 0 ? l.fc : ''}" value="${l.fc > 0 ? l.fc : ''}" style="width:100px;" /></td>`;
       $('hrBody').innerHTML = rows.length ? rows.map(l => {
         const v = l.hours[hrSlot];
-        return `<tr><td><strong>${esc(l.line)}</strong></td><td>${esc(l.style)}</td><td>${l.fc > 0 ? esc(fmtN(l.targets[hrSlot])) : '<span style="color:var(--muted);">no forecast</span>'}</td>
+        return `<tr><td><strong>${esc(l.line)}</strong></td>${planIn(l)}<td>${smvCell(l)}</td><td>${l.fc > 0 ? esc(fmtN(l.targets[hrSlot])) : '<span style="color:var(--muted);">enter Forecast</span>'}</td>
           <td><input type="text" inputmode="numeric" data-hrpcs="${esc(l.line)}" data-was="${v == null ? '' : v}" value="${v == null ? '' : v}" style="width:110px;" /></td>
-          <td>${esc(fmtN(l.total))}</td><td>${l.fc > 0 ? esc(fmtN(l.fc)) : ''}</td></tr>`;
-      }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lines with a Forecast yet. Enter TM, SMV and Forecast in Industrial Engineering > TM Allocation and Forecast, or tick "Show lines with no Forecast".</td></tr>';
-      $('hrSheetHead').innerHTML = '<tr><th>Line</th><th>Style</th>' + d.slots.map((s, k) => `<th class="${k === d.currentSlot ? 'now' : ''}">${k + 1}.<br>${esc(s.label)}</th>`).join('') + '<th>Total</th><th>Day target</th></tr>';
-      $('hrSheetBody').innerHTML = rows.length ? rows.map(l => `<tr><td><strong>${esc(l.line)}</strong></td><td>${esc(l.style)}</td>` + d.slots.map((s, k) => {
+          <td>${esc(fmtN(l.total))}</td></tr>`;
+      }).join('') : '<tr><td colspan="7" style="color:var(--muted);">No lines to show. Enter the TM in TM Allocation, or tick "Show lines with no Forecast".</td></tr>';
+      $('hrSheetHead').innerHTML = '<tr><th>Line</th><th>Style</th><th>Forecast</th>' + d.slots.map((s, k) => `<th class="${k === d.currentSlot ? 'now' : ''}">${k + 1}.<br>${esc(s.label)}</th>`).join('') + '<th>Total</th></tr>';
+      $('hrSheetBody').innerHTML = rows.length ? rows.map(l => `<tr><td><strong>${esc(l.line)}</strong></td>${planIn(l)}` + d.slots.map((s, k) => {
         const v = l.hours[k];
         return `<td><input type="text" inputmode="numeric" data-hrcell="${esc(l.line)}|${k}" data-was="${v == null ? '' : v}" value="${v == null ? '' : v}" title="${l.fc > 0 ? 'target ' + esc(fmtN(l.targets[k])) : 'no forecast'}" /></td>`;
-      }).join('') + `<td>${esc(fmtN(l.total))}</td><td>${l.fc > 0 ? esc(fmtN(l.fc)) : ''}</td></tr>`).join('') : '<tr><td colspan="30" style="color:var(--muted);">No lines to show.</td></tr>';
+      }).join('') + `<td>${esc(fmtN(l.total))}</td></tr>`).join('') : '<tr><td colspan="30" style="color:var(--muted);">No lines to show.</td></tr>';
       hrDirty = false;
     }
     async function loadHourly(keepSlot) {
@@ -3086,15 +3082,20 @@
       } catch (e) { toast(e.message); }
     }
     async function hrSave() {
-      const entries = [];
+      const entries = [], plans = {};
+      const root = hrMode === 'sheet' ? '#hrSheetBody' : '#hrBody';
+      document.querySelectorAll(root + ' [data-hrstyle]').forEach(i => { if (i.value.trim().toUpperCase() !== i.dataset.was) (plans[i.dataset.hrstyle] = plans[i.dataset.hrstyle] || { line: i.dataset.hrstyle }).style = i.value.trim(); });
+      document.querySelectorAll(root + ' [data-hrfc]').forEach(i => { if (i.value.trim() !== i.dataset.was) (plans[i.dataset.hrfc] = plans[i.dataset.hrfc] || { line: i.dataset.hrfc }).fc = i.value.trim().replace(/,/g, ''); });
       if (hrMode === 'sheet') document.querySelectorAll('#hrSheetBody [data-hrcell]').forEach(i => { if (i.value.trim() !== i.dataset.was) { const p = i.dataset.hrcell.split('|'); entries.push({ line: p[0], slot: +p[1], pcs: i.value.trim() }); } });
       else document.querySelectorAll('#hrBody [data-hrpcs]').forEach(i => { if (i.value.trim() !== i.dataset.was) entries.push({ line: i.dataset.hrpcs, slot: hrSlot, pcs: i.value.trim() }); });
-      if (!entries.length) { setMsg('hrMsg', 'err', 'Nothing was changed.'); return; }
+      const planList = Object.keys(plans).map(k => plans[k]);
+      if (!entries.length && !planList.length) { setMsg('hrMsg', 'err', 'Nothing was changed.'); return; }
       await guarded($('hrSave'), async () => {
         try {
-          hrData = await api('hourlySave', { date: $('hrDate').value, entries: entries });
+          if (planList.length) hrData = await api('hourlyPlanSave', { plans: planList });
+          if (entries.length) hrData = await api('hourlySave', { date: $('hrDate').value, entries: entries });
           hrDirty = false; renderHr();
-          setMsg('hrMsg', 'ok', '<strong>Saved</strong> ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + '. The board shows it within a few seconds.');
+          setMsg('hrMsg', 'ok', '<strong>Saved</strong>' + (planList.length ? ' ' + planList.length + ' line plan(s)' : '') + (entries.length ? ' ' + entries.length + ' number(s)' : '') + '. The board shows it within a few seconds.');
           const first = document.querySelector(hrMode === 'sheet' ? '#hrSheetBody [data-hrcell]' : '#hrBody [data-hrpcs]'); if (first) first.focus();
         } catch (e) { setMsg('hrMsg', 'err', esc(e.message)); }
       });
@@ -3109,7 +3110,7 @@
       const d = tbData; if (!d) return;
       const sel = $('tbLine'); let mine = ''; try { mine = localStorage.getItem('hrTabLine') || ''; } catch (e) {}
       const keepSel = sel.value || mine;
-      const ls = d.lines.filter(l => l.fc > 0 || l.lastSlot >= 0 || l.line === keepSel);
+      const ls = d.lines.filter(l => l.fc > 0 || l.tm > 0 || l.lastSlot >= 0 || l.line === keepSel);
       sel.innerHTML = ls.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); if (ls.some(l => l.line === keepSel)) sel.value = keepSel;
       const l = d.lines.find(x => x.line === sel.value); if (!l) { $('tbInfo').textContent = 'No lines with a Forecast yet.'; $('tbHours').innerHTML = ''; return; }
       const cur = d.currentSlot < 0 ? 0 : Math.min(d.currentSlot, d.slots.length - 1);
@@ -3141,11 +3142,8 @@
       $('efStart').value = d.shift.start; $('efEnd').value = d.shift.end;
       $('efStamp').textContent = d.updatedAt ? `(last saved ${fmtDT(d.updatedAt)} by ${d.updatedBy})` : '(not saved yet)';
       $('efBody').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td><strong>${esc(l.line)}</strong></td>
-        <td><input type="text" data-efst="${esc(l.line)}" value="${esc(l.style)}" style="width:150px;" /></td>
         <td><input type="text" inputmode="numeric" data-eftm="${esc(l.line)}" value="${esc(l.ops)}" style="width:80px;" /></td>
-        <td><input type="text" inputmode="decimal" data-efsmv="${esc(l.line)}" value="${esc(l.smv)}" style="width:90px;" /></td>
-        <td><input type="text" inputmode="numeric" data-effc="${esc(l.line)}" value="${esc(l.fc)}" style="width:110px;" /></td>
-        <td class="ef-av"></td><td class="ef-em"></td><td class="ef-pe" style="font-weight:700;"></td></tr>`).join('') : '<tr><td colspan="8" style="color:var(--muted);">No production lines.</td></tr>';
+        <td class="ef-av"></td></tr>`).join('') : '<tr><td colspan="3" style="color:var(--muted);">No production lines.</td></tr>';
       efCalc(); efLock();
     }
     async function loadEff() {
@@ -3153,12 +3151,11 @@
       try { efData = await api('effInputGet'); renderEff(); } catch (e) { toast(e.message); }
     }
     async function efSave() {
-      const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => { const g = k => tr.querySelector('[data-' + k + ']'); const e = g('eftm');
-        return { line: e.dataset.eftm, style: g('efst').value.trim(), ops: e.value.trim(), smv: g('efsmv').value.trim().replace(',', '.'), fc: g('effc').value.trim() }; });
+      const lines = Array.from(document.querySelectorAll('#efBody tr')).map(tr => { const e = tr.querySelector('[data-eftm]'); return { line: e.dataset.eftm, ops: e.value.trim() }; });
       await guarded($('efSave'), async () => {
         try {
           efData = await api('effInputSave', { lines: lines, shift: { start: $('efStart').value, end: $('efEnd').value } });
-          efEdit = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The Efficiency dashboard uses these numbers now.');
+          efEdit = false; renderEff(); setMsg('efMsg', 'ok', '<strong>Saved.</strong> The dashboards use these TM numbers now.');
         } catch (e) { setMsg('efMsg', 'err', esc(e.message)); }
       });
       efLock();
@@ -3667,7 +3664,7 @@
       $('hrWrap').addEventListener('keydown', e => {                // Enter / arrow down = next line, arrow up = previous line (same column)
         if (!/^(Enter|ArrowDown|ArrowUp)$/.test(e.key) || !e.target.matches('input')) return;
         e.preventDefault();
-        const col = 'data-hrpcs';
+        const col = ['data-hrfc', 'data-hrstyle'].find(c => e.target.hasAttribute(c)) || 'data-hrpcs';
         const all = Array.from(document.querySelectorAll('#hrBody [' + col + ']')), i = all.indexOf(e.target), n = all[e.key === 'ArrowUp' ? i - 1 : i + 1];
         if (n) { n.focus(); n.select(); }
       });
@@ -3679,12 +3676,6 @@
         const n = next.children[idx].querySelector('input'); if (n) { n.focus(); n.select && n.select(); }
       });
       $('ieFilter').addEventListener('change', renderIe); $('ieSearch').addEventListener('input', renderIe); $('ieRefresh').addEventListener('click', loadIeSmv);
-      $('plStyle').addEventListener('change', () => {                          // same Style No already has an SMV in Planning: fill it
-        if (planEdit || $('plSmv').value.trim()) return;
-        const st = $('plStyle').value.trim().toUpperCase(); if (!st) return;
-        const m = planRows.find(p => String(p.styleNo).toUpperCase() === st && String(p.smv || '').trim() !== '');
-        if (m) $('plSmv').value = m.smv;
-      });
       $('trBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-trdone]'); if (b) trSet(true, b.dataset.trdone); });
       $('trBody').addEventListener('change', ev => {
         const k = ev.target.dataset && ev.target.dataset.trkey;
