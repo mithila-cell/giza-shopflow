@@ -346,6 +346,25 @@
       #tab-planning .card, #tab-planned .card { padding: 12px 14px; margin-bottom: 8px; }
       #tab-planned .card-title { margin-bottom: 8px; }
       #tab-planned .table-wrap { max-height: calc(100vh - 226px); overflow: auto; }
+      #hrSheetWrap { max-height: calc(100vh - 300px); overflow: auto; }
+      #hrSheetWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--panel, #12161c); font-size: 11px; white-space: nowrap; }
+      #hrSheetWrap td, #hrSheetWrap th { padding: 2px 4px; text-align: center; }
+      #hrSheetWrap td:first-child, #hrSheetWrap th:first-child { position: sticky; left: 0; background: var(--panel, #12161c); z-index: 1; text-align: left; padding-left: 8px; }
+      #hrSheetWrap input { width: 58px; height: 30px; padding: 2px 4px; text-align: center; }
+      #hrSheetWrap th.now { color: #5aa7ff; }
+      .hr-mode { display: inline-flex; gap: 0; }
+      .hr-mode button { border-radius: 0; }
+      .hr-mode button.on { background: #27406b; color: #fff; }
+      #tab-hrtab .tb-wrap { max-width: 720px; margin: 0 auto; }
+      #tab-hrtab .tb-big { font-size: 20px; font-weight: 700; }
+      #tab-hrtab .tb-input { font-size: 44px; height: 84px; text-align: center; width: 100%; font-weight: 700; }
+      #tab-hrtab .tb-save { font-size: 24px; height: 70px; width: 100%; margin-top: 10px; }
+      #tab-hrtab .tb-hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+      #tab-hrtab .tb-h { border: 1px solid #3b4252; border-radius: 8px; padding: 8px 4px; text-align: center; background: transparent; color: inherit; font-size: 14px; }
+      #tab-hrtab .tb-h b { display: block; font-size: 18px; }
+      #tab-hrtab .tb-h.ok { background: #1f9a4c; color: #fff; border-color: #1f9a4c; } #tab-hrtab .tb-h.bad { background: #e8695f; color: #fff; border-color: #e8695f; }
+      #tab-hrtab .tb-h.run { border-color: #5aa7ff; box-shadow: 0 0 0 2px #5aa7ff inset; } #tab-hrtab .tb-h.on { outline: 3px solid #5aa7ff; }
+      #tab-hrtab .tb-h:disabled { opacity: .45; }
       #hrWrap { max-height: calc(100vh - 330px); overflow: auto; }
       #hrWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--panel, #12161c); }
       #hrWrap td, #hrWrap th { padding: 3px 8px; }
@@ -626,6 +645,7 @@
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
     <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation and Forecast</button>
     <button class="tab-btn" data-tab="hourly" data-dept="production">Hourly Production</button>
+    <button class="tab-btn" data-tab="hrtab" data-dept="production">Line Tablet</button>
     <button class="tab-btn" data-tab="dashtv" data-dept="dash">WIP Monitor</button>
     <button class="tab-btn" data-tab="dashdifot" data-dept="dash">DIFOT</button>
     <button class="tab-btn" data-tab="dashsub" data-dept="dash">Sub Stores</button>
@@ -828,7 +848,7 @@
     <section id="tab-hourly" class="tab-pane">
       <div class="card">
         <div class="card-title"><span>Hourly Production <span id="hrStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
-          <span style="display:flex; gap:8px; align-items:center;"><button class="btn-success btn-sm" id="hrSave" type="button">Save</button></span>
+          <span style="display:flex; gap:8px; align-items:center;"><span class="hr-mode"><button class="btn-sm on" id="hrModeHour" type="button">By hour</button><button class="btn-sm" id="hrModeSheet" type="button">Full sheet</button></span><button class="btn-success btn-sm" id="hrSave" type="button">Save</button></span>
         </div>
         <div id="hrMsg"></div>
         <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end;">
@@ -840,11 +860,23 @@
         <div class="hr-slots" id="hrSlots"></div>
         <div class="table-wrap" id="hrWrap">
           <table>
-            <thead><tr><th>Line No</th><th>Style No</th><th>Target this hour</th><th>Pcs this hour</th><th>Day so far</th><th>Day target</th><th>AQL count (day)</th></tr></thead>
+            <thead><tr><th>Line No</th><th>Style No</th><th>Target this hour</th><th>Pcs this hour</th><th>Day so far</th><th>Day target</th></tr></thead>
             <tbody id="hrBody"></tbody>
           </table>
         </div>
+        <div class="table-wrap hidden" id="hrSheetWrap"><table><thead id="hrSheetHead"></thead><tbody id="hrSheetBody"></tbody></table></div>
       </div>
+    </section>
+    <section id="tab-hrtab" class="tab-pane">
+      <div class="card"><div class="tb-wrap">
+        <div class="card-title"><span>Line Tablet <span id="tbStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span></div>
+        <div id="tbMsg"></div>
+        <label style="font-size:12px; color:var(--muted);">My line<select id="tbLine" style="display:block; width:100%; height:48px; font-size:20px;"></select></label>
+        <div id="tbInfo" class="tb-big" style="margin:10px 0 0;"></div>
+        <div class="tb-hours" id="tbHours"></div>
+        <input type="text" inputmode="numeric" id="tbPcs" class="tb-input" placeholder="Pcs" autocomplete="off" />
+        <button type="button" class="btn-success tb-save" id="tbSave">Save</button>
+      </div></div>
     </section>
     <section id="tab-effin" class="tab-pane">
       <div class="card">
@@ -2962,24 +2994,34 @@
     /* ================= HOURLY PRODUCTION (pcs per hour per line) ================= */
     let hrData = null, hrSlot = 0, hrDirty = false;
     function hrToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    let hrMode = 'hour';
+    function hrRows() {
+      const d = hrData, sel = $('hrLine'), keep = sel.value;
+      sel.innerHTML = '<option value="">All lines</option>' + d.lines.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); sel.value = keep;
+      const all = $('hrAll').checked, one = sel.value;
+      return d.lines.filter(l => one ? l.line === one : (all || l.active || l.lastSlot >= 0));
+    }
     function renderHr() {
       const d = hrData; if (!d) return;
       $('hrStamp').textContent = '(' + d.shift.start + ' - ' + d.shift.end + ', ' + d.slots.length + ' hours)';
+      $('hrModeHour').classList.toggle('on', hrMode === 'hour'); $('hrModeSheet').classList.toggle('on', hrMode === 'sheet');
+      $('hrSlots').classList.toggle('hidden', hrMode !== 'hour'); $('hrWrap').classList.toggle('hidden', hrMode !== 'hour'); $('hrSheetWrap').classList.toggle('hidden', hrMode !== 'sheet');
       $('hrSlots').innerHTML = d.slots.map((s, k) => {
         const has = d.lines.some(l => l.hours[k] != null);
         return `<button type="button" class="hr-slot${k === hrSlot ? ' on' : ''}${has ? ' has' : ''}${k === d.currentSlot ? ' now' : ''}" data-hrslot="${k}"><b>${k + 1}.</b>${esc(s.label)}</button>`;
       }).join('');
-      const sel = $('hrLine'), keep = sel.value;
-      sel.innerHTML = '<option value="">All lines</option>' + d.lines.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); sel.value = keep;
-      const all = $('hrAll').checked, one = sel.value;
-      let rows = d.lines.filter(l => one ? l.line === one : (all || l.active || l.lastSlot >= 0));
+      const rows = hrRows();
       $('hrBody').innerHTML = rows.length ? rows.map(l => {
         const v = l.hours[hrSlot];
         return `<tr><td><strong>${esc(l.line)}</strong></td><td>${esc(l.style)}</td><td>${l.fc > 0 ? esc(fmtN(l.targets[hrSlot])) : '<span style="color:var(--muted);">no forecast</span>'}</td>
           <td><input type="text" inputmode="numeric" data-hrpcs="${esc(l.line)}" data-was="${v == null ? '' : v}" value="${v == null ? '' : v}" style="width:110px;" /></td>
-          <td>${esc(fmtN(l.total))}</td><td>${l.fc > 0 ? esc(fmtN(l.fc)) : ''}</td>
-          <td><input type="text" inputmode="numeric" data-hraql="${esc(l.line)}" data-was="${l.aql == null ? '' : l.aql}" value="${l.aql == null ? '' : l.aql}" style="width:90px;" /></td></tr>`;
-      }).join('') : '<tr><td colspan="7" style="color:var(--muted);">No lines with a Forecast yet. Enter TM, SMV and Forecast in Industrial Engineering > TM Allocation and Forecast, or tick "Show lines with no Forecast".</td></tr>';
+          <td>${esc(fmtN(l.total))}</td><td>${l.fc > 0 ? esc(fmtN(l.fc)) : ''}</td></tr>`;
+      }).join('') : '<tr><td colspan="6" style="color:var(--muted);">No lines with a Forecast yet. Enter TM, SMV and Forecast in Industrial Engineering > TM Allocation and Forecast, or tick "Show lines with no Forecast".</td></tr>';
+      $('hrSheetHead').innerHTML = '<tr><th>Line</th><th>Style</th>' + d.slots.map((s, k) => `<th class="${k === d.currentSlot ? 'now' : ''}">${k + 1}.<br>${esc(s.label)}</th>`).join('') + '<th>Total</th><th>Day target</th></tr>';
+      $('hrSheetBody').innerHTML = rows.length ? rows.map(l => `<tr><td><strong>${esc(l.line)}</strong></td><td>${esc(l.style)}</td>` + d.slots.map((s, k) => {
+        const v = l.hours[k];
+        return `<td><input type="text" inputmode="numeric" data-hrcell="${esc(l.line)}|${k}" data-was="${v == null ? '' : v}" value="${v == null ? '' : v}" title="${l.fc > 0 ? 'target ' + esc(fmtN(l.targets[k])) : 'no forecast'}" /></td>`;
+      }).join('') + `<td>${esc(fmtN(l.total))}</td><td>${l.fc > 0 ? esc(fmtN(l.fc)) : ''}</td></tr>`).join('') : '<tr><td colspan="30" style="color:var(--muted);">No lines to show.</td></tr>';
       hrDirty = false;
     }
     async function loadHourly(keepSlot) {
@@ -2992,17 +3034,53 @@
       } catch (e) { toast(e.message); }
     }
     async function hrSave() {
-      const entries = [], aql = [];
-      document.querySelectorAll('#hrBody [data-hrpcs]').forEach(i => { if (i.value.trim() !== i.dataset.was) entries.push({ line: i.dataset.hrpcs, slot: hrSlot, pcs: i.value.trim() }); });
-      document.querySelectorAll('#hrBody [data-hraql]').forEach(i => { if (i.value.trim() !== i.dataset.was) aql.push({ line: i.dataset.hraql, aql: i.value.trim() }); });
-      if (!entries.length && !aql.length) { setMsg('hrMsg', 'err', 'Nothing was changed.'); return; }
+      const entries = [];
+      if (hrMode === 'sheet') document.querySelectorAll('#hrSheetBody [data-hrcell]').forEach(i => { if (i.value.trim() !== i.dataset.was) { const p = i.dataset.hrcell.split('|'); entries.push({ line: p[0], slot: +p[1], pcs: i.value.trim() }); } });
+      else document.querySelectorAll('#hrBody [data-hrpcs]').forEach(i => { if (i.value.trim() !== i.dataset.was) entries.push({ line: i.dataset.hrpcs, slot: hrSlot, pcs: i.value.trim() }); });
+      if (!entries.length) { setMsg('hrMsg', 'err', 'Nothing was changed.'); return; }
       await guarded($('hrSave'), async () => {
         try {
-          hrData = await api('hourlySave', { date: $('hrDate').value, entries: entries, aql: aql });
+          hrData = await api('hourlySave', { date: $('hrDate').value, entries: entries });
           hrDirty = false; renderHr();
-          setMsg('hrMsg', 'ok', '<strong>Saved</strong> hour ' + (hrSlot + 1) + ' (' + esc(hrData.slots[hrSlot].label) + '): ' + entries.length + ' line(s). The board shows it within a few seconds.');
-          const first = document.querySelector('#hrBody [data-hrpcs]'); if (first) first.focus();
+          setMsg('hrMsg', 'ok', '<strong>Saved</strong> ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + '. The board shows it within a few seconds.');
+          const first = document.querySelector(hrMode === 'sheet' ? '#hrSheetBody [data-hrcell]' : '#hrBody [data-hrpcs]'); if (first) first.focus();
         } catch (e) { setMsg('hrMsg', 'err', esc(e.message)); }
+      });
+    }
+    // ---- Line Tablet: one line, the running hour (and the hour before it), big controls
+    let tbSlot = -1, tbData = null;
+    async function loadTb(keep) {
+      if ($('tbPcs') === document.activeElement && $('tbPcs').value) return;           // never wipe what is being typed
+      try { tbData = await api('hourlyGet', { date: hrToday() }); renderTb(keep); } catch (e) { toast(e.message); }
+    }
+    function renderTb(keep) {
+      const d = tbData; if (!d) return;
+      const sel = $('tbLine'); let mine = ''; try { mine = localStorage.getItem('hrTabLine') || ''; } catch (e) {}
+      const keepSel = sel.value || mine;
+      const ls = d.lines.filter(l => l.fc > 0 || l.lastSlot >= 0 || l.line === keepSel);
+      sel.innerHTML = ls.map(l => `<option value="${esc(l.line)}">${esc(l.line)}</option>`).join(''); if (ls.some(l => l.line === keepSel)) sel.value = keepSel;
+      const l = d.lines.find(x => x.line === sel.value); if (!l) { $('tbInfo').textContent = 'No lines with a Forecast yet.'; $('tbHours').innerHTML = ''; return; }
+      const cur = d.currentSlot < 0 ? 0 : Math.min(d.currentSlot, d.slots.length - 1);
+      if (!keep || tbSlot < 0 || tbSlot > cur || tbSlot < cur - 1) tbSlot = cur;
+      $('tbStamp').textContent = '(' + d.date + ')';
+      $('tbInfo').innerHTML = `${esc(l.line)}${l.style ? ' · ' + esc(l.style) : ''}<br>Hour ${tbSlot + 1} (${esc(d.slots[tbSlot].label)}) target: <span style="color:#5aa7ff;">${l.fc > 0 ? esc(fmtN(l.targets[tbSlot])) : '-'}</span>`;
+      $('tbHours').innerHTML = d.slots.map((s, k) => {
+        const v = l.hours[k], t = l.targets[k], fin = k < d.currentSlot || d.currentSlot >= d.slots.length;
+        const st = fin && l.fc > 0 ? (v != null && v >= t ? ' ok' : ' bad') : '';
+        const can = k === cur || k === cur - 1;
+        return `<button type="button" class="tb-h${st}${k === d.currentSlot ? ' run' : ''}${k === tbSlot ? ' on' : ''}" data-tbslot="${k}" ${can ? '' : 'disabled'}><b>${k + 1}.</b>${v == null ? '-' : esc(fmtN(v))}</button>`;
+      }).join('');
+      const v = l.hours[tbSlot]; $('tbPcs').value = v == null ? '' : v; $('tbPcs').dataset.was = v == null ? '' : v;
+    }
+    async function tbSave() {
+      const l = $('tbLine').value, pcs = $('tbPcs').value.trim();
+      if (pcs === ($('tbPcs').dataset.was || '')) { setMsg('tbMsg', 'err', 'Nothing was changed.'); return; }
+      await guarded($('tbSave'), async () => {
+        try {
+          tbData = await api('hourlySave', { date: hrToday(), entries: [{ line: l, slot: tbSlot, pcs: pcs }] });
+          $('tbPcs').blur(); renderTb(true);
+          setMsg('tbMsg', 'ok', '<strong>Saved</strong> hour ' + (tbSlot + 1) + ': ' + esc(pcs || 'cleared'));
+        } catch (e) { setMsg('tbMsg', 'err', esc(e.message)); }
       });
     }
     function renderEff() {
@@ -3062,7 +3140,7 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, hourly: loadHourly, deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, hourly: loadHourly, hrtab: () => loadTb(false), deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
     const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
@@ -3213,7 +3291,7 @@
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'hrtab' ? has('hourly') : btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
@@ -3499,6 +3577,7 @@
       $('trSelNew').addEventListener('click', () => { trGroups.forEach(g => { if (!g.printedAt) trSelected.add(g.key); }); document.querySelectorAll('#trBody [data-trkey]').forEach(c => { c.checked = trSelected.has(c.dataset.trkey); }); trBar(); });
       $('trTag').addEventListener('click', trPrintTags);
       setInterval(() => { if (session && !document.hidden && $('tab-trims').classList.contains('active')) loadTrims(); }, 60000);
+      setInterval(() => { if (session && !document.hidden && $('tab-hrtab').classList.contains('active')) loadTb(true); }, 60000);
       $('trSearch').addEventListener('keydown', ev => { if (ev.key === 'Enter') loadTrims(); });
       $('trReady').addEventListener('click', () => trSet(true));
       $('trNotReady').addEventListener('click', () => trSet(false));
@@ -3515,10 +3594,24 @@
       $('hrLine').addEventListener('change', () => { hrDirty = false; renderHr(); });
       $('hrAll').addEventListener('change', () => { hrDirty = false; renderHr(); });
       $('hrBody').addEventListener('input', () => { hrDirty = true; });
+      $('hrSheetBody').addEventListener('input', () => { hrDirty = true; });
+      $('hrModeHour').addEventListener('click', () => { hrMode = 'hour'; hrDirty = false; renderHr(); });
+      $('hrModeSheet').addEventListener('click', () => { hrMode = 'sheet'; hrDirty = false; renderHr(); });
+      $('hrSheetWrap').addEventListener('keydown', e => {            // Enter / arrow down = next line, arrow up = previous line, left / right = next hour
+        if (!e.target.matches('input')) return;
+        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault(); const td = e.target.closest('td'), tr = td.parentElement, idx = Array.prototype.indexOf.call(tr.children, td);
+          const nx = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling; const n = nx && nx.children[idx].querySelector('input'); if (n) { n.focus(); n.select(); }
+        }
+      });
+      $('tbLine').addEventListener('change', () => { try { localStorage.setItem('hrTabLine', $('tbLine').value); } catch (e) {} tbSlot = -1; renderTb(false); });
+      $('tbHours').addEventListener('click', e => { const b = e.target.closest('[data-tbslot]'); if (!b || b.disabled) return; tbSlot = +b.dataset.tbslot; renderTb(true); $('tbPcs').focus(); $('tbPcs').select(); });
+      $('tbSave').addEventListener('click', tbSave);
+      $('tbPcs').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tbSave(); } });
       $('hrWrap').addEventListener('keydown', e => {                // Enter / arrow down = next line, arrow up = previous line (same column)
         if (!/^(Enter|ArrowDown|ArrowUp)$/.test(e.key) || !e.target.matches('input')) return;
         e.preventDefault();
-        const col = e.target.hasAttribute('data-hraql') ? 'data-hraql' : 'data-hrpcs';
+        const col = 'data-hrpcs';
         const all = Array.from(document.querySelectorAll('#hrBody [' + col + ']')), i = all.indexOf(e.target), n = all[e.key === 'ArrowUp' ? i - 1 : i + 1];
         if (n) { n.focus(); n.select(); }
       });

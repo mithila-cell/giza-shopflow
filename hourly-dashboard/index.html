@@ -71,7 +71,7 @@
       if (active && i % 4 === 1) hours[done] = Math.round(tg[done] * (0.4 + rnd(i, 9) * 0.5));   // running hour: some already entered
       const cumPcs = hours.reduce((a, v) => a + (v || 0), 0), cumPlan = tg.slice(0, done).reduce((a, v) => a + v, 0);
       const earned = Math.round(cumPcs * smv), avail = tm * 60 * done;
-      lines.push({ line: 'B' + i, style: '', tm, smv, fc, active, targets: tg, hours, aql: active && i % 3 === 0 ? 10 + i : null, total: cumPcs, cumPcs, cumPlan, earned,
+      lines.push({ line: 'B' + i, style: '', tm, smv, fc, active, targets: tg, hours, total: cumPcs, cumPcs, cumPlan, earned,
         avail, eff: active && avail ? Math.round(earned * 100 / avail) : null, varPcs: active ? cumPcs - cumPlan : null, varMin: active ? Math.round((cumPcs - cumPlan) * smv) : null, lastSlot: active ? done - 1 : -1 });
     }
     const act = lines.filter(l => l.active), sum = f => act.reduce((a, x) => a + f(x), 0);
@@ -98,7 +98,7 @@
     const nCols = L.length;
     const b = $('board');
     b.style.gridTemplateColumns = 'minmax(100px,1.3fr) repeat(' + nCols + ', 1fr) minmax(70px,1.15fr)';
-    b.style.gridTemplateRows = '1fr repeat(' + N + ', 2.1fr) repeat(7, .75fr)';
+    b.style.gridTemplateRows = '1fr repeat(' + N + ', 2.1fr) repeat(6, .8fr)';
     let h = '<div class="c h"></div>' + L.map(l => '<div class="c h">' + esc(l.line) + '</div>').join('') + '<div class="c h t">TOTAL</div>';
     for (let k = 0; k < N; k++) {
       h += '<div class="c lab' + (k === cur ? ' cur' : '') + '" style="' + PH + '" title="' + esc(S[k].label) + '">' + (k + 1) + '.</div>';
@@ -118,14 +118,12 @@
       const t = tot; h += '<div class="c sum tot ' + (t.c || '') + '">' + t.t + '</div>';
     };
     const effC = e => e == null ? 'na' : e >= EFF_TARGET ? 'pos' : 'neg';
-    const aqlSum = L.reduce((a, l) => a + (l.aql || 0), 0);
     row('Efficiency :', l => ({ t: l.eff == null ? '-' : l.eff + '<small style="font-size:.6em">%</small>', c: effC(l.eff) }), { t: P.eff == null ? '-' : P.eff + '<small style="font-size:.6em">%</small>', c: effC(P.eff) });
     row('Cum Min :', l => ({ t: l.lastSlot >= 0 ? fmt(l.earned) : '-' }), { t: P.cumMin ? fmt(P.cumMin) : '-' }, 'cm');
     row('Cum Plan:', l => ({ t: l.lastSlot >= 0 ? fmt(l.cumPlan) : '-' }), { t: P.cumPlan ? fmt(P.cumPlan) : '-' });
     row('Daily Plan :', l => ({ t: l.fc > 0 ? fmt(l.fc) : '-' }), { t: P.dailyPlan ? fmt(P.dailyPlan) : '-' });
     row('Variance(Pcs):', l => ({ t: l.varPcs == null ? '-' : sgn(l.varPcs), c: sgnCls(l.varPcs) }), { t: P.cumPcs || P.cumPlan ? sgn(P.varPcs) : '-', c: sgnCls(P.cumPcs || P.cumPlan ? P.varPcs : null) });
     row('Variance(Min):', l => ({ t: l.varMin == null ? '-' : sgn(l.varMin), c: sgnCls(l.varMin) }), { t: P.cumPcs || P.cumPlan ? sgn(P.varMin) : '-', c: sgnCls(P.cumPcs || P.cumPlan ? P.varMin : null) });
-    row('AQL Count:', l => ({ t: l.aql == null ? '-' : fmt(l.aql) }), { t: aqlSum ? fmt(aqlSum) : '-' });
     b.innerHTML = h;
   }
   function setSt(t, ok) { const e = $('st'); e.textContent = t; e.className = 'st' + (ok ? '' : ' bad'); $('corner').classList.toggle('show', !ok); }
