@@ -435,7 +435,7 @@
             <label class="perm-check"><input type="checkbox" value="reprint" /> Reprint</label>
             <label class="perm-check"><input type="checkbox" value="register" /> Summary</label>
             <label class="perm-check"><input type="checkbox" value="shipment" /> Shipment Confirmation</label>
-            <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, Operators)</label>
+            <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, TM Allocation)</label>
             <label class="perm-check"><input type="checkbox" value="deliv" /> Change Delivery Date</label>
           </div>
           <label class="perm-check" style="margin-top:8px; border-color:var(--warn);"><input type="checkbox" id="newReadOnly" /> <strong>READ ONLY user</strong> (can open the ticked screens but cannot change anything, except in the screens ticked below)</label>
@@ -611,7 +611,7 @@
     <button class="tab-btn" data-tab="correct" data-dept="actions">Correct a wrong 2nd entry</button>
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
-    <button class="tab-btn" data-tab="effin" data-dept="ie">Operators and Forecast</button>
+    <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation and Forecast</button>
     <button class="tab-btn" data-tab="regcut" data-dept="reports">Waiting for Line In</button>
     <button class="tab-btn" data-tab="regwip" data-dept="reports">Line WIP</button>
     <button class="tab-btn" data-tab="regpack" data-dept="reports">Packing In Summary</button>
@@ -808,7 +808,7 @@
     <!-- INDUSTRIAL ENGINEERING: line sheet (Style, TM, SMV, Forecast pcs) for the Efficiency dashboard -->
     <section id="tab-effin" class="tab-pane">
       <div class="card">
-        <div class="card-title"><span>Operators and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
+        <div class="card-title"><span>TM Allocation and Forecast <span id="efStamp" style="font-size:12px; color:var(--muted); font-weight:500;"></span></span>
           <span style="display:flex; gap:8px; align-items:center;"><button class="btn-ghost btn-sm" id="efEdit" type="button">Edit</button><button class="btn-success btn-sm" id="efSave" type="button">Save</button></span>
         </div>
         <div id="efMsg"></div>
