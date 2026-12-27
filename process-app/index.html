@@ -3095,7 +3095,9 @@
       $('loginError').innerHTML = message ? `<div class="alert alert-warn">${esc(message)}</div>` : '';     // a short note on the login screen only, never a popup window
     }
 
+    let IS_ADMIN = false;       // set/deploy warnings (version, Sheet problem, old server code) are for the admin only
     function applyUser(user) {
+      IS_ADMIN = !!user.isAdmin;
       $('currentUserBadge').classList.remove('hidden');
       $('currentUserName').textContent = user.username;
       $('currentUserDesig').textContent = user.role || '';
@@ -3240,6 +3242,7 @@
       const el = $('serverStatus');
       try {
         const r = await api('ping');
+        if (!IS_ADMIN) { el.innerHTML = ''; return; }
         if (r.version !== EXPECTED_API_VERSION) {
           const newer = String(r.version) > String(EXPECTED_API_VERSION);
           el.innerHTML = '<div class="alert alert-warn">Versions do not match: Google server = ' + esc(r.version) + ', this page = ' + esc(EXPECTED_API_VERSION) + '. ' + (newer
@@ -3249,6 +3252,7 @@
           el.innerHTML = `<div class="alert alert-warn">Google Sheet problem: ${esc(r.problem)}</div>`; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
         } else { el.innerHTML = ''; }
       } catch (e) {
+        if (!IS_ADMIN && /Unknown action/i.test(e.message)) { el.innerHTML = ''; return; }
         el.innerHTML = /Unknown action/i.test(e.message)
           ? `<div class="alert alert-warn"><strong>Server code is OLD.</strong> Paste the new Code.gs into Apps Script, then Deploy → Manage deployments → ✏️ → Version: <strong>New version</strong> → Deploy. (Saving alone does not update the web app.)</div>`
           : `<div class="alert alert-err">Cannot reach server: ${esc(e.message)}</div>`; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
