@@ -5,32 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HOURLY PRODUCTION BOARD</title>
 <style>
-  :root { --bg:#111a2e; --tile:#232d44; --now:#3d4a68; --ok:#2f7d4f; --bad:#a8383b; --gold:#d9b45a; --idx:#8fb3e8; --txt:#f1f5fb; --mut:#9fb0cf; --sum:#0a1020; --blue:#1f4f8a; }
+    :root { --bg:#222222; --tile:#3a3a3a; --now:#7a7a7a; --ok:#1f9a4c; --bad:#e8695f; --gold:#f2c14e; --idx:#7fb2e5; --txt:#fff; --mut:#a9a9a9; --blue:#2b8fd6; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--txt); font-family: Arial, Helvetica, sans-serif; }
-  body { display: flex; flex-direction: column; padding: 8px 12px 6px; gap: 6px; }
-  header { display: flex; align-items: center; gap: 14px; height: 36px; flex: none; }
-  header h1 { font-size: 20px; font-weight: 800; letter-spacing: .05em; }
+  body { display: flex; flex-direction: column; padding: 8px 14px 6px; gap: 6px; }
+  header { display: flex; align-items: center; gap: 14px; height: 34px; flex: none; }
+  header h1 { font-size: 18px; font-weight: 800; letter-spacing: .05em; color: var(--gold); }
   header .sub { color: var(--mut); font-size: 13px; font-weight: 700; letter-spacing: .06em; }
   header .sp { flex: 1; }
   .st { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: #1d4d33; color: #cfeedd; letter-spacing: .05em; }
   .st.bad { background: #5a2226; color: #ffd9d9; }
   #upd { color: var(--mut); font-size: 11px; letter-spacing: .05em; }
-  #clock { font-size: 24px; font-weight: 800; }
-  button { height: 24px; padding: 0 10px; border-radius: 5px; border: 1px solid #3b5688; background: transparent; color: #cfd9ec; font-size: 11px; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
-  #board { flex: 1; min-height: 0; display: grid; gap: 3px; font-size: clamp(11px, 1.12vw, 26px); }
-  .c { display: flex; align-items: center; justify-content: center; border-radius: 3px; background: var(--tile); font-weight: 800; min-width: 0; overflow: hidden; white-space: nowrap; }
-  .c.h { background: transparent; color: var(--gold); font-size: .95em; }
-  .c.lab { justify-content: flex-start; padding-left: 6px; background: transparent; color: var(--idx); font-size: .9em; gap: 5px; }
-  .c.lab small { color: var(--mut); font-size: .62em; font-weight: 700; }
-  .c.ok { background: var(--ok); } .c.bad { background: var(--bad); } .c.now { background: var(--now); } .c.na { color: #56627f; }
-  .c.sum { background: var(--sum); }
+  #clock { font-size: 22px; font-weight: 800; }
+  button { height: 24px; padding: 0 10px; border-radius: 5px; border: 1px solid #666; background: transparent; color: #ddd; font-size: 11px; font-weight: 700; letter-spacing: .05em; cursor: pointer; }
+  #board { flex: 1; min-height: 0; display: grid; gap: 5px 5px; font-size: clamp(11px, 1.2vw, 28px); }
+  .c { display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tile); font-weight: 500; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .c.h { background: transparent; color: var(--gold); font-weight: 800; font-size: 1em; }
+  .c.h.t { color: var(--blue); }
+  .c.lab { justify-content: center; background: transparent; color: var(--idx); font-size: 1.9em; font-weight: 800; }
+  .c.ok { background: var(--ok); } .c.bad { background: var(--bad); } .c.now { background: var(--now); } .c.na { background: #3a3a3a; color: #bbb; }
+  .c.fut { background: #333; color: #bbb; }
+  .c.tot { background: var(--blue); }
+  .c.sum { background: #000; border-radius: 14px; font-weight: 500; }
   .c.sum.cm { background: var(--blue); }
-  .c.sum.lab { background: transparent; color: var(--gold); font-size: .66em; letter-spacing: .02em; white-space: normal; text-align: left; line-height: 1.1; }
-  .c.tot { background: #17213a; color: var(--gold); }
-  .pos { color: #7fd1a0; } .neg { color: #ff8f8f; } .zer { color: #fff; }
+  .c.sum.lab { background: transparent; color: var(--gold); font-size: .6em; white-space: normal; text-align: left; justify-content: flex-start; line-height: 1.1; font-weight: 500; }
+  .c.sum.tot { background: var(--blue); }
+  .c.sum.tot .pos, .c.sum.tot.pos, .c.sum.tot.neg, .c.sum.tot.zer { color: #fff; }
+  .pos { color: #4fe08a; } .neg { color: #ff3b3b; } .zer { color: #fff; }
   .msg { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; color: var(--mut); font-size: 20px; font-weight: 700; }
-  .foot { flex: none; text-align: center; color: #6d7d9f; font-size: 10px; letter-spacing: .05em; }
+  .foot { flex: none; text-align: center; color: #777; font-size: 10px; letter-spacing: .05em; }
 </style>
 </head>
 <body>
@@ -62,18 +65,18 @@
     $('sub').textContent = (d.date || '') + '  ·  ' + d.shift.start + ' - ' + d.shift.end;
     const nCols = L.length;
     const b = $('board');
-    b.style.gridTemplateColumns = 'minmax(104px,1.5fr) repeat(' + nCols + ', 1fr) minmax(70px,1.15fr)';
-    b.style.gridTemplateRows = 'repeat(' + (1 + N + 7) + ', 1fr)';
-    let h = '<div class="c h"></div>' + L.map(l => '<div class="c h">' + esc(l.line) + '</div>').join('') + '<div class="c h">TOTAL</div>';
+    b.style.gridTemplateColumns = 'minmax(100px,1.3fr) repeat(' + nCols + ', 1fr) minmax(70px,1.15fr)';
+    b.style.gridTemplateRows = '1fr repeat(' + N + ', 2.2fr) repeat(7, 1fr)';
+    let h = '<div class="c h"></div>' + L.map(l => '<div class="c h">' + esc(l.line) + '</div>').join('') + '<div class="c h t">TOTAL</div>';
     for (let k = 0; k < N; k++) {
-      h += '<div class="c lab">' + (k + 1) + '.<small>' + esc(S[k].label) + '</small></div>';
+      h += '<div class="c lab" title="' + esc(S[k].label) + '">' + (k + 1) + '.</div>';
       L.forEach(l => {
         const v = l.hours[k], t = l.targets[k], working = l.active || l.lastSlot >= 0;
         let cls = 'c', txt = '-';
         if (v != null) { txt = fmt(v); cls += l.fc > 0 ? (v >= t ? ' ok' : ' bad') : ''; }
         else if (k === cur) { cls += ' now'; }
         else if (k < cur && working) { cls += ' bad'; }
-        else { cls += ' na'; }
+        else { cls += ' fut'; }
         h += '<div class="' + cls + '">' + txt + '</div>';
       });
       h += '<div class="c tot">' + (P.perSlot[k] ? fmt(P.perSlot[k]) : '-') + '</div>';
@@ -81,7 +84,7 @@
     const row = (label, fn, tot, cls) => {
       h += '<div class="c sum lab">' + label + '</div>';
       L.forEach(l => { const r = fn(l); h += '<div class="c sum ' + (cls || '') + ' ' + (r.c || '') + '">' + r.t + '</div>'; });
-      const t = tot; h += '<div class="c sum ' + (cls || '') + ' ' + (t.c || '') + '">' + t.t + '</div>';
+      const t = tot; h += '<div class="c sum tot ' + (t.c || '') + '">' + t.t + '</div>';
     };
     const effC = e => e == null ? 'na' : e >= EFF_TARGET ? 'pos' : 'neg';
     const aqlSum = L.reduce((a, l) => a + (l.aql || 0), 0);
