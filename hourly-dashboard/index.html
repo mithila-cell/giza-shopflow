@@ -68,6 +68,7 @@
       const tg = Array(8).fill(Math.round(fc / 8));
       const hours = slots.map((s, k) => k < done && active ? Math.max(0, Math.round(tg[k] * (0.55 + rnd(i, k) * 0.7))) : null);
       if (active && i % 9 === 0) hours[4] = null;
+      if (active && i % 4 === 1) hours[done] = Math.round(tg[done] * (0.4 + rnd(i, 9) * 0.5));   // running hour: some already entered
       const cumPcs = hours.reduce((a, v) => a + (v || 0), 0), cumPlan = tg.slice(0, done).reduce((a, v) => a + v, 0);
       const earned = Math.round(cumPcs * smv), avail = tm * 60 * done;
       lines.push({ line: 'B' + i, style: '', tm, smv, fc, active, targets: tg, hours, aql: active && i % 3 === 0 ? 10 + i : null, total: cumPcs, cumPcs, cumPlan, earned,
@@ -87,7 +88,12 @@
   function render() {
     if (!data) return;
     const PH = 'animation-delay:-' + (Date.now() % 2400) + 'ms';
-    const d = data, S = d.slots, L = d.lines, P = d.plant, N = S.length, cur = d.currentSlot;
+    const d = data, S = d.slots, L = d.lines, P = d.plant, N = S.length;
+    let cur = d.currentSlot;
+    if (cur < 0 && d.at && d.date === String(d.at).slice(0, 10)) {   // inside the break: the next hour is the running one
+      const nm = String(d.at).slice(11, 16), st = (d.shift && d.shift.start) || '00:00';
+      if (nm >= st) { const nx = S.findIndex(x => x.from > nm); if (nx >= 0) cur = nx; }
+    }
     if ($('sub')) $('sub').textContent = (d.date || '') + '  ·  ' + d.shift.start + ' - ' + d.shift.end;
     const nCols = L.length;
     const b = $('board');
@@ -97,12 +103,11 @@
     for (let k = 0; k < N; k++) {
       h += '<div class="c lab' + (k === cur ? ' cur' : '') + '" style="' + PH + '" title="' + esc(S[k].label) + '">' + (k + 1) + '.</div>';
       L.forEach(l => {
-        const v = l.hours[k], t = l.targets[k], working = l.active || l.lastSlot >= 0;
-        let cls = 'c', txt = '-';
-        if (v != null) { txt = fmt(v); cls += l.fc > 0 ? (v >= t ? ' ok' : ' bad') : ''; }
-        else if (k === cur) { cls += ' now'; }
-        else if (k < cur && working) { cls += ' bad'; }
-        else if (k === cur + 1) { cls += ' nxt'; } else { cls += ' fut'; }
+        const v = l.hours[k], t = l.targets[k], target = l.fc > 0 && l.tm > 0;
+        let cls = 'c', txt = v != null ? fmt(v) : '-';
+        if (k === cur) { cls += target ? ' now' : ' nxt'; }                                  // running hour: grey and pulsing, the number shows once entered
+        else if (k < cur) { cls += target ? (v != null && v >= t ? ' ok' : ' bad') : (v != null ? ' nxt' : ' fut'); }   // finished hour: green / red (red also when nothing was entered)
+        else { cls += v != null ? ' nxt' : (k === cur + 1 ? ' nxt' : ' fut'); }
         h += '<div class="' + cls + '"' + (cls.indexOf(' now') > -1 ? ' style="' + PH + '"' : '') + '>' + txt + '</div>';
       });
       h += '<div class="c tot">' + (P.perSlot[k] ? fmt(P.perSlot[k]) : '-') + '</div>';
