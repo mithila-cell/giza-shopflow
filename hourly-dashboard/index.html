@@ -107,7 +107,7 @@
         let cls = 'c', txt = v != null ? fmt(v) : '-';
         if (k === cur) { cls += target ? ' now' : ' nxt'; }                                  // running hour: grey and pulsing, the number shows once entered
         else if (k < cur) { cls += target ? (v != null && v >= t ? ' ok' : ' bad') : (v != null ? ' nxt' : ' fut'); }   // finished hour: green / red (red also when nothing was entered)
-        else { cls += v != null ? ' nxt' : (k === cur + 1 ? ' nxt' : ' fut'); }
+        else { cls += v != null ? ' nxt' : ' fut'; }
         h += '<div class="' + cls + '"' + (cls.indexOf(' now') > -1 ? ' style="' + PH + '"' : '') + '>' + txt + '</div>';
       });
       h += '<div class="c tot">' + (P.perSlot[k] ? fmt(P.perSlot[k]) : '-') + '</div>';
