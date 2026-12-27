@@ -1135,7 +1135,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-27.73';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-27.74';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -3048,6 +3048,8 @@
     }
     function renderHr() {
       const d = hrData; if (!d) return;
+      if (!$('hrStyleList')) { const dl = document.createElement('datalist'); dl.id = 'hrStyleList'; document.body.appendChild(dl); }
+      $('hrStyleList').innerHTML = (d.styles || []).map(x => `<option value="${esc(x)}"></option>`).join('');
       $('hrStamp').textContent = '(' + d.shift.start + ' - ' + d.shift.end + ', ' + d.slots.length + ' hours)';
       $('hrModeHour').classList.toggle('on', hrMode === 'hour'); $('hrModeSheet').classList.toggle('on', hrMode === 'sheet');
       $('hrSlots').classList.toggle('hidden', hrMode !== 'hour'); $('hrWrap').classList.toggle('hidden', hrMode !== 'hour'); $('hrSheetWrap').classList.toggle('hidden', hrMode !== 'sheet');
@@ -3057,7 +3059,7 @@
       }).join('');
       const rows = hrRows();
       const smvCell = l => l.smv > 0 ? esc(String(l.smv)) : (l.style ? '<span style="color:var(--warn);">not in Planning</span>' : '');
-      const planIn = l => `<td><input type="text" class="caps" data-hrstyle="${esc(l.line)}" data-was="${esc(l.style)}" value="${esc(l.style)}" style="width:120px;" /></td>
+      const planIn = l => `<td><input type="text" class="caps" data-hrstyle="${esc(l.line)}" data-was="${esc(l.style)}" value="${esc(l.style)}" list="hrStyleList" autocomplete="off" style="width:120px;" /></td>
           <td><input type="text" inputmode="numeric" data-hrfc="${esc(l.line)}" data-was="${l.fc > 0 ? l.fc : ''}" value="${l.fc > 0 ? l.fc : ''}" style="width:100px;" /></td>`;
       $('hrBody').innerHTML = rows.length ? rows.map(l => {
         const v = l.hours[hrSlot];
