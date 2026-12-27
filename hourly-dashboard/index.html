@@ -38,6 +38,10 @@
   #corner { position: fixed; top: 4px; right: 6px; display: flex; gap: 6px; align-items: center; opacity: .0; transition: opacity .3s; z-index: 5; }
   #corner:hover, #corner.show { opacity: 1; }
   #corner button { width: 26px; padding: 0; }
+  @keyframes runpulse { 0%,100% { filter: brightness(.82); opacity: .78; } 50% { filter: brightness(1.35); opacity: 1; } }
+  .c.now { animation: runpulse 2.4s ease-in-out infinite; }
+  .c.lab.cur { animation: runpulse 2.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .c.now, .c.lab.cur { animation: none; } }
 </style>
 </head>
 <body>
@@ -82,6 +86,7 @@
   const sgnCls = n => n == null ? 'na' : n > 0 ? 'pos' : n < 0 ? 'neg' : 'zer';
   function render() {
     if (!data) return;
+    const PH = 'animation-delay:-' + (Date.now() % 2400) + 'ms';
     const d = data, S = d.slots, L = d.lines, P = d.plant, N = S.length, cur = d.currentSlot;
     if ($('sub')) $('sub').textContent = (d.date || '') + '  ·  ' + d.shift.start + ' - ' + d.shift.end;
     const nCols = L.length;
@@ -90,7 +95,7 @@
     b.style.gridTemplateRows = '1fr repeat(' + N + ', 2.1fr) repeat(7, .75fr)';
     let h = '<div class="c h"></div>' + L.map(l => '<div class="c h">' + esc(l.line) + '</div>').join('') + '<div class="c h t">TOTAL</div>';
     for (let k = 0; k < N; k++) {
-      h += '<div class="c lab" title="' + esc(S[k].label) + '">' + (k + 1) + '.</div>';
+      h += '<div class="c lab' + (k === cur ? ' cur' : '') + '" style="' + PH + '" title="' + esc(S[k].label) + '">' + (k + 1) + '.</div>';
       L.forEach(l => {
         const v = l.hours[k], t = l.targets[k], working = l.active || l.lastSlot >= 0;
         let cls = 'c', txt = '-';
@@ -98,7 +103,7 @@
         else if (k === cur) { cls += ' now'; }
         else if (k < cur && working) { cls += ' bad'; }
         else if (k === cur + 1) { cls += ' nxt'; } else { cls += ' fut'; }
-        h += '<div class="' + cls + '">' + txt + '</div>';
+        h += '<div class="' + cls + '"' + (cls.indexOf(' now') > -1 ? ' style="' + PH + '"' : '') + '>' + txt + '</div>';
       });
       h += '<div class="c tot">' + (P.perSlot[k] ? fmt(P.perSlot[k]) : '-') + '</div>';
     }
