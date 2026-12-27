@@ -437,6 +437,7 @@
             <label class="perm-check"><input type="checkbox" value="shipment" /> Shipment Confirmation</label>
             <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, TM Allocation)</label>
             <label class="perm-check"><input type="checkbox" value="deliv" /> Change Delivery Date</label>
+            <label class="perm-check"><input type="checkbox" value="dash" /> Dashboards (open the display dashboards)</label>
           </div>
           <label class="perm-check" style="margin-top:8px; border-color:var(--warn);"><input type="checkbox" id="newReadOnly" /> <strong>READ ONLY user</strong> (can open the ticked screens but cannot change anything, except in the screens ticked below)</label>
           <div id="editBox" class="hidden" style="margin-top:8px; padding:8px 10px; border:1px dashed var(--warn); border-radius:8px;">
@@ -612,6 +613,10 @@
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
     <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation and Forecast</button>
+    <button class="tab-btn" data-tab="dashtv" data-dept="dash">WIP Monitor</button>
+    <button class="tab-btn" data-tab="dashdifot" data-dept="dash">DIFOT</button>
+    <button class="tab-btn" data-tab="dashsub" data-dept="dash">Sub Stores</button>
+    <button class="tab-btn" data-tab="dasheff" data-dept="dash">Efficiency</button>
     <button class="tab-btn" data-tab="regcut" data-dept="reports">Waiting for Line In</button>
     <button class="tab-btn" data-tab="regwip" data-dept="reports">Line WIP</button>
     <button class="tab-btn" data-tab="regpack" data-dept="reports">Packing In Summary</button>
@@ -1059,7 +1064,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-26.67';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-27.68';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -3020,7 +3025,8 @@
       { id: 'stores',     name: 'Stores',      color: '#3f6128', ink: '#fff' },
       { id: 'actions',    name: 'Actions',     color: '#b9622a', ink: '#fff' },
       { id: 'reports',    name: 'Reports',     color: '#2f6f73', ink: '#fff' },
-      { id: 'ie',         name: 'Industrial Engineering', color: '#7a5a8a', ink: '#fff', menu: true }     // no screens yet: opens an empty page until some are added
+      { id: 'ie',         name: 'Industrial Engineering', color: '#7a5a8a', ink: '#fff', menu: true },
+      { id: 'dash',       name: 'Dashboards',  color: '#27406b', ink: '#fff', menu: true }     // no screens yet: opens an empty page until some are added
     ];
     const SUB_COLORS = ['#6f87b0', '#b9622a', '#3f6128', '#2f6f73', '#7a5a8a', '#5b5a58'];   // Barcode Check, Reprint, Correct, Shipment...
     let curDept = '';
@@ -3053,7 +3059,24 @@
       $('homeScreen').classList.remove('hidden');
       renderHome(); window.scrollTo(0, 0);
     }
+    /* Dashboards: each button opens the display dashboard in its own browser tab (not a SHOP FLOW tab). */
+    const DASH_PAGES = { dashtv: ['tv-dashboard', false], dashdifot: ['difot-dashboard', true], dashsub: ['substores-dashboard', true], dasheff: ['efficiency-dashboard', true] };
+    let dashKeyCache = '';
+    function dashBase() { return /github\.io$/i.test(location.hostname) ? new URL('../', location.href).href : 'https://mithila-cell.github.io/giza-shopflow/'; }
+    function dashUrl(tab, key) { const p = DASH_PAGES[tab]; return dashBase() + p[0] + '/' + (p[1] && key ? '#k=' + encodeURIComponent(key) : ''); }
+    async function openDash(tab) {
+      const p = DASH_PAGES[tab]; if (!p) return;
+      if (!p[1] || dashKeyCache) { window.open(dashUrl(tab, dashKeyCache), '_blank'); return; }
+      const w = window.open('about:blank', '_blank');                // opened at once (a popup blocker allows only a direct click), filled in when the key arrives
+      try {
+        const r = await api('dashKey', {});
+        dashKeyCache = (r && r.key) || '';
+        if (!dashKeyCache) throw new Error('No dashboard key.');
+        if (w) w.location.href = dashUrl(tab, dashKeyCache); else window.open(dashUrl(tab, dashKeyCache), '_blank');
+      } catch (e) { if (w) w.close(); popup('Cannot open the dashboard: ' + e.message, 'err'); }
+    }
     function activateTab(tab) {
+      if (DASH_PAGES[tab]) { openDash(tab); return; }
       roForTab(tab);
       document.body.classList.remove('home'); $('homeScreen').classList.add('hidden');
       { const nb = document.querySelector('.tab-btn[data-tab="' + tab + '"]'); if (nb && nb.dataset.dept && nb.dataset.dept !== curDept) showDeptNav(nb.dataset.dept); }
@@ -3109,7 +3132,7 @@
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' ? has('ie') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
