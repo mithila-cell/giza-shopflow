@@ -27,9 +27,9 @@
   .c.nxt { background: #6a6a6a; color: #ddd; }
   .c.fut { background: #333; color: #bbb; }
   .c.tot { background: var(--blue); }
-  .c.sum { background: #000; border-radius: 14px; font-weight: 500; }
+  .c.sum { background: #000; border-radius: 14px; font-weight: 500; font-size: .8em; }
   .c.sum.cm { background: var(--blue); }
-  .c.sum.lab { background: transparent; color: var(--gold); font-size: .62em; white-space: nowrap; text-align: left; justify-content: flex-start; line-height: 1.1; font-weight: 500; }
+  .c.sum.lab { background: transparent; color: var(--gold); font-size: .78em; white-space: nowrap; text-align: left; justify-content: flex-start; line-height: 1.1; font-weight: 500; }
   .c.sum.tot { background: var(--blue); }
   .c.sum.tot .pos, .c.sum.tot.pos, .c.sum.tot.neg, .c.sum.tot.zer { color: #fff; }
   .pos { color: #4fe08a; } .neg { color: #ff3b3b; } .zer { color: #fff; }
@@ -50,6 +50,30 @@
   let KEY = '';
   try { const m = /[#&?]k=([^&]+)/.exec(location.hash || ''); if (m) { KEY = decodeURIComponent(m[1]); try { localStorage.setItem('difotKey', KEY); } catch (e) {} } } catch (e) {}
   if (!KEY) { try { KEY = localStorage.getItem('difotKey') || ''; } catch (e) {} }
+
+  // DEMO MODE: open the page with #demo to see sample data (nothing is read from or written to the system)
+  const DEMO = /(^|[#&])demo\b/.test(location.hash || '');
+  function demoFeed() {
+    const labels = ['08:30','09:30','10:30','11:30','13:00','14:00','15:00','16:00'];
+    const slots = labels.map(l => ({ label: l, mins: 60 }));
+    const fcDz = [60,30,85,60,75,60,70,80,80,70,60,30,90,70,25,50,60,70,75,80,70,90,65,60,50,80]; // forecast in dozens (sample)
+    const rnd = (i, k) => { const x = Math.sin(i * 97 + k * 31) * 10000; return x - Math.floor(x); };
+    const done = 5, lines = [];
+    for (let i = 1; i <= 26; i++) {
+      const active = i <= 24, fc = active ? fcDz[i - 1] * 12 : 0, tm = 20 + (i % 4) * 2, smv = 6 + (i % 5) * 1.5;
+      const tg = Array(8).fill(Math.round(fc / 8));
+      const hours = slots.map((s, k) => k < done && active ? Math.max(0, Math.round(tg[k] * (0.55 + rnd(i, k) * 0.7))) : null);
+      if (active && i % 9 === 0) hours[4] = null;
+      const cumPcs = hours.reduce((a, v) => a + (v || 0), 0), cumPlan = tg.slice(0, done).reduce((a, v) => a + v, 0);
+      const earned = Math.round(cumPcs * smv), avail = tm * 60 * done;
+      lines.push({ line: 'B' + i, style: '', tm, smv, fc, active, targets: tg, hours, aql: active && i % 3 === 0 ? 10 + i : null, total: cumPcs, cumPcs, cumPlan, earned,
+        avail, eff: active && avail ? Math.round(earned * 100 / avail) : null, varPcs: active ? cumPcs - cumPlan : null, varMin: active ? Math.round((cumPcs - cumPlan) * smv) : null, lastSlot: active ? done - 1 : -1 });
+    }
+    const act = lines.filter(l => l.active), sum = f => act.reduce((a, x) => a + f(x), 0);
+    return { date: 'SAMPLE', at: '', shift: { start: '07:30', end: '16:00' }, slots, dayMin: 480, currentSlot: done, lines,
+      plant: { eff: Math.round(sum(x => x.earned) * 100 / sum(x => x.avail)), cumMin: sum(x => x.earned), cumPlan: sum(x => x.cumPlan), dailyPlan: sum(x => x.fc), cumPcs: sum(x => x.cumPcs),
+        varPcs: sum(x => x.varPcs), varMin: sum(x => x.varMin), perSlot: slots.map((s, k) => lines.reduce((a, l) => a + (l.hours[k] || 0), 0)), total: sum(x => x.total) } };
+  }
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString('en-US');
@@ -111,6 +135,7 @@
   async function refresh() {
     clearTimeout(timer);
     try {
+      if (DEMO) { data = demoFeed(); setSt('Demo', true); render(); timer = setTimeout(refresh, 600000); return; }
       if (!KEY) throw new Error('Open the dashboard link with its key (address ends with #k=KEY).');
       data = await callApi({ action: 'hourly', key: KEY });
       setSt('Live', true); $('upd').textContent = 'UPDATED ' + String(data.at || '').slice(11, 16);
