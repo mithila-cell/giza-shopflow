@@ -98,6 +98,7 @@
     .q-row .q-msg { flex: 1; font-size: 12px; color: var(--muted); text-align: right; }
     .q-row button { padding: 1px 8px; font-size: 12px; background: transparent; color: var(--muted); }
     .q-row.ok { background: rgba(34,197,94,.10); } .q-row.ok .q-msg { color: #86efac; }
+    .q-row.sending { background: rgba(100,149,237,.10); } .q-row.sending .q-msg { color: var(--muted); font-style: italic; }
     .q-row.fail { background: rgba(239,68,68,.12); } .q-row.fail .q-msg { color: #fca5a5; font-weight: 600; white-space: normal; }
     .q-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
     .q-go { width: 100%; margin: 12px 0 8px; font-size: 16px; padding: 14px 18px; }
@@ -295,7 +296,7 @@
     tbody tr:hover td { background: rgba(155,191,224,.10); }
     .q-list, .pending-box { background: #000; border: 1px solid #4a4a50; border-radius: 8px; }
     .q-row { border-bottom-color: #26262a; }
-    .q-row.ok { background: rgba(31,180,87,.18); } .q-row.fail { background: rgba(229,56,59,.20); }
+    .q-row.ok { background: rgba(31,180,87,.18); } .q-row.fail { background: rgba(229,56,59,.20); } .q-row.sending { background: rgba(24,116,205,.16); }
     .size-chip { background: var(--brand); border: 1px solid var(--brand); color: #fff; border-radius: 8px; }
     .size-chip .chip-main { color: #fff; }
     .size-chip button[data-line-del], .size-chip button[data-size-del] { color: #fff; background: rgba(255,255,255,.2); font-size: 14px; font-weight: 800; line-height: 20px; min-width: 24px; cursor: pointer; opacity: 1; }
@@ -417,9 +418,13 @@
     .brand h1 { font-size: 18px; letter-spacing: .6px; color: #e6eef8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     header .brand, header .brand-text { min-width: 0; } header { flex-wrap: nowrap; gap: 10px; }
     .logo-plate { box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-    .user-profile-badge { background: rgba(255,255,255,.04); border: 1px solid #34363e; border-radius: 12px; position: relative; padding-left: 24px; }
+    .user-profile-badge { background: rgba(255,255,255,.04); border: 1px solid #34363e; border-radius: 12px; position: relative; padding-left: 24px; cursor: pointer; }
     .user-profile-badge::before { content: ''; position: absolute; left: 10px; top: 50%; width: 7px; height: 7px; margin-top: -3.500px; border-radius: 50%; background: #2fbf6c; box-shadow: 0 0 0 3px rgba(47,191,108,.18); animation: liveDot 1.6s ease-in-out infinite; }
     @keyframes liveDot { 0%, 100% { opacity: 1; box-shadow: 0 0 0 3px rgba(47,191,108,.22), 0 0 8px rgba(47,191,108,.7); } 50% { opacity: .25; box-shadow: 0 0 0 1px rgba(47,191,108,.05); } }
+    /* connection light (the dot beside the user name): green = connected, BLUE blinking = working / loading, RED = no Wi-Fi / no internet / server cannot be reached */
+    @keyframes connBusy { 0%, 100% { opacity: 1; box-shadow: 0 0 0 3px rgba(47,140,255,.30), 0 0 9px rgba(47,140,255,.9); } 50% { opacity: .2; box-shadow: 0 0 0 1px rgba(47,140,255,.05); } }
+    body[data-conn="busy"] .user-profile-badge::before { background: #2f8cff; box-shadow: 0 0 0 3px rgba(47,140,255,.30), 0 0 9px rgba(47,140,255,.9); animation: connBusy .6s ease-in-out infinite; }
+    body[data-conn="off"] .user-profile-badge::before { background: #ef3b3b; box-shadow: 0 0 0 3px rgba(239,59,59,.30), 0 0 10px rgba(239,59,59,.95); animation: none; opacity: 1; }
     .top-actions .btn-sm { border-radius: 999px; padding: 5px 10px; font-size: 13px; letter-spacing: .4px; box-shadow: none; white-space: nowrap; }
     .top-actions .btn-primary { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 42%, transparent); color: var(--tabtxt); }
     .top-actions .btn-warn { background: color-mix(in srgb, var(--btn2) 14%, transparent); border-color: color-mix(in srgb, var(--btn2) 42%, transparent); color: color-mix(in srgb, var(--btn2) 55%, #fff); }
@@ -1311,6 +1316,10 @@
       return pr;
     }
     async function apiRaw(action, payload) {
+      connBusy(1);
+      try { return await apiRaw0(action, payload); } finally { connBusy(-1); }
+    }
+    async function apiRaw0(action, payload) {
       if (API_URL.indexOf('PASTE_') === 0) throw new Error('API_URL is not set in index.html yet.');
       const cached = READ_CACHE.indexOf(action) >= 0;
       if (cached && OFF.offline) {                       // network is known to be down: answer from the last good copy
@@ -1327,6 +1336,7 @@
         });
       } catch (e) {
         clearTimeout(to);
+        connFail();
         if (cached) {
           const c = lsGet(rcKey(action, payload), null);
           offSetOffline(true);
@@ -1337,8 +1347,9 @@
         throw ne;
       }
       clearTimeout(to);
+      connOk();
       let j;
-      try { j = await res.json(); } catch (e) { const ne = new Error('Unexpected response from the server.'); ne.network = !res.ok; throw ne; }
+      try { j = await res.json(); } catch (e) { const ne = new Error('Unexpected response from the server.'); ne.network = !res.ok; if (!res.ok) connFail(); throw ne; }
       if (OFF.offline) offSetOffline(false);
       if (!j.ok) {
         if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : '');
@@ -1408,6 +1419,7 @@
     function offSetOffline(f) {
       if (OFF.offline === f) return;
       OFF.offline = f; OFF.stale = false;
+      connPaint();
       offBanner();
       if (!f) offSync();
     }
@@ -1606,8 +1618,57 @@
     }
     function offProbe() {
       if (!session || OFF.busy) return;
-      if (OFF.offline || OFF.ops.length) api('ping').then(() => offSync()).catch(() => {});
+      if (OFF.offline || OFF.ops.length || CONN.apiBad) api('ping').then(() => offSync()).catch(() => {});
     }
+    /* ---- connection light ---- */
+    const CONN = { busy: 0, hold: 0, apiBad: false, netBad: false };
+    function connPaint() {
+      const off = CONN.apiBad || CONN.netBad || OFF.offline || navigator.onLine === false;
+      const st = off ? 'off' : (CONN.busy > 0 || Date.now() < CONN.hold) ? 'busy' : 'ok';
+      if (document.body.dataset.conn === st) return;
+      document.body.dataset.conn = st;
+      const b = $('currentUserBadge');
+      if (b) b.title = (st === 'off' ? 'NO CONNECTION - check Wi-Fi / internet' : st === 'busy' ? 'Working...' : 'Connected') + ' - tap to test the connection speed';
+    }
+    function connBusy(d) {                                    // a request started (+1) / finished (-1); the blue stays a moment so a quick request is still seen
+      CONN.busy = Math.max(0, CONN.busy + d);
+      if (d < 0) { CONN.hold = Date.now() + 700; setTimeout(connPaint, 750); }
+      connPaint();
+    }
+    function connOk() { CONN.apiBad = false; CONN.netBad = false; connPaint(); }     // the server answered: the connection is fine
+    function connFail() { CONN.apiBad = true; connPaint(); }                           // could not reach the server (no Wi-Fi, no signal, time out)
+    async function connBeat() {                                // every 15 s: is there internet at all? (a tiny HEAD request to this site, not to Apps Script; the service worker never answers HEAD)
+      if (!session || document.hidden || !/^https?:$/.test(location.protocol)) return;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const to = ctl ? setTimeout(() => ctl.abort(), 7000) : 0;
+      try { await fetch('sw.js?hb=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: ctl ? ctl.signal : undefined }); CONN.netBad = false; }
+      catch (e) { CONN.netBad = true; }
+      clearTimeout(to); connPaint();
+    }
+    let connTesting = false;                                   // tap the light / the user name: 3 quick round trips to the server, with a plain verdict
+    async function connTest() {
+      if (connTesting) return;
+      connTesting = true;
+      toast('Testing the connection - 3 quick checks...', 'ok');
+      const t = [];
+      try {
+        for (let i = 0; i < 3; i++) { const t0 = performance.now(); await api('ping'); t.push((performance.now() - t0) / 1000); }
+      } catch (e) {
+        connTesting = false;
+        popup('<b>NO CONNECTION.</b> The server could not be reached from this device. Check the Wi-Fi / internet, then tap the light again.', 'err');
+        return;
+      }
+      connTesting = false;
+      const med = t.slice().sort((a, b) => a - b)[1], list = t.map(x => x.toFixed(1) + ' s').join(' / ');
+      if (med < 3) toast(`Connection GOOD - the server answered in ${list}. Enough for scanning.`, 'ok');
+      else if (med < 8) popup(esc(`Connection SLOW - the server answered in ${list}. Scanning still works but every press waits a few seconds. Move closer to the Wi-Fi router or check the signal.`), 'warn');
+      else popup(esc(`Connection VERY SLOW - the server answered in ${list}. Expect time-outs. Check the Wi-Fi signal. Line In keeps working offline, Packing In does not.`), 'warn');
+    }
+    $('currentUserBadge').addEventListener('click', connTest);
+    setInterval(connBeat, 15000);
+    setInterval(connPaint, 1000);
+    window.addEventListener('online', () => { CONN.netBad = false; connPaint(); connBeat(); offProbe(); });
+    window.addEventListener('offline', () => { CONN.netBad = true; connPaint(); });
     window.addEventListener('online', offProbe);
     window.addEventListener('offline', () => offSetOffline(true));
     setInterval(offProbe, 15000);
@@ -2378,7 +2439,7 @@
       if (!session || !session.user) return;
       try {
         const o = {};
-        Object.keys(Q).forEach(k => { o[k] = Q[k].filter(i => i.state === '').map(i => ({ code: i.code, qty: i.qty, reason: i.reason, other: i.other })); });
+        Object.keys(Q).forEach(k => { o[k] = Q[k].filter(i => i.state === '' || i.state === 'sending').map(i => ({ code: i.code, qty: i.qty, reason: i.reason, other: i.other })); });
         sessionStorage.setItem(qKey(), JSON.stringify(o));
       } catch (e) {}
     }
@@ -2407,7 +2468,7 @@
       go.disabled = n + extra === 0;
       $(cfg.clear).classList.toggle('hidden', list.length === 0);
       $(cfg.list).innerHTML = list.length ? list.map((it, i) => ({ it: it, i: i })).reverse().map(x =>
-        `<div class="q-row ${x.it.state}"><span class="q-n">#${x.i + 1}</span><b>${esc(x.it.code)}</b>${x.it.qty ? `<span class="q-qty">${esc(x.it.qty)} pcs</span>` : ''}${x.it.reason ? `<span class="q-qty" style="color:var(--warn);">${esc(x.it.reason === 'Other' ? 'Other - ' + (x.it.other || '') : x.it.reason)}</span>` : ''}<span class="q-msg">${esc(x.it.msg)}</span><button type="button" data-qdel="${stage}:${x.i}" title="Remove">✕</button></div>`).join('')
+        `<div class="q-row ${x.it.state}"><span class="q-n">#${x.i + 1}</span><b>${esc(x.it.code)}</b>${x.it.qty ? `<span class="q-qty">${esc(x.it.qty)} pcs</span>` : ''}${x.it.reason ? `<span class="q-qty" style="color:var(--warn);">${esc(x.it.reason === 'Other' ? 'Other - ' + (x.it.other || '') : x.it.reason)}</span>` : ''}<span class="q-msg">${esc(x.it.msg)}</span>${x.it.state === 'sending' ? '' : `<button type="button" data-qdel="${stage}:${x.i}" title="Remove">✕</button>`}</div>`).join('')
         : '<div class="q-empty">Nothing scanned yet</div>';
       qRenderChips(stage);
     }
@@ -2418,7 +2479,7 @@
       if (!b) return '';                                     // not in the pending list on this screen: the server checks it when the button is pressed
       const row = LI.wip.find(r => r.line === b.lineNo);
       if (!row || !(Number(row.limit) > 0)) return '';
-      const queued = Q.linein.filter(it => it.state === '').reduce((a, it) => { const c = LI.chips.find(x => x.barcode === it.code); return a + (c && c.lineNo === b.lineNo ? Number(c.origQty) || 0 : 0); }, 0);
+      const queued = Q.linein.filter(it => it.state === '' || it.state === 'sending').reduce((a, it) => { const c = LI.chips.find(x => x.barcode === it.code); return a + (c && c.lineNo === b.lineNo ? Number(c.origQty) || 0 : 0); }, 0);
       const now = Number(row.wip) + queued;
       if (now + Number(b.origQty) > Number(row.limit) + WIP_HOLD_EXTRA) return `HOLD! ${b.lineNo} WIP (${now}) + ${b.origQty} would exceed STD WIP (${row.limit}) + ${WIP_HOLD_EXTRA}. ${code} was NOT added to the list.`;
       return '';
@@ -2636,6 +2697,8 @@
       await guarded($(cfg.go), async () => {
         if (OFF.offline && (stage === 'linein' || stage === 'seconds')) { offQueueItems(stage, items); qRender(stage); qSave(); $(cfg.input).focus(); return; }
         try {
+          items.forEach(it => { it.state = 'sending'; it.msg = 'saving...'; });     // on their way: not counted by the button again, not sent a second time by another press
+          qRender(stage);
           const r = await api(cfg.action, cfg.build(items));
           items.forEach((it, i) => {
             const x = r.results[i];
@@ -2655,12 +2718,14 @@
           Q[stage] = Q[stage].filter(i => !(i.state === 'fail' && /^Duplicate scan blocked/i.test(i.msg || '')));
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
         } catch (err) {
+          items.forEach(it => { if (it.state === 'sending') { it.state = ''; it.msg = ''; } });     // nothing was saved: they wait again
           if (err.network && (stage === 'linein' || stage === 'seconds')) offQueueItems(stage, items);
           else setMsg(cfg.result, 'err', esc(err.message) + ' — nothing was lost, the list is still here. Press the button again.');
         }
         qRender(stage); qSave();
         $(cfg.input).focus();
       });
+      qRender(stage);                                   // the button shows what is really waiting (the guard had switched it on again)
     }
     function qClear(stage) {
       const n = Q[stage].length;
