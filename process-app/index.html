@@ -404,6 +404,89 @@
       #orderSizes table td, #orderSizes table th { padding-top: 3px !important; padding-bottom: 3px !important; }
       .app-footer { padding: 0 20px 6px !important; }
     }
+
+    /* ===================== PRO POLISH (look only): refined dark surfaces, soft depth, department icons, gentle motion ===================== */
+    :root { --bg: #17181b; --panel: #101114; --panel-2: #1c1d21; --border: #2d2f36; --ring: rgba(93,182,245,.32); --edge: rgba(255,255,255,.045); }
+    html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    body { background: radial-gradient(1100px 460px at 50% -140px, #222733 0%, #17181b 62%) fixed; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: #34363e; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; } ::-webkit-scrollbar-thumb:hover { background: #4a4d58; background-clip: content-box; border: 2px solid transparent; } ::-webkit-scrollbar-track { background: transparent; }
+
+    header { background: linear-gradient(180deg, #16171c 0%, #0e0f12 100%); border-bottom: 1px solid; border-image: linear-gradient(90deg, #1d5fb8 0%, #2d2f36 35%, #2d2f36 65%, #a33a3a 100%) 1; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
+    .brand h1 { font-size: 18px; letter-spacing: .6px; color: #e6eef8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header .brand, header .brand-text { min-width: 0; } header { flex-wrap: nowrap; gap: 10px; }
+    .logo-plate { box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+    .user-profile-badge { background: rgba(255,255,255,.04); border: 1px solid #34363e; border-radius: 12px; position: relative; padding-left: 24px; }
+    .user-profile-badge::before { content: ''; position: absolute; left: 10px; top: 50%; width: 7px; height: 7px; margin-top: -3.500px; border-radius: 50%; background: #2fbf6c; box-shadow: 0 0 0 3px rgba(47,191,108,.18); }
+    .top-actions .btn-sm { border-radius: 999px; padding: 5px 10px; font-size: 13px; letter-spacing: .4px; box-shadow: none; white-space: nowrap; }
+    .top-actions .btn-primary { background: rgba(93,182,245,.12); border-color: rgba(93,182,245,.4); color: #9fd4fb; }
+    .top-actions .btn-warn { background: rgba(224,165,38,.12); border-color: rgba(224,165,38,.4); color: #efc76a; }
+    .top-actions .btn-ghost { background: transparent; border-color: #3a3d46; color: #cfd6e0; }
+    .top-actions .btn-sm:hover { background: rgba(255,255,255,.08); filter: none; color: #fff; }
+
+    nav { background: rgba(16,17,20,.88); backdrop-filter: blur(8px); border-bottom: 1px solid #25272d; }
+    .tab-btn { background: rgba(255,255,255,.03); border: 1px solid #2f3139; border-radius: 10px; color: #a8cdf0; }
+    .tab-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .tab-btn.active { background: linear-gradient(180deg, #2b69ad 0%, #1f4a7a 100%); border-color: #3a7fc4; color: #fff; box-shadow: 0 6px 18px rgba(31,74,122,.45), inset 0 1px 0 rgba(255,255,255,.18); }
+    .home-btn { background: rgba(255,255,255,.06) !important; }
+
+    .card { background: linear-gradient(180deg, #131419 0%, #0f1013 100%); border: 1px solid #2a2c33; border-radius: 14px; box-shadow: 0 1px 0 var(--edge) inset, 0 10px 28px rgba(0,0,0,.32); }
+    .card .card { background: #15161a; box-shadow: none; border-radius: 12px; }
+    .card-title { color: #d3e3f4; letter-spacing: .9px; }
+    .tab-pane.active { animation: paneIn .22s ease both; }
+    @keyframes paneIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    button, input, select, textarea { border-radius: 9px; }
+    input, select, textarea { background: #0a0b0d; border: 1px solid #33363e; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+    input:hover, select:hover, textarea:hover { border-color: #494c57; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); background: #07080a; }
+    button { transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease, filter .15s ease, color .15s ease; }
+    button:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+    button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+    .btn-primary { background: linear-gradient(180deg, #2a6fcb 0%, #1d5fb8 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 4px 12px rgba(29,95,184,.3); }
+    .btn-success { background: linear-gradient(180deg, #25b95d 0%, #1b9a4a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 4px 12px rgba(27,154,74,.28); }
+    .btn-warn { background: linear-gradient(180deg, #d79c27 0%, #b9811a 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+    .btn-danger { background: linear-gradient(180deg, #e03a3a 0%, #c42424 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+    .btn-ghost { background: rgba(255,255,255,.04); border-color: #3a3d46; }
+    .btn-ghost:hover { background: rgba(255,255,255,.1); filter: none; }
+    .top-actions .btn-primary, .top-actions .btn-warn { background-image: none; box-shadow: none; }
+
+    th { font-size: 13px; letter-spacing: .9px; color: #8f98a8; }
+    tbody tr { transition: box-shadow .12s ease; }
+    tbody tr:hover td { box-shadow: inset 0 0 0 999px rgba(93,182,245,.055); }
+
+    /* home: department tiles */
+    .home-grid { gap: 16px; max-width: 1120px; }
+    .dept-tile { --c: #6f87b0; position: relative; overflow: hidden; align-items: flex-start; justify-content: space-between; padding: 18px 20px; gap: 0; text-align: left; color: #f1f5fa;
+                 border: 1px solid color-mix(in srgb, var(--c) 36%, #2a2c33); border-radius: 18px;
+                 background: radial-gradient(130% 150% at 0% 0%, color-mix(in srgb, var(--c) 30%, transparent) 0%, transparent 60%), linear-gradient(180deg, #181a1f 0%, #0f1013 100%);
+                 box-shadow: 0 1px 0 var(--edge) inset, 0 12px 30px rgba(0,0,0,.4);
+                 animation: tileIn .42s cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--i, 0) * 45ms);
+                 transition: transform .2s cubic-bezier(.2,.75,.25,1), box-shadow .2s ease, border-color .2s ease; }
+    .dept-tile:hover { filter: none; transform: translateY(-5px); border-color: color-mix(in srgb, var(--c) 62%, #2a2c33); box-shadow: 0 1px 0 var(--edge) inset, 0 20px 42px rgba(0,0,0,.5), 0 0 34px color-mix(in srgb, var(--c) 22%, transparent); }
+    .dept-tile:active { transform: translateY(-1px) scale(.99); }
+    .dept-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.07) 50%, transparent 65%); transform: translateX(-120%); transition: transform .6s ease; pointer-events: none; }
+    .dept-tile:hover::after { transform: translateX(120%); }
+    .dept-tile .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 24%, #0f1013); border: 1px solid color-mix(in srgb, var(--c) 48%, transparent); color: color-mix(in srgb, var(--c) 45%, #fff); }
+    .dept-tile .ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .dept-tile .dn { text-align: left; padding: 0; font-size: clamp(21px, 2.3vw, 29px); font-weight: 700; letter-spacing: 1px; line-height: 1.05; }
+    .dept-tile .go { position: absolute; right: 20px; top: 20px; font-size: 22px; font-weight: 700; color: color-mix(in srgb, var(--c) 50%, #fff); opacity: .4; transition: transform .2s ease, opacity .2s ease; }
+    .dept-tile:hover .go { opacity: 1; transform: translateX(4px); }
+    .sub-tile .dn { padding: 0; font-size: clamp(20px, 2.2vw, 27px); }
+    .sub-back { border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid #3a3d46; padding: 8px 18px; }
+    .sub-back:hover { background: rgba(255,255,255,.12); }
+    @keyframes tileIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+    /* login */
+    #loginOverlay { background: #0a0c12; overflow: hidden; }
+    #loginOverlay::before, #loginOverlay::after { content: ''; position: absolute; width: 560px; height: 560px; border-radius: 50%; filter: blur(90px); opacity: .5; pointer-events: none; }
+    #loginOverlay::before { background: #1d4fa8; left: -140px; top: -160px; animation: orbA 16s ease-in-out infinite alternate; }
+    #loginOverlay::after { background: #8e2f35; right: -160px; bottom: -200px; animation: orbB 19s ease-in-out infinite alternate; }
+    @keyframes orbA { to { transform: translate(180px, 120px); } } @keyframes orbB { to { transform: translate(-200px, -90px); } }
+    .login-box { position: relative; z-index: 1; background: linear-gradient(180deg, rgba(24,26,32,.94) 0%, rgba(13,14,17,.96) 100%); border: 1px solid #30333b; border-radius: 22px; box-shadow: 0 1px 0 var(--edge) inset, 0 34px 90px rgba(0,0,0,.65); animation: tileIn .5s cubic-bezier(.2,.75,.25,1) both; }
+    .login-box .btn-primary { border-radius: 12px; letter-spacing: 1px; }
+    .brand-badge { border-radius: 999px; letter-spacing: 1.2px; font-size: 12px; }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
   </style>
 </head>
 <body>
@@ -1130,7 +1213,7 @@
   <script>
     /* ================= CONFIG ================= */
     const API_URL = 'https://script.google.com/macros/s/AKfycbxKzI-j3MZx_x7WdVqhWfRlw9m1aEdDjl1K8JZ_gEbDP3XoeWWwgDULHdCnnP6U2jTJ-g/exec';                   // Apps Script Web app URL (ends with /exec)
-    const SPLASH_SECONDS = 5;                        // logo splash after login
+    const SPLASH_SECONDS = 2;                        // logo splash after login
     const IDLE_TIMEOUT_MS = 5 * 60 * 1000;           // auto sign-off on inactivity
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
@@ -1212,7 +1295,16 @@
 
     const READ_CACHE = ['listPlanning', 'latestBatch', 'listBundles', 'lineWip', 'getLogs', 'listCuts'];
     const rcKey = (action, payload) => 'gf_rc_' + (session && session.user ? session.user.username : '') + '_' + action + '_' + JSON.stringify(payload || {});
-    async function api(action, payload) {
+    const INFLIGHT = {};                              // the same read asked twice at once (two panels, a quick double tap) is sent once
+    function api(action, payload) {
+      if (READ_CACHE.indexOf(action) < 0) return apiRaw(action, payload);
+      const k = action + '|' + JSON.stringify(payload || {}) + '|' + (session ? session.token : '');
+      if (INFLIGHT[k]) return INFLIGHT[k];
+      const pr = apiRaw(action, payload); INFLIGHT[k] = pr;
+      const done = () => { delete INFLIGHT[k]; }; pr.then(done, done);
+      return pr;
+    }
+    async function apiRaw(action, payload) {
       if (API_URL.indexOf('PASTE_') === 0) throw new Error('API_URL is not set in index.html yet.');
       const cached = READ_CACHE.indexOf(action) >= 0;
       if (cached && OFF.offline) {                       // network is known to be down: answer from the last good copy
@@ -3238,6 +3330,33 @@
       { id: 'ie',         name: 'Industrial Engineering', color: '#7a5a8a', ink: '#fff', menu: true },
       { id: 'dash',       name: 'Dashboards',  color: '#27406b', ink: '#fff', menu: true }     // no screens yet: opens an empty page until some are added
     ];
+    const DEPT_ICONS = {
+      planning:   '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+      production: '<path d="M3 20V9l6 3V9l6 3V6h4a2 2 0 0 1 2 2v12z"/><path d="M7 16h2M12 16h2M17 16h1"/>',
+      quality:    '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+      finishing:  '<path d="M3.5 8L12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8L12 12l8.5-4M12 12v8"/>',
+      stores:     '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6M8 10h8"/>',
+      actions:    '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+      reports:    '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+      ie:         '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l3 2M9.5 3h5"/>',
+      dash:       '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 12l3-3 3 2 4-4"/>',
+      _sub:       '<circle cx="12" cy="12" r="9"/><path d="M10 8l4 4-4 4"/>'
+    };
+    const SUB_ICONS = [
+      [/barcode|reprint|tag|slip/i, '<path d="M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M20.5 6v12"/>'],
+      [/line in|scan|receive|input/i, '<path d="M4 12h12M12 7l5 5-5 5M20 4v16"/>'],
+      [/hourly|time|clock|tm |effic|smv/i, DEPT_ICONS.ie],
+      [/tablet|phone|mobile/i, '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M11 18h2"/>'],
+      [/plan|schedule|deliver|date/i, DEPT_ICONS.planning],
+      [/pack|ship|finish|carton/i, DEPT_ICONS.finishing],
+      [/trim|store|fabric|stock|wip/i, DEPT_ICONS.stores],
+      [/report|log|register|summary|history|check/i, DEPT_ICONS.reports],
+      [/dash|board|tv|monitor/i, DEPT_ICONS.dash],
+      [/user|account|password/i, '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>'],
+      [/second|reject|defect|correct|quality/i, DEPT_ICONS.quality]
+    ];
+    const subIcon_ = t => { const m = SUB_ICONS.find(x => x[0].test(t)); return `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${m ? m[1] : DEPT_ICONS._sub}</svg></span>`; };
+    const icon_ = k => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${DEPT_ICONS[k] || DEPT_ICONS._sub}</svg></span>`;
     const SUB_COLORS = ['#6f87b0', '#b9622a', '#3f6128', '#2f6f73', '#7a5a8a', '#5b5a58'];   // Barcode Check, Reprint, Correct, Shipment...
     let curDept = '';
     const deptTabs = d => Array.from(document.querySelectorAll('.tab-btn[data-dept="' + d + '"]')).filter(b => !b.classList.contains('hidden'));
@@ -3247,7 +3366,7 @@
     }
     function renderHome() {
       const tiles = DEPTS.map(d => ({ d, n: deptTabs(d.id).length })).filter(x => x.n > 0);
-      $('homeGrid').innerHTML = tiles.map(({ d, n }) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="background:${d.color}; color:${d.ink};"><span class="dn">${esc(d.name)}</span></button>`).join('');
+      $('homeGrid').innerHTML = tiles.map(({ d, n }, i) => `<button type="button" class="dept-tile" data-dept="${d.id}" style="--c:${d.color}; --i:${i};">${icon_(d.id)}<span class="dn">${esc(d.name)}</span><span class="go">→</span></button>`).join('');
       $('homeGrid').querySelectorAll('.dept-tile').forEach(t => t.addEventListener('click', () => {
         const d = DEPTS.find(x => x.id === t.dataset.dept);
         if (d && (deptTabs(d.id).length > 1 || d.menu)) { renderSubMenu(d); return; }       // a department with several screens: a second screen of big buttons
@@ -3256,7 +3375,7 @@
     }
     function renderSubMenu(d) {
       const btns = deptTabs(d.id);
-      $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map((b, i) => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="background:${SUB_COLORS[i % SUB_COLORS.length]}; color:#fff;"><span class="dn">${esc(b.textContent.trim())}</span></button>`).join('');
+      $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map((b, i) => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="--c:${SUB_COLORS[i % SUB_COLORS.length]}; --i:${i};">${subIcon_(b.textContent.trim())}<span class="dn">${esc(b.textContent.trim())}</span><span class="go">→</span></button>`).join('');
       if (!btns.length) $('homeGrid').insertAdjacentHTML('beforeend', '<div class="hint" style="align-self:center; font-size:16px;">No screens in this department yet.</div>');
       $('subBack').addEventListener('click', renderHome);
       $('homeGrid').querySelectorAll('.sub-tile').forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
