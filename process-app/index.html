@@ -633,6 +633,8 @@
       #tab-trimsum .card-title > span { font-size: 0; letter-spacing: 0; } #trSumLine { font-size: 12px !important; }
       #rpTicketsCard > .ticket-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; margin-top: 0; }
       .ticket-grid { zoom: .8; }
+      #tab-dashview.active { overflow: hidden; animation: none; } #tab-dashview iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 12px; background: #17181b; }
+      #tab-dashview .hint { padding: 40px 10px; text-align: center; font-size: 15px; }
       #dvBody td > div { flex-wrap: nowrap !important; }                                                       /* date, reason, Save in one row: no more very tall rows */
     }
     @media screen and (max-width: 700px) and (max-height: 700px) {
@@ -1143,6 +1145,9 @@
         </div>
       </div>
     </section>
+
+    <!-- Phone: a dashboard opens here, inside the app (a PC still opens it in its own browser tab) -->
+    <section id="tab-dashview" class="tab-pane"></section>
 
     <!-- INDUSTRIAL ENGINEERING: Efficiency Calculator (only shows the answer, nothing is saved) -->
     <section id="tab-effcalc" class="tab-pane">
@@ -1896,7 +1901,7 @@
       document.addEventListener('click', e => {
         if (!phone() || !session || !e.target.closest) return;
         if (e.target.closest('#homeBtn, #subBack')) { if (depth()) history.go(-depth()); return; }       // Home: the steps taken inside the app are used up
-        const t = e.target.closest('.dept-tile'); if (!t || DASH_PAGES[t.dataset.tab]) return;            // a dashboard opens in its own window
+        const t = e.target.closest('.dept-tile'); if (!t || (DASH_PAGES[t.dataset.tab] && !dashInApp(t.dataset.tab))) return;            // on a wider screen a dashboard opens in its own window
         const a = document.querySelector('.tab-btn.active'), n = depth() + 1;
         history.pushState(document.body.classList.contains('home') ? { sf: 'dept', id: t.dataset.dept, n } : { sf: 'tab', id: a ? a.dataset.tab : '', n }, '');
       });
@@ -3738,6 +3743,7 @@
       $('homeGrid').querySelectorAll('.sub-tile').forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
     }
     function goHome() {
+      dashStop();
       document.body.classList.add('home');
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -3761,14 +3767,31 @@
         if (w) w.location.href = dashUrl(tab, dashKeyCache); else window.open(dashUrl(tab, dashKeyCache), '_blank');
       } catch (e) { if (w) w.close(); popup('Cannot open the dashboard: ' + e.message, 'err'); }
     }
+    const dashInApp = tab => !!DASH_PAGES[tab] && window.innerWidth <= 700;            // phone: inside the app
+    let dashShown = '';
+    function dashStop() { dashShown = ''; $('tab-dashview').innerHTML = ''; }           // closed: it stops asking the server for data
+    async function loadDashView(tab) {
+      const box = $('tab-dashview'); dashStop(); dashShown = tab;
+      box.innerHTML = '<div class="hint">Loading...</div>';
+      try {
+        if (DASH_PAGES[tab][1] && !dashKeyCache) { const r = await api('dashKey', {}); dashKeyCache = (r && r.key) || ''; if (!dashKeyCache) throw new Error('No dashboard key.'); }
+        if (dashShown !== tab) return;                                                 // another screen was opened meanwhile
+        const f = document.createElement('iframe');                                    // a new frame every time: the Back key keeps working
+        f.title = 'Dashboard'; f.src = dashUrl(tab, dashKeyCache);
+        f.addEventListener('load', () => { try { ['touchstart', 'click', 'keydown'].forEach(ev => f.contentWindow.addEventListener(ev, resetIdle, { passive: true })); } catch (e) { /* another site */ } });   // touching the dashboard counts as working
+        box.innerHTML = ''; box.appendChild(f);
+      } catch (e) { if (dashShown === tab) box.innerHTML = '<div class="hint">Cannot open the dashboard: ' + esc(e.message) + '</div>'; }
+    }
     function activateTab(tab) {
-      if (DASH_PAGES[tab]) { openDash(tab); return; }
+      if (DASH_PAGES[tab] && !dashInApp(tab)) { openDash(tab); return; }
+      dashStop();
       roForTab(tab);
       document.body.classList.remove('home'); $('homeScreen').classList.add('hidden');
       { const nb = document.querySelector('.tab-btn[data-tab="' + tab + '"]'); if (nb && nb.dataset.dept && nb.dataset.dept !== curDept) showDeptNav(nb.dataset.dept); }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' ? 'register' : tab}`));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${DASH_PAGES[tab] ? 'dashview' : tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' ? 'register' : tab}`));
       window.scrollTo(0, 0); fitPane(); setTimeout(fitPane, 400);
+      if (DASH_PAGES[tab]) loadDashView(tab);
       if (LOADERS[tab]) LOADERS[tab]();
       if (FOCUS[tab]) setTimeout(() => { const id = typeof FOCUS[tab] === 'function' ? FOCUS[tab]() : FOCUS[tab]; if ($(id)) $(id).focus(); }, 50);
     }
@@ -3793,7 +3816,7 @@
       noPopupUntil = Date.now() + 4000;
       try { popupClose(); } catch (e) { /* none open */ }
       clearTimeout(idleTimerId);
-      session = null;
+      session = null; dashStop();
       sessionStorage.removeItem(SESSION_KEY);
       ['adminModal', 'limitsModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
       lastBatch = []; renderBatch();

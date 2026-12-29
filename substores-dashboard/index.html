@@ -41,6 +41,18 @@
   .foot { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; }
   .more { text-align:center; font-weight:700; color:var(--muted); padding-top:.6vh; font-size:clamp(11px,1.2vw,16px); }
   @keyframes bl { 50% { opacity:.55; } } .blink { animation:bl 1s infinite; }
+  /* PHONE only: every request is a two-line row and the page scrolls (TV and PC views do not change) */
+  @media (max-width: 700px) {
+    html, body { height:auto; } body { overflow:auto; padding:10px; gap:10px; min-height:100%; }
+    .fs, .hd { display:none; } .top { gap:8px; } h1 { font-size:16px; } .meta { gap:8px; } #clock { font-size:16px; } .st { white-space:nowrap; }
+    .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .kpi { padding:7px 10px; } .kpi .v { font-size:26px; }
+    .box { flex:none; padding:2px 10px 8px; } .rows { overflow:visible; }
+    .rows .row { grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 64px; gap:2px 8px; font-size:13px; padding:8px 0; }
+    .row > :nth-child(1) { grid-row:1 / span 2; font-size:20px; } .row > :nth-child(6) { grid-column:4; grid-row:1; }
+    .row > :nth-child(4) { grid-column:2; grid-row:2; } .row > :nth-child(5) { grid-column:3 / span 2; grid-row:2; } .row > :nth-child(7) { grid-column:1 / -1; }
+    .wt { gap:8px; } .track { height:9px; } .mins { width:auto; min-width:64px; text-align:right; } .nr { padding:4px 8px; font-size:12px; }
+    .foot { font-size:10px; gap:10px; }
+  }
 </style>
 </head>
 <body>
@@ -86,7 +98,7 @@
     $('kW').className = 'kpi dark' + (data.waitingCount >= 5 ? ' blink' : '');
     if (!w.length) { $('rows').innerHTML = '<div class="msg">Nothing waiting. All trims are ready.</div>'; return; }
     const fit = Math.max(4, Math.floor(($('rows').clientHeight || 400) / Math.max(40, window.innerHeight * 0.075)));
-    const show = w.slice(0, fit);
+    const show = window.innerWidth <= 700 ? w : w.slice(0, fit);          // a phone scrolls: every request is listed
     $('rows').innerHTML = show.map(g => {
       const nr = g.status === 'NOT_READY';
       return `<div class="row"><div class="ln">${esc(g.line)}</div><div class="b cut">${esc(g.orderNo)}</div><div class="cut">${esc(g.styleNo)}</div><div class="cut">${esc(g.poNo)}</div>
