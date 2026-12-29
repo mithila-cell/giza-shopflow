@@ -1621,9 +1621,9 @@
       if (OFF.offline || OFF.ops.length || CONN.apiBad) api('ping').then(() => offSync()).catch(() => {});
     }
     /* ---- connection light ---- */
-    const CONN = { busy: 0, hold: 0, apiBad: false, netBad: false };
+    const CONN = { busy: 0, hold: 0, apiBad: false, netBad: false, lastOk: Date.now() };
     function connPaint() {
-      const off = CONN.apiBad || CONN.netBad || OFF.offline || navigator.onLine === false;
+      const off = CONN.apiBad || CONN.netBad || OFF.offline || (navigator.onLine === false && Date.now() - CONN.lastOk > 20000);   // the browser's own online flag is only trusted when no answer came from the server lately
       const st = off ? 'off' : (CONN.busy > 0 || Date.now() < CONN.hold) ? 'busy' : 'ok';
       if (document.body.dataset.conn === st) return;
       document.body.dataset.conn = st;
@@ -1635,7 +1635,7 @@
       if (d < 0) { CONN.hold = Date.now() + 700; setTimeout(connPaint, 750); }
       connPaint();
     }
-    function connOk() { CONN.apiBad = false; CONN.netBad = false; connPaint(); }     // the server answered: the connection is fine
+    function connOk() { CONN.apiBad = false; CONN.netBad = false; CONN.lastOk = Date.now(); connPaint(); }     // the server answered: the connection is fine
     function connFail() { CONN.apiBad = true; connPaint(); }                           // could not reach the server (no Wi-Fi, no signal, time out)
     async function connBeat() {                                // every 15 s: is there internet at all? (a tiny HEAD request to this site, not to Apps Script; the service worker never answers HEAD)
       if (!session || document.hidden || !/^https?:$/.test(location.protocol)) return;
