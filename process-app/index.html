@@ -507,6 +507,12 @@
     .brand-badge { background: var(--brand); border-color: var(--brand); border-radius: 999px; letter-spacing: 1.2px; font-size: 12px; }
 
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
+    /* touch screens up to tablet width (phones, tablets): the small buttons inside a screen get a finger-sized height. The header, PC and TV views are not touched */
+    @media (pointer: coarse) and (max-width: 1024px) {
+      main .btn-sm, .modal-card .btn-sm { min-height: 38px; padding-top: 7px; padding-bottom: 7px; }
+      .size-chip { padding-top: 2px; padding-bottom: 2px; }
+      .size-chip button[data-line-del], .size-chip button[data-size-del] { min-width: 36px; min-height: 32px; line-height: 22px; }
+    }
     /* ===================== EFFICIENCY CALCULATOR (IE) ===================== */
     #tab-effcalc .card { max-width: 660px; margin-left: auto; margin-right: auto; }
     .ec-result { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; background: #08090b; border: 1px solid #33363e; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
@@ -1223,7 +1229,7 @@
       <div class="grid-2">
         <div class="card">
           <div class="card-title">Line In - Scan Barcodes</div>
-          <input type="text" class="caps scan-big" id="lineInInput" placeholder="Scan Barcode No (each scan is added to the list)" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <input type="text" class="caps scan-big" id="lineInInput" placeholder="Scan Barcode No (each scan is added to the list)" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" />
           <button type="button" class="btn-primary q-go" id="lineInQGo" disabled>Line In All (0)</button>
           <div id="lineInResult"></div>
           <div class="quick-chips" id="lineInQuickChips"></div>
@@ -1244,7 +1250,7 @@
         <div class="card">
           <div class="card-title">2nd Garment In - Scan Barcodes</div>
           <div class="form-grid">
-            <div class="field"><label>Barcode No</label><input type="text" class="caps" id="secBarcode" placeholder="Scan Barcode No" autocomplete="off" autocapitalize="characters" spellcheck="false" /></div>
+            <div class="field"><label>Barcode No</label><input type="text" class="caps" id="secBarcode" placeholder="Scan Barcode No" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" /></div>
             <div class="field"><label>2nd Garment Qty (pcs)</label><input type="number" id="secQty" min="1" placeholder="Qty, then Enter" /></div>
           </div>
           <div class="field" style="margin-top:12px;">
@@ -1272,7 +1278,7 @@
       <div class="grid-4" id="packingKpis"></div>
       <div class="card">
         <div class="card-title">Packing In - Scan Barcodes</div>
-        <input type="text" class="caps scan-big" id="packInput" placeholder="Scan Barcode No (each scan is added to the list)" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input type="text" class="caps scan-big" id="packInput" placeholder="Scan Barcode No (each scan is added to the list)" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" />
         <button type="button" class="btn-success q-go" id="packQGo" disabled>Packing In All (0)</button>
         <div id="packResult"></div>
         <div class="quick-chips" id="packingQuickChips"></div>
@@ -1289,7 +1295,7 @@
           <div class="field">
             <label>1. Barcode No - where was it scanned last?</label>
             <div style="display:flex; gap:8px;">
-              <input type="text" class="caps scan-big" id="bcCode" placeholder="Scan / type Barcode No, then Enter" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+              <input type="text" class="caps scan-big" id="bcCode" placeholder="Scan / type Barcode No, then Enter" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" />
               <button type="button" class="btn-primary" id="bcFind">Check</button>
             </div>
           </div>
@@ -1415,7 +1421,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-29.75';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-29.76';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1539,7 +1545,9 @@
       if (OFF.offline) offSetOffline(false);
       if (!j.ok) {
         if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : '');
-        const err = new Error(j.error || 'Error');
+        let em = j.error || 'Error';
+        if (/server error/i.test(em) && /lock/i.test(em) && /obtain|timeout|timed out|holding/i.test(em)) em = 'The server is busy (many people are saving at the same moment). Nothing was saved. Wait a few seconds and press the button again.';
+        const err = new Error(em);
         err.code = j.code;
         throw err;
       }
@@ -1692,7 +1700,13 @@
     /* ---- Barcode Generate offline (uses the reserved block of numbers) ---- */
     async function offTopUp() {
       if (!offHas('cutting') || OFF.offline) return;
-      const b = lsGet(offKey('block'), null), left = b ? b.end - b.next + 1 : 0;
+      let b = lsGet(offKey('block'), null);
+      if (b && b.next <= b.end) {      // numbers reserved before the server was cleared (start of the pilot) may have been given out again: if the next one is already used there, the block is dropped
+        const code = 'MT' + String(b.next).padStart(8, '0');
+        try { const st = await api('statusOf', { codes: [code] }); if (st && st[code]) { lsSet(offKey('block'), null); b = null; } }
+        catch (e) { return; }          // no answer now: checked again at the next refresh
+      }
+      const left = b ? b.end - b.next + 1 : 0;
       if (left >= 250) return;
       try {
         const r = await api('reserveBarcodes', { count: 500 });
@@ -1877,6 +1891,8 @@
         help.classList.toggle('hidden');
       });
     })();
+    /* Phone: the scan boxes have a long hint that does not fit on a narrow screen: a short one is shown there */
+    if (window.innerWidth <= 700) ['lineInInput', 'packInput', 'secBarcode', 'bcCode'].forEach(id => { const el = document.getElementById(id); if (el) el.placeholder = 'Scan Barcode No'; });
     /* Phone: the tab that is open slides into view when a department has more tabs than the screen can show */
     (() => {
       const nav = document.getElementById('mainNav'); let last = null;
@@ -2506,22 +2522,49 @@
         <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td}">${fx(tl)}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td style="${td}">${fx(tt)}</td></tr></tbody></table></div>`;
     }
 
+    // The answer to a live Generate was lost (slow server, signal dropped): the server may still have saved the cut.
+    // Ask it for this user's newest batch BEFORE an offline copy is made, so the same cut is never made twice.
+    async function cutRecover(fields, beforeFirst) {
+      try { await api('ping'); } catch (e) { return { reachable: false }; }
+      let nb;
+      try { nb = await api('latestBatch'); } catch (e) { return { reachable: false }; }
+      const U = s => String(s || '').trim().toUpperCase();
+      const total = (nb || []).reduce((t, b) => t + (Number(b.origQty) || 0), 0);
+      const b0 = nb && nb[0];
+      const mine = !!b0 && b0.barcode !== beforeFirst && U(b0.orderNo) === U(fields.orderNo) && U(b0.styleNo) === U(fields.styleNo) && U(b0.poNo) === U(fields.poNo)
+        && U(b0.color) === U(fields.color) && U(b0.size) === U(fields.size) && total === Number(fields.cutQty);
+      return { reachable: true, batch: mine ? nb : null };
+    }
     async function onCreateCut(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
         const v = id => $(id).value;
         const fields = { orderNo: v('gOrder'), styleNo: v('gStyle'), poNo: v('gPo'), color: v('gColor'), cutNo: v('gCut'), lineNo: v('gLine'), size: v('gSize'), cutQty: v('gQty') };
-        try {
-          if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
-          const r = await api('createCut', fields);
-          lastBatch = r.bundles;
+        const wasOffline = !!OFF.offline;
+        const beforeFirst = lastBatch && lastBatch[0] ? lastBatch[0].barcode : '';
+        const done = (bundles, split, cutQty, note) => {
+          lastBatch = bundles;
           renderBatch(); openTicketModal();
-          setMsg('cutMsg', 'ok', `Created ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs: [${esc(r.split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
+          setMsg('cutMsg', 'ok', `${note || ''}Created ${split.length} barcode(s) for ${esc(cutQty)} pcs: [${esc(split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
           $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
           loadOrderSizes();
           offTopUp();
+        };
+        try {
+          if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
+          const r = await api('createCut', fields);
+          done(r.bundles, r.split, r.cutQty);
         } catch (err) {
           if (err.network) {
+            const rec = wasOffline ? { reachable: false } : await cutRecover(fields, beforeFirst);
+            if (rec.batch) {                                                            // the server had saved it, only the answer was lost: show that batch, make nothing twice
+              done(rec.batch, rec.batch.map(b => b.origQty), fields.cutQty, '<strong>The server was slow to answer, but this cut WAS saved.</strong> ');
+              return;
+            }
+            if (rec.reachable) {                                                        // the server is reachable and has nothing new: the request never got through
+              setMsg('cutMsg', 'err', 'No answer came from the server in time, and nothing new was saved. Press <strong>Generate</strong> again.');
+              return;
+            }
             try {
               const r = offCut(fields);
               lastBatch = r.rows; renderBatch(); openTicketModal();
@@ -3884,6 +3927,7 @@
     function enterApp() {
       $('loginOverlay').classList.add('hidden');
       const tab = applyUser(session.user);
+      if (IS_ADMIN) setTimeout(checkServer, Math.max(0, noPopupUntil - Date.now()) + 150);      // the admin sees: server version, Sheet problem, clock / time zone (after the short quiet time that follows a log-out)
       offLoad();
       qLoad();
       loadLines();
@@ -4009,6 +4053,9 @@
             : 'The server is OLDER: in Apps Script paste the latest Code.gs, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.') + '</div>'; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
         } else if (r.problem) {
           el.innerHTML = `<div class="alert alert-warn">Google Sheet problem: ${esc(r.problem)}</div>`; if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, el.firstElementChild.classList.contains('alert-err') ? 'err' : 'warn');
+        } else if (r.now && Math.abs((Date.parse(String(r.now).replace(' ', 'T') + 'Z') - Date.parse(localNow().replace(' ', 'T') + 'Z')) / 60000) >= 30) {
+          el.innerHTML = `<div class="alert alert-warn"><strong>Server clock / time zone:</strong> the Google server's clock shows <strong>${esc(String(r.now).slice(11, 16))}</strong> (${esc(r.tz || '')}) but this device shows <strong>${esc(localNow().slice(11, 16))}</strong>. If this device is at the plant, set Apps Script &rarr; Project Settings &rarr; Time zone to <strong>Cairo</strong>. The day totals, "today" and the waiting minutes follow the server's clock.</div>`;
+          if (el.firstElementChild) popupOnce(el.firstElementChild.innerHTML, 'warn');
         } else { el.innerHTML = ''; }
       } catch (e) {
         if (!IS_ADMIN && /Unknown action/i.test(e.message)) { el.innerHTML = ''; return; }
