@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SHOP FLOW - GIZA APPAREL (PLANT 2)</title>
+  <!-- Phone app (Android + iPhone): name, logo icon, full screen -->
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0e0f12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SHOP FLOW">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -498,7 +506,145 @@
     .brand-badge { background: var(--brand); border-color: var(--brand); border-radius: 999px; letter-spacing: 1.2px; font-size: 12px; }
 
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
-  </style>
+    /* ===================== EFFICIENCY CALCULATOR (IE) ===================== */
+    #tab-effcalc .card { max-width: 660px; margin-left: auto; margin-right: auto; }
+    .ec-result { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; background: #08090b; border: 1px solid #33363e; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
+    .ec-lbl, #ecNow { font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 700; font-size: 12.5px; letter-spacing: .6px; text-transform: uppercase; }
+    .ec-lbl { display: block; color: #a3b6c9; }
+    #ecEff { display: block; font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; font-weight: 800; font-size: 56px; line-height: 1; color: var(--sky); font-variant-numeric: tabular-nums; }
+    .ec-side { display: grid; gap: 6px; text-align: right; } .ec-side b { font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    #ecNote { grid-column: 1 / -1; font-size: 13.5px; color: #b7b7c0; min-height: 20px; }
+    #ecFrom { grid-column: 1 / -1; font-size: 13px; line-height: 1.3; color: #9bbfe0; min-height: 17px; margin: -3px 0 -2px; }
+    .ec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+    #tab-effcalc .field input, #tab-effcalc .field select { width: 100%; min-width: 0; height: 46px; font-size: 19px; }
+    .ec-side .ec-lbl { white-space: nowrap; }
+    #tab-effcalc input { color-scheme: dark; }
+    @media (min-width: 701px) { #tab-effcalc .card { max-width: 780px; } .ec-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } #ecFrom { order: 9; margin: 0; } }
+    @media (min-width: 900px) { #tab-effcalc .card { padding: 12px 16px; margin-bottom: 4px; } }
+    .ec-row { display: flex; align-items: center; justify-content: space-between; }
+    #ecHint { margin: 9px 0 0; }
+    #ecNow { background: none; border: 0; color: var(--sky); padding: 10px 6px 10px 26px; margin: -12px 0 -7px; }
+    /* ===================== PHONE APP: PC and TV views are not touched ===================== */
+    .install-box { margin-top: 12px; }
+    .install-box button { width: 100%; }
+    .install-help { margin-top: 10px; padding: 10px 12px; border: 1px solid #34363e; border-radius: 12px; font-size: 14px; line-height: 1.5; color: #cfd6e0; }
+    /* Hourly Production + Line Tablet: these looks were written for wide screens only, phones and small tablets showed plain buttons */
+    @media (max-width: 899px) {
+      .hr-mode { display: inline-flex; gap: 0; }
+      .hr-mode button { border-radius: 0; }
+      .hr-mode button.on { background: #27406b; color: #fff; }
+      #tab-hrtab .tb-wrap { max-width: 720px; margin: 0 auto; }
+      #tab-hrtab .tb-big { font-size: 20px; font-weight: 700; }
+      #tab-hrtab .tb-input { font-size: 44px; height: 84px; text-align: center; width: 100%; font-weight: 700; }
+      #tab-hrtab .tb-save { font-size: 24px; height: 70px; width: 100%; margin-top: 10px; }
+      #tab-hrtab .tb-hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+      #tab-hrtab .tb-h { border: 1px solid #3b4252; border-radius: 8px; padding: 8px 4px; text-align: center; background: transparent; color: inherit; font-size: 14px; }
+      #tab-hrtab .tb-h b { display: block; font-size: 18px; }
+      #tab-hrtab .tb-h.ok { background: #1f9a4c; color: #fff; border-color: #1f9a4c; } #tab-hrtab .tb-h.bad { background: #e8695f; color: #fff; border-color: #e8695f; }
+      #tab-hrtab .tb-h.run { border-color: #5aa7ff; box-shadow: 0 0 0 2px #5aa7ff inset; } #tab-hrtab .tb-h.on { outline: 3px solid #5aa7ff; }
+      #tab-hrtab .tb-h:disabled { opacity: .45; }
+      .hr-slots { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+      .hr-slot { min-width: 78px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-size: 12px; line-height: 1.25; text-align: center; }
+      .hr-slot b { display: block; font-size: 14px; }
+      .hr-slot.on { background: var(--accent, #3b6aa8); color: #fff; border-color: transparent; }
+      .hr-slot.has::after { content: ' \2713'; }
+      .hr-slot.now { box-shadow: inset 0 0 0 2px var(--accent-2, #3f7d4a); }
+    }
+    @media (max-width: 700px) {
+      /* header: both logos and the title in one row, the buttons in a second row that slides sideways */
+      header { position: relative; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+      header .logo-plate { height: 38px; padding: 4px 8px; border-radius: 9px; }
+      header .brand { flex: 1 1 100%; gap: 9px; padding-right: 116px; min-height: 38px; }
+      .brand h1 { font-size: 15px; line-height: 1.15; letter-spacing: .4px; white-space: normal; }
+      header .top-actions { flex: 1 1 100%; width: 100%; margin-left: 0; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+      header .top-actions::-webkit-scrollbar { display: none; }
+      header .top-actions > * { flex-shrink: 0; }
+      header .top-actions .logo-plate { position: absolute; top: 8px; right: 12px; max-width: 110px; }
+      .user-profile-badge { padding-top: 2px; padding-bottom: 2px; }
+      /* inside a screen: only the connection light stays (between the title and the GIZA logo), the name and the account buttons are on the Home page */
+      body:not(.home) header .top-actions > :not(.logo-plate):not(.user-profile-badge), body:not(.home) header .user-profile-badge > span { display: none; }
+      body:not(.home) header .user-profile-badge { position: absolute; top: 8px; right: 121px; width: 28px; height: 38px; padding: 0; background: none; border: 0; }
+      body:not(.home) header .user-profile-badge::before { left: 10px; width: 9px; height: 9px; margin-top: -4.5px; }
+      body:not(.home) header .brand { padding-right: 146px; }
+      nav .home-btn { position: sticky; left: 0; z-index: 2; background: #1f2127 !important; box-shadow: -14px 0 0 0 #111215, 8px 0 8px 0 #111215; }
+      nav .home-btn, nav .tab-btn { flex-shrink: 0; }
+      nav { padding: 8px 12px; scrollbar-width: none; } nav::-webkit-scrollbar { display: none; }
+      .card { padding: 14px; margin-bottom: 12px; }
+      .modal-backdrop { padding: 10px; } .modal-card { padding: 16px; }
+      /* iPhone zooms the page when a field with letters under 16 px is touched */
+      input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+      /* home: all departments on one screen */
+      .home-grid, .home-grid.dense { gap: 10px; margin-top: 0; }
+      .home-grid .dept-tile, .home-grid.dense .dept-tile { height: auto; padding: 11px 13px; border-radius: 16px; }
+      .home-grid .dept-tile .ic, .home-grid.dense .dept-tile .ic { width: 34px; height: 34px; border-radius: 10px; }
+      .home-grid .dept-tile .ic svg, .home-grid.dense .dept-tile .ic svg { width: 19px; height: 19px; }
+      .home-grid .dept-tile .dn, .home-grid.dense .dept-tile .dn { font-size: 19px; letter-spacing: .5px; }
+      .home-grid .dept-tile .go, .home-grid.dense .dept-tile .go { top: 13px; right: 13px; font-size: 18px; }
+      /* packing figures two by two instead of one long column */
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+      .kpi { padding: 9px 12px; } .kpi .val { font-size: 26px; line-height: 1.15; margin: 2px 0; } .kpi .label { font-size: 11px; line-height: 1.2; }
+      .reason-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      input[type=time] { min-width: 136px; }
+      #tab-effcalc .card-title { flex-wrap: nowrap; font-size: 17px; letter-spacing: .4px; margin-bottom: 9px; }
+      .ec-result { padding: 10px 14px; margin-bottom: 9px; } #ecEff { font-size: 50px; } .ec-side { gap: 3px; } .ec-side b { font-size: 18px; }
+      #tab-effcalc .field input, #tab-effcalc .field select { height: 44px; font-size: 18px; } .ec-grid { gap: 7px 10px; }
+    }
+    @media (max-width: 380px) { .brand h1 { font-size: 13.5px; letter-spacing: .2px; } }
+    /* PHONE frame: header and tabs on top, the open screen in the middle, "All Rights Reserved" always one line at the very bottom.
+       The page itself never scrolls: a long list scrolls inside its own box */
+    @media screen and (max-width: 700px) {
+      html, body { height: 100%; overflow: hidden; }
+      body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+      header, nav, #offBar { flex: none; }
+      main { flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; padding: 10px 12px 8px; }
+      .app-footer { flex: none; padding: 5px 8px 6px; border-top: 1px solid #25272d; background: #111215; font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; }
+      .tab-pane.active, #homeScreen { height: 100%; overflow-y: auto; }
+      .tab-pane > .card:last-child { margin-bottom: 0; }
+      :is(.tab-pane, #homeScreen)::-webkit-scrollbar { width: 0; height: 0; } .table-wrap::-webkit-scrollbar { width: 5px; height: 5px; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .home-grid, .home-grid.dense { height: 100%; grid-auto-rows: minmax(62px, 150px); align-content: start; }
+      .home-grid:has(.sub-back) { grid-template-rows: auto; } .sub-back { align-self: start; }
+      /* a list that fills the screen: filters, totals, then the table. The table slides both ways in its box, its head row and first column stay in view */
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv).active { display: flex; flex-direction: column; overflow: hidden; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 10px; margin: 0; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card > * { flex: none; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .card-title { gap: 6px; margin-bottom: 7px; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card > .table-wrap { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap :is(th, td) { padding: 6px 8px; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap thead th { position: sticky; top: 0; z-index: 2; background: #000; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: #131419; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap thead th:first-child { z-index: 3; background: #000; }
+      /* the open tab above already says the name of the report: the room goes to the filters */
+      :is(#tab-register, #tab-secrep, #tab-planned) .card-title > span:first-child { display: none; }
+      :is(#tab-register, #tab-secrep, #tab-planned) .card-title > span:last-child { width: 100%; gap: 6px !important; }
+      :is(#tab-register, #tab-secrep, #tab-planned) .card-title :is(input, select) { height: 36px; padding: 4px 8px; min-width: 0; }
+      :is(#tab-register, #tab-secrep) .card-title label { flex: 1 1 calc(50% - 3px); min-width: 0; display: flex; align-items: center; gap: 5px; }
+      :is(#tab-register, #tab-secrep) .card-title label input { flex: 1 1 0; width: 100% !important; }
+      :is(#tab-register, #tab-secrep) .card-title select { flex: 1 1 86px; }
+      #regStatus:not(.hidden), #regStatus:not(.hidden) ~ #regLine, #secLine, #secReasonF { flex: 1 1 40%; }
+      :is(#regSearch, #secSearch, #plSearch) { flex: 2 1 120px; }
+      #regCount, #secCount { flex: 1 1 60px; font-size: 11px !important; line-height: 13px; }
+      #regTotals, #secTotals { margin: 0 0 7px !important; padding: 7px 10px; font-size: 12.5px; }
+      #regTotals > div { white-space: nowrap; overflow-x: auto; scrollbar-width: none; }                      /* pcs of every line: one row that slides sideways */
+      #regBody td br { display: none; } #regBody td br + span { margin-left: 6px; }                            /* one line per bundle: more bundles on the screen */
+      #secRepCard > div:last-child, #trKpis .sub { display: none; }
+      #trKpis { flex: none; margin-bottom: 8px; }
+      #tab-trimsum .card-title > span { font-size: 0; letter-spacing: 0; } #trSumLine { font-size: 12px !important; }
+      #rpTicketsCard > .ticket-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; margin-top: 0; }
+      .ticket-grid { zoom: .8; }
+      #tab-dashview.active { overflow: hidden; animation: none; } #tab-dashview iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 12px; background: #17181b; }
+      main:has(> #tab-dashview.active) { padding: 0; } #tab-dashview iframe { border-radius: 0; }
+      #tab-dashview .hint { padding: 40px 10px; text-align: center; font-size: 15px; }
+      #dvBody td > div { flex-wrap: nowrap !important; }                                                       /* date, reason, Save in one row: no more very tall rows */
+    }
+    @media screen and (max-width: 700px) and (max-height: 700px) {
+      .home-grid .dept-tile, .home-grid.dense .dept-tile { padding: 8px 12px; } .home-grid .dept-tile .dn, .home-grid.dense .dept-tile .dn { font-size: 17px; }
+      .home-grid .dept-tile .ic, .home-grid.dense .dept-tile .ic { width: 28px; height: 28px; }
+    }
+    /* installed on an iPhone: the line stays above the bar at the bottom edge of the screen */
+    @supports (-webkit-touch-callout: none) { @media screen and (max-width: 700px) and (display-mode: standalone) { .app-footer { padding-bottom: 20px; } } }
+  #installBox{display:none !important}
+</style>
 </head>
 <body>
 
@@ -526,6 +672,10 @@
         <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" required /></div>
         <button type="submit" class="btn-primary btn-lg" style="width:100%; margin-top:6px;">Login</button>
       </form>
+      <div id="installBox" class="install-box hidden">
+        <button type="button" id="installBtn" class="btn-ghost">Install app on this phone</button>
+        <div id="installHelp" class="install-help hidden"></div>
+      </div>
       <div id="loginError"></div>
       <div id="serverStatus"></div>
       <div class="rights">All Rights Reserved · HIJ Consultants</div>
@@ -559,7 +709,7 @@
             <label class="perm-check"><input type="checkbox" value="reprint" /> Reprint</label>
             <label class="perm-check"><input type="checkbox" value="register" /> Summary</label>
             <label class="perm-check"><input type="checkbox" value="shipment" /> Shipment Confirmation</label>
-            <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, TM Allocation)</label>
+            <label class="perm-check"><input type="checkbox" value="ie" /> Industrial Engineering (SMV, TM Allocation, Efficiency Calculator)</label>
             <label class="perm-check"><input type="checkbox" value="deliv" /> Change Delivery Date</label>
             <label class="perm-check"><input type="checkbox" value="dash" /> Dashboards (open the display dashboards)</label>
             <label class="perm-check"><input type="checkbox" value="hourly" /> Hourly Production (enter pcs per hour)</label>
@@ -745,6 +895,7 @@
     <button class="tab-btn" data-tab="regline" data-dept="reports">Line In Summary</button>
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
     <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation</button>
+    <button class="tab-btn" data-tab="effcalc" data-dept="ie">Efficiency Calculator</button>
     <button class="tab-btn" data-tab="hourly" data-dept="production">Hourly Production</button>
     <button class="tab-btn" data-tab="hrtab" data-dept="production">Line Tablet</button>
     <button class="tab-btn" data-tab="dashtv" data-dept="dash">WIP Monitor</button>
@@ -1000,6 +1151,34 @@
             <tbody id="efBody"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- Phone: a dashboard opens here, inside the app (a PC still opens it in its own browser tab) -->
+    <section id="tab-dashview" class="tab-pane"></section>
+
+    <!-- INDUSTRIAL ENGINEERING: Efficiency Calculator (only shows the answer, nothing is saved) -->
+    <section id="tab-effcalc" class="tab-pane">
+      <div class="card">
+        <div class="card-title"><span>Efficiency Calculator</span><button class="btn-ghost btn-sm" id="ecClear" type="button">Clear</button></div>
+        <div class="ec-result" role="status">
+          <div><span class="ec-lbl">Efficiency</span><strong id="ecEff">-</strong></div>
+          <div class="ec-side">
+            <div><span class="ec-lbl">Earned min</span><b id="ecEarned">-</b></div>
+            <div><span class="ec-lbl">Available min</span><b id="ecAvail">-</b></div>
+          </div>
+          <div id="ecNote"></div>
+        </div>
+        <div class="ec-grid">
+          <div class="field"><label for="ecLine">Line No</label><select id="ecLine"></select></div>
+          <div class="field"><label for="ecPcs">Output pcs</label><input type="text" inputmode="numeric" id="ecPcs" autocomplete="off" /></div>
+          <div id="ecFrom"></div>
+          <div class="field"><label for="ecSmv">SMV</label><input type="text" inputmode="decimal" id="ecSmv" autocomplete="off" /></div>
+          <div class="field"><label for="ecTm">TM</label><input type="text" inputmode="decimal" id="ecTm" autocomplete="off" /></div>
+          <div class="field"><label for="ecStart">Start time</label><input type="time" id="ecStart" /></div>
+          <div class="field"><div class="ec-row"><label for="ecEnd">End time</label><button type="button" id="ecNow">Now</button></div><input type="time" id="ecEnd" /></div>
+        </div>
+        <div class="hint" id="ecHint">Break 12:00 - 12:30 is taken off. Nothing is saved.</div>
       </div>
     </section>
 
@@ -1737,6 +1916,67 @@
     setInterval(offProbe, 15000);
     setInterval(() => { if (session && !document.hidden && !OFF.offline) offSnapshot(false); }, 60000);
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+
+    /* Phone app: "Install" button on the login screen. Phones and tablets only; gone once the app is installed. */
+    (() => {
+      const box = document.getElementById('installBox'), btn = document.getElementById('installBtn'), help = document.getElementById('installHelp');
+      if (!box || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !matchMedia('(pointer: coarse)').matches) return;
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      let ask = null;
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; box.classList.remove('hidden'); });      // Android: the phone offers a real install window
+      window.addEventListener('appinstalled', () => box.classList.add('hidden'));
+      if (ios) box.classList.remove('hidden');                                                                                   // iPhone: Apple allows it only from the Share menu, so the steps are shown
+      btn.addEventListener('click', async () => {
+        if (ask) { const a = ask; ask = null; a.prompt(); const r = await a.userChoice.catch(() => null); if (r && r.outcome === 'accepted') box.classList.add('hidden'); return; }
+        help.innerHTML = ios ? '1. Open this page in <b>Safari</b><br>2. Touch <b>Share</b><br>3. Touch <b>Add to Home Screen</b>, then <b>Add</b>'
+                             : 'Open the browser menu <b>&#8942;</b> and touch <b>Install app</b> (or <b>Add to Home screen</b>).';
+        help.classList.toggle('hidden');
+      });
+    })();
+    /* Phone: the tab that is open slides into view when a department has more tabs than the screen can show */
+    (() => {
+      const nav = document.getElementById('mainNav'); let last = null;
+      if (!nav || !window.MutationObserver) return;
+      new MutationObserver(() => {
+        const a = nav.querySelector('.tab-btn.active'); if (a === last) return; last = a;
+        const pane = innerWidth <= 700 && document.querySelector('.tab-pane.active'); if (pane) pane.scrollTop = 0;
+        if (a && innerWidth < 900 && nav.scrollWidth > nav.clientWidth) { const hb = document.getElementById('homeBtn').offsetWidth; nav.scrollLeft = a.offsetLeft - hb - (nav.clientWidth - hb - a.offsetWidth) / 2; }
+      }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    })();
+    /* Installed app: a phone keeps it open in the background for days. When it is opened again on the login page it looks for a newer version by itself and loads it (never while someone is logged in). */
+    (() => {
+      if (!(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) || !/^https?:$/.test(location.protocol)) return;
+      let last = 0;
+      const look = async () => {
+        if (document.hidden || session || Date.now() - last < 30000) return;
+        last = Date.now();
+        try {
+          const r = await fetch('./?v=' + last, { method: 'HEAD', cache: 'no-store' }), t = r.ok && r.headers.get('last-modified');
+          if (!t || Date.parse(t) - Date.parse(document.lastModified) < 2000 || sessionStorage.getItem('gf_upd') === t) return;      // this page is the newest, or was just reloaded for this version
+          if (session || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;                               // someone is typing or already in
+          sessionStorage.setItem('gf_upd', t); location.reload();
+        } catch (e) { /* no internet: later */ }
+      };
+      look(); document.addEventListener('visibilitychange', look);
+    })();
+    /* Phone: the Back key / swipe goes one page back inside the app (screen > department > Home) instead of closing it. On a PC nothing changes. */
+    (() => {
+      const phone = () => innerWidth < 900, depth = () => (history.state && history.state.sf ? history.state.n : 0);
+      document.addEventListener('click', e => {
+        if (!phone() || !session || !e.target.closest) return;
+        if (e.target.closest('#homeBtn, #subBack')) { if (depth()) history.go(-depth()); return; }       // Home: the steps taken inside the app are used up
+        const t = e.target.closest('.dept-tile'); if (!t || (DASH_PAGES[t.dataset.tab] && !dashInApp(t.dataset.tab))) return;            // on a wider screen a dashboard opens in its own window
+        const a = document.querySelector('.tab-btn.active'), n = depth() + 1;
+        history.pushState(document.body.classList.contains('home') ? { sf: 'dept', id: t.dataset.dept, n } : { sf: 'tab', id: a ? a.dataset.tab : '', n }, '');
+      });
+      window.addEventListener('popstate', e => {
+        if (!phone() || !session) return;
+        const s = e.state || {}, d = s.sf === 'dept' && DEPTS.find(x => x.id === s.id), b = s.sf === 'tab' && document.querySelector('.tab-btn[data-tab="' + s.id + '"]');
+        if (b && !b.classList.contains('hidden')) { activateTab(s.id); return; }                          // only a screen this user may open
+        goHome(); if (d && deptTabs(d.id).length) renderSubMenu(d);
+      });
+    })();
+
 
     // everything typed in .caps fields becomes CAPITAL letters
     function wireCaps() {
@@ -2860,7 +3100,7 @@
         const rows = r.rows, t = r.total;
         $('regReprintAll').classList.toggle('hidden', !(regMode === 'cut' && canReprint() && rows.length));
         $('regCount').textContent = (r.truncated ? `first ${rows.length} of ${t.bundles} shown` : `${rows.length} shown`) + (r.fromArchive ? ` · ${fmtN(r.fromArchive)} read from the Archive` : '') + (r.archiveCut ? ' · the Archive part is limited: choose fewer days' : '');
-        const bl = Object.keys(r.byLine || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byLine[k].pcs)}</b>`).join(' &nbsp;·&nbsp; ');
+        const bl = Object.keys(r.byLine || {}).sort().map(k => `${esc(k)}:&nbsp;<b>${fmtN(r.byLine[k].pcs)}</b>`).join(' &nbsp;·&nbsp; ');
         const head = regMode === 'cut' ? 'WAITING FOR LINE IN' : regMode === 'wip' ? 'LINE WIP NOW' : regMode === 'pack' ? 'TOTAL PACKED IN' : 'TOTAL LINE IN';
         $('regTotals').innerHTML = `<span style="font-size:1.25em;">${head}: ${fmtN(t.pcs)} pcs</span> &nbsp;|&nbsp; ${fmtN(t.bundles)} bundles` + (regMode === 'pack' ? ` &nbsp;|&nbsp; Good ${fmtN(t.good)} pcs &nbsp;|&nbsp; <span style="color:var(--warn);">2nd ${fmtN(t.second)} pcs</span>` : '') + (regMode === 'cut' ? (() => { const days = s => Math.max(0, Math.floor((Date.now() - new Date(String(s).replace(' ', 'T')).getTime()) / 86400000)); return `<div style="font-weight:500; margin-top:4px;">By order (pcs): ` + Object.keys(r.byOrder || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byOrder[k].pcs)}</b> <span style="color:var(--warn);">(oldest ${days(r.byOrder[k].oldest)} d)</span>`).join(' &nbsp;·&nbsp; ') + '</div>'; })() : '') + (bl ? `<div style="font-weight:500; margin-top:4px;">By line (pcs): ${bl}</div>` : '') + (r.truncated ? ' &nbsp;<span style="font-weight:500;">(the table shows only the first 1000 rows; the totals count all)</span>' : '');
         $('regBody').innerHTML = rows.length ? rows.map(b => `<tr>
@@ -3218,9 +3458,9 @@
       document.querySelectorAll('#tab-effin input').forEach(i => { i.disabled = !efEdit; });
       $('efSave').disabled = !efEdit; $('efEdit').disabled = efEdit;
     }
-    function efDayMin() {
+    function efDayMin(from = 'efStart', to = 'efEnd') {
       const hm = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
-      const a = hm($('efStart').value), b = hm($('efEnd').value);
+      const a = hm($(from).value), b = hm($(to).value);
       if (a === null || b === null || b <= a) return 0;
       return b - a - Math.max(0, Math.min(b, 750) - Math.max(a, 720));     // minus the 12:00-12:30 break
     }
@@ -3405,6 +3645,51 @@
       });
       efLock();
     }
+    /* ================= EFFICIENCY CALCULATOR (IE) =================
+       Same sum as the dashboards: Efficiency = Output pcs x SMV / (TM x minutes worked). Choosing a line fills in what SHOP FLOW
+       already knows, every number can then be changed. It only shows the answer: nothing is sent or saved. */
+    let ecEff = null, ecHr = null, ecAt = 0, ecLoad = null;
+    const ecDigits = v => String(v == null ? '' : v).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, c => String(c.charCodeAt(0) & 15));     // digits of an Arabic keyboard
+    const ecDec = v => { const n = parseFloat(ecDigits(v).replace(/[,\u066B]/g, '.')); return isFinite(n) && n > 0 ? n : 0; };          // 8,2 = 8.2
+    const ecInt = v => Number(ecDigits(v).replace(/[^0-9]/g, '')) || 0;                                                                  // 1,200 = 1200
+    function ecCalc() {
+      const typed = /[0-9]/.test(ecDigits($('ecPcs').value)), pcs = ecInt($('ecPcs').value), smv = ecDec($('ecSmv').value), tm = ecDec($('ecTm').value);
+      const min = efDayMin('ecStart', 'ecEnd'), earned = pcs * smv, avail = tm * min, miss = [];
+      if (!typed) miss.push('Output pcs'); if (!smv) miss.push('SMV'); if (!tm) miss.push('TM');
+      const ok = !miss.length && min > 0;
+      $('ecEarned').textContent = typed && smv ? fmtN(Math.round(earned)) : '-';
+      $('ecAvail').textContent = avail ? fmtN(Math.round(avail)) : '-';
+      $('ecEff').textContent = ok ? (earned * 100 / avail).toFixed(1) + '%' : '-';
+      $('ecNote').textContent = ok ? `${fmtN(pcs)} pcs \u00d7 ${smv} SMV \u00f7 (${tm} TM \u00d7 ${fmtN(min)} min)` : !min ? (!$('ecStart').value || !$('ecEnd').value ? 'Enter the Start time and the End time.' : $('ecEnd').value > $('ecStart').value ? 'Only the break is between these times.' : 'End time must be after Start time.') : 'Still needed: ' + miss.join(', ');
+    }
+    function ecRead() {                                   // TM + SMV of every line, and today's hourly output. No internet or no permission: typed numbers still work
+      ecLoad = Promise.all([api('effInputGet').catch(() => null), api('hourlyGet', { date: hrToday() }).catch(() => null)]).then(([a, b]) => { ecEff = a; ecHr = b; ecAt = a ? Date.now() : 0; });
+      return ecLoad;
+    }
+    async function ecFill() {
+      const name = $('ecLine').value, from = $('ecFrom'); from.textContent = '';
+      if (!name) return;
+      if (Date.now() - ecAt > 60000) { from.textContent = 'Reading the line...'; await (ecAt ? ecRead() : ecLoad || ecRead()); if ($('ecLine').value !== name) return; }
+      const l = ecEff && ecEff.lines.find(x => x.line === name);
+      if (!l) { from.textContent = 'Cannot read this line now. Type the numbers below.'; ecLoad = null; return; }
+      const h = ecHr && ecHr.lines.find(x => x.line === name), out = !!h && h.lastSlot >= 0;
+      $('ecSmv').value = l.smv || ''; $('ecTm').value = l.ops || ''; $('ecPcs').value = out ? h.cumPcs : '';
+      $('ecStart').value = ecEff.shift.start; $('ecEnd').value = out ? ecHr.slots[h.lastSlot].to : ecEff.shift.end;
+      from.textContent = (l.style ? 'Style ' + l.style + '. ' : '') + (out ? 'Hourly output up to ' + ecHr.slots[h.lastSlot].to + '.' : 'Type the output pcs.');
+      ecCalc();
+    }
+    function ecReset() {
+      ['ecLine', 'ecPcs', 'ecSmv', 'ecTm'].forEach(id => { $(id).value = ''; });
+      $('ecStart').value = ecEff ? ecEff.shift.start : '07:30'; $('ecEnd').value = ecEff ? ecEff.shift.end : '16:00';
+      $('ecFrom').textContent = ''; ecCalc();
+    }
+    function loadEc() {
+      const sel = $('ecLine'), keep = sel.value;
+      sel.innerHTML = '<option value="">\u2014 optional \u2014</option>' + LINES.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+      sel.value = LINES.indexOf(keep) >= 0 ? keep : '';
+      if (!$('ecStart').value) ecReset(); else ecCalc();
+      if (Date.now() - ecAt > 60000) ecRead();
+    }
     async function loadIeSmv() {
       try { ieRows = (await api('ieStyles')).rows; renderIe(); } catch (e) { toast(e.message); }
     }
@@ -3434,7 +3719,7 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, hourly: loadHourly, hrtab: () => loadTb(false), deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, effcalc: loadEc, hourly: loadHourly, hrtab: () => loadTb(false), deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
     const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
@@ -3442,7 +3727,7 @@
       const u = session && session.user;
       if (tab === 'planned') tab = 'planning';
       if (tab === 'trimsum') tab = 'trims';
-      if (tab === 'iesmv' || tab === 'effin') tab = 'ie';
+      if (tab === 'iesmv' || tab === 'effin' || tab === 'effcalc') tab = 'ie';
       if (tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' || tab === 'secrep') tab = 'register';
       if (tab === 'barcheck' || tab === 'correct' || tab === 'dupt') tab = 'reprint';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
@@ -3497,6 +3782,7 @@
       _sub:       '<circle cx="12" cy="12" r="9"/><path d="M10 8l4 4-4 4"/>'
     };
     const SUB_ICONS = [
+      [/calculator/i, '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>'],
       [/barcode|reprint|tag|slip/i, '<path d="M4 6v12M7 6v12M11 6v12M14 6v12M18 6v12M20.5 6v12"/>'],
       [/line in|scan|receive|input/i, '<path d="M4 12h12M12 7l5 5-5 5M20 4v16"/>'],
       [/hourly|time|clock|tm |effic|smv/i, DEPT_ICONS.ie],
@@ -3534,9 +3820,11 @@
       $('homeGrid').innerHTML = `<button type="button" class="sub-back" id="subBack">← Departments</button>` + btns.map((b, i) => `<button type="button" class="dept-tile sub-tile" data-tab="${esc(b.dataset.tab)}" style="--c:${SUB_COLORS[i % SUB_COLORS.length]}; --ink:${inkOf(SUB_COLORS[i % SUB_COLORS.length])}; --i:${i};">${subIcon_(b.textContent.trim())}<span class="dn">${esc(b.textContent.trim())}</span><span class="go">→</span></button>`).join('');
       if (!btns.length) $('homeGrid').insertAdjacentHTML('beforeend', '<div class="hint" style="align-self:center; font-size:16px;">No screens in this department yet.</div>');
       $('subBack').addEventListener('click', renderHome);
+      if (d.id === 'dash' && !dashKeyCache && window.innerWidth < 900) api('dashKey', {}).then(r => { dashKeyCache = (r && r.key) || ''; }).catch(() => {});
       $('homeGrid').querySelectorAll('.sub-tile').forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
     }
     function goHome() {
+      dashStop();
       document.body.classList.add('home');
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -3560,14 +3848,31 @@
         if (w) w.location.href = dashUrl(tab, dashKeyCache); else window.open(dashUrl(tab, dashKeyCache), '_blank');
       } catch (e) { if (w) w.close(); popup('Cannot open the dashboard: ' + e.message, 'err'); }
     }
+    const dashInApp = tab => !!DASH_PAGES[tab] && window.innerWidth <= 700;            // phone: inside the app
+    let dashShown = '';
+    function dashStop() { dashShown = ''; $('tab-dashview').innerHTML = ''; }           // closed: it stops asking the server for data
+    async function loadDashView(tab) {
+      const box = $('tab-dashview'); dashStop(); dashShown = tab;
+      box.innerHTML = '<div class="hint">Loading...</div>';
+      try {
+        if (DASH_PAGES[tab][1] && !dashKeyCache) { const r = await api('dashKey', {}); dashKeyCache = (r && r.key) || ''; if (!dashKeyCache) throw new Error('No dashboard key.'); }
+        if (dashShown !== tab) return;                                                 // another screen was opened meanwhile
+        const f = document.createElement('iframe');                                    // a new frame every time: the Back key keeps working
+        f.title = 'Dashboard'; f.src = dashUrl(tab, dashKeyCache);
+        f.addEventListener('load', () => { try { ['touchstart', 'click', 'keydown'].forEach(ev => f.contentWindow.addEventListener(ev, resetIdle, { passive: true })); } catch (e) { /* another site */ } });   // touching the dashboard counts as working
+        box.innerHTML = ''; box.appendChild(f);
+      } catch (e) { if (dashShown === tab) box.innerHTML = '<div class="hint">Cannot open the dashboard: ' + esc(e.message) + '</div>'; }
+    }
     function activateTab(tab) {
-      if (DASH_PAGES[tab]) { openDash(tab); return; }
+      if (DASH_PAGES[tab] && !dashInApp(tab)) { openDash(tab); return; }
+      dashStop();
       roForTab(tab);
       document.body.classList.remove('home'); $('homeScreen').classList.add('hidden');
       { const nb = document.querySelector('.tab-btn[data-tab="' + tab + '"]'); if (nb && nb.dataset.dept && nb.dataset.dept !== curDept) showDeptNav(nb.dataset.dept); }
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' ? 'register' : tab}`));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${DASH_PAGES[tab] ? 'dashview' : tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' ? 'register' : tab}`));
       window.scrollTo(0, 0); fitPane(); setTimeout(fitPane, 400);
+      if (DASH_PAGES[tab]) loadDashView(tab);
       if (LOADERS[tab]) LOADERS[tab]();
       if (FOCUS[tab]) setTimeout(() => { const id = typeof FOCUS[tab] === 'function' ? FOCUS[tab]() : FOCUS[tab]; if ($(id)) $(id).focus(); }, 50);
     }
@@ -3592,7 +3897,7 @@
       noPopupUntil = Date.now() + 4000;
       try { popupClose(); } catch (e) { /* none open */ }
       clearTimeout(idleTimerId);
-      session = null;
+      session = null; dashStop();
       sessionStorage.removeItem(SESSION_KEY);
       ['adminModal', 'limitsModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
       lastBatch = []; renderBatch();
@@ -3617,7 +3922,7 @@
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'hrtab' ? has('hourly') : btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'hrtab' ? has('hourly') : btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' || btn.dataset.tab === 'effcalc' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
@@ -3914,6 +4219,10 @@
       $('efSave').addEventListener('click', efSave);
       $('efEdit').addEventListener('click', () => { efEdit = true; efLock(); const f = document.querySelector('#efBody input'); if (f) f.focus(); });
       $('tab-effin').addEventListener('input', efCalc);
+      $('tab-effcalc').addEventListener('input', e => { if (e.target.id !== 'ecLine') ecCalc(); });
+      $('ecLine').addEventListener('change', ecFill);
+      $('ecClear').addEventListener('click', ecReset);
+      $('ecNow').addEventListener('click', () => { const d = new Date(); $('ecEnd').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); ecCalc(); });
       $('hrSave').addEventListener('click', hrSave);
       $('hrSlots').addEventListener('click', e => { const b = e.target.closest('[data-hrslot]'); if (!b) return; hrSlot = +b.dataset.hrslot; hrDirty = false; renderHr(); });
       $('hrDate').addEventListener('change', () => { hrDirty = false; loadHourly(false); });
