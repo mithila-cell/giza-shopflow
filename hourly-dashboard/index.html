@@ -42,6 +42,13 @@
   .c.now { animation: runpulse 2.4s ease-in-out infinite; }
   .c.lab.cur { animation: runpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .c.now, .c.lab.cur { animation: none; } }
+  /* PHONE only (the TV and PC views do not change): the board keeps a readable width and slides sideways, the hour / title column stays in place */
+  @media (max-width: 700px) {
+    html { overflow: hidden; } body { display: block; overflow: auto; padding: 8px 0 8px 0; -webkit-overflow-scrolling: touch; }
+    #board { width: 1330px; height: 640px; font-size: 13px; }
+    #board:has(.msg) { width: 100%; }
+    #board > .c:first-child, .c.lab, .c.sum.lab { position: sticky; left: 0; z-index: 2; background: var(--bg); border-radius: 0; padding-left: 8px; }
+  }
 </style>
 </head>
 <body>
