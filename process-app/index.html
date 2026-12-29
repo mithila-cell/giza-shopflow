@@ -570,15 +570,13 @@
       nav .home-btn { position: sticky; left: 0; z-index: 2; background: #1f2127 !important; box-shadow: -14px 0 0 0 #111215, 8px 0 8px 0 #111215; }
       nav .home-btn, nav .tab-btn { flex-shrink: 0; }
       nav { padding: 8px 12px; scrollbar-width: none; } nav::-webkit-scrollbar { display: none; }
-      main { padding: 12px 12px 14px; }
-      .app-footer { padding: 4px 12px 14px; }
       .card { padding: 14px; margin-bottom: 12px; }
       .modal-backdrop { padding: 10px; } .modal-card { padding: 16px; }
       /* iPhone zooms the page when a field with letters under 16 px is touched */
       input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
       /* home: all departments on one screen */
       .home-grid, .home-grid.dense { gap: 10px; margin-top: 0; }
-      .home-grid .dept-tile, .home-grid.dense .dept-tile { height: clamp(78px, calc((100vh - 206px) / 5), 150px); height: clamp(78px, calc((100dvh - 206px) / 5), 150px); padding: 11px 13px; border-radius: 16px; }
+      .home-grid .dept-tile, .home-grid.dense .dept-tile { height: auto; padding: 11px 13px; border-radius: 16px; }
       .home-grid .dept-tile .ic, .home-grid.dense .dept-tile .ic { width: 34px; height: 34px; border-radius: 10px; }
       .home-grid .dept-tile .ic svg, .home-grid.dense .dept-tile .ic svg { width: 19px; height: 19px; }
       .home-grid .dept-tile .dn, .home-grid.dense .dept-tile .dn { font-size: 19px; letter-spacing: .5px; }
@@ -593,6 +591,56 @@
       #tab-effcalc .field input, #tab-effcalc .field select { height: 44px; font-size: 18px; } .ec-grid { gap: 7px 10px; }
     }
     @media (max-width: 380px) { .brand h1 { font-size: 13.5px; letter-spacing: .2px; } }
+    /* PHONE frame: header and tabs on top, the open screen in the middle, "All Rights Reserved" always one line at the very bottom.
+       The page itself never scrolls: a long list scrolls inside its own box */
+    @media screen and (max-width: 700px) {
+      html, body { height: 100%; overflow: hidden; }
+      body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+      header, nav, #offBar { flex: none; }
+      main { flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; padding: 10px 12px 8px; }
+      .app-footer { flex: none; padding: 5px 8px 6px; border-top: 1px solid #25272d; background: #111215; font-size: 11px; line-height: 14px; white-space: nowrap; overflow: hidden; }
+      .tab-pane.active, #homeScreen { height: 100%; overflow-y: auto; }
+      .tab-pane > .card:last-child { margin-bottom: 0; }
+      :is(.tab-pane, #homeScreen)::-webkit-scrollbar { width: 0; height: 0; } .table-wrap::-webkit-scrollbar { width: 5px; height: 5px; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .home-grid, .home-grid.dense { height: 100%; grid-auto-rows: minmax(62px, 150px); align-content: start; }
+      .home-grid:has(.sub-back) { grid-template-rows: auto; } .sub-back { align-self: start; }
+      /* a list that fills the screen: filters, totals, then the table. The table slides both ways in its box, its head row and first column stay in view */
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv).active { display: flex; flex-direction: column; overflow: hidden; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 10px; margin: 0; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card > * { flex: none; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .card-title { gap: 6px; margin-bottom: 7px; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card > .table-wrap { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap :is(th, td) { padding: 6px 8px; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap thead th { position: sticky; top: 0; z-index: 2; background: #000; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: #131419; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap thead th:first-child { z-index: 3; background: #000; }
+      /* the open tab above already says the name of the report: the room goes to the filters */
+      :is(#tab-register, #tab-secrep, #tab-planned) .card-title > span:first-child { display: none; }
+      :is(#tab-register, #tab-secrep, #tab-planned) .card-title > span:last-child { width: 100%; gap: 6px !important; }
+      :is(#tab-register, #tab-secrep, #tab-planned) .card-title :is(input, select) { height: 36px; padding: 4px 8px; min-width: 0; }
+      :is(#tab-register, #tab-secrep) .card-title label { flex: 1 1 calc(50% - 3px); min-width: 0; display: flex; align-items: center; gap: 5px; }
+      :is(#tab-register, #tab-secrep) .card-title label input { flex: 1 1 0; width: 100% !important; }
+      :is(#tab-register, #tab-secrep) .card-title select { flex: 1 1 86px; }
+      #regStatus:not(.hidden), #regStatus:not(.hidden) ~ #regLine, #secLine, #secReasonF { flex: 1 1 40%; }
+      :is(#regSearch, #secSearch, #plSearch) { flex: 2 1 120px; }
+      #regCount, #secCount { flex: 1 1 60px; font-size: 11px !important; line-height: 13px; }
+      #regTotals, #secTotals { margin: 0 0 7px !important; padding: 7px 10px; font-size: 12.5px; }
+      #regTotals > div { white-space: nowrap; overflow-x: auto; scrollbar-width: none; }                      /* pcs of every line: one row that slides sideways */
+      #regBody td br { display: none; } #regBody td br + span { margin-left: 6px; }                            /* one line per bundle: more bundles on the screen */
+      #secRepCard > div:last-child, #trKpis .sub { display: none; }
+      #trKpis { flex: none; margin-bottom: 8px; }
+      #tab-trimsum .card-title > span { font-size: 0; letter-spacing: 0; } #trSumLine { font-size: 12px !important; }
+      #rpTicketsCard > .ticket-grid { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start; margin-top: 0; }
+      .ticket-grid { zoom: .8; }
+      #dvBody td > div { flex-wrap: nowrap !important; }                                                       /* date, reason, Save in one row: no more very tall rows */
+    }
+    @media screen and (max-width: 700px) and (max-height: 700px) {
+      .home-grid .dept-tile, .home-grid.dense .dept-tile { padding: 8px 12px; } .home-grid .dept-tile .dn, .home-grid.dense .dept-tile .dn { font-size: 17px; }
+      .home-grid .dept-tile .ic, .home-grid.dense .dept-tile .ic { width: 28px; height: 28px; }
+    }
+    /* installed on an iPhone: the line stays above the bar at the bottom edge of the screen */
+    @supports (-webkit-touch-callout: none) { @media screen and (max-width: 700px) and (display-mode: standalone) { .app-footer { padding-bottom: 20px; } } }
   </style>
 </head>
 <body>
@@ -1822,8 +1870,25 @@
       if (!nav || !window.MutationObserver) return;
       new MutationObserver(() => {
         const a = nav.querySelector('.tab-btn.active'); if (a === last) return; last = a;
+        const pane = innerWidth <= 700 && document.querySelector('.tab-pane.active'); if (pane) pane.scrollTop = 0;
         if (a && innerWidth < 900 && nav.scrollWidth > nav.clientWidth) { const hb = document.getElementById('homeBtn').offsetWidth; nav.scrollLeft = a.offsetLeft - hb - (nav.clientWidth - hb - a.offsetWidth) / 2; }
       }).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    })();
+    /* Installed app: a phone keeps it open in the background for days. When it is opened again on the login page it looks for a newer version by itself and loads it (never while someone is logged in). */
+    (() => {
+      if (!(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) || !/^https?:$/.test(location.protocol)) return;
+      let last = 0;
+      const look = async () => {
+        if (document.hidden || session || Date.now() - last < 30000) return;
+        last = Date.now();
+        try {
+          const r = await fetch('./?v=' + last, { method: 'HEAD', cache: 'no-store' }), t = r.ok && r.headers.get('last-modified');
+          if (!t || Date.parse(t) - Date.parse(document.lastModified) < 2000 || sessionStorage.getItem('gf_upd') === t) return;      // this page is the newest, or was just reloaded for this version
+          if (session || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;                               // someone is typing or already in
+          sessionStorage.setItem('gf_upd', t); location.reload();
+        } catch (e) { /* no internet: later */ }
+      };
+      look(); document.addEventListener('visibilitychange', look);
     })();
     /* Phone: the Back key / swipe goes one page back inside the app (screen > department > Home) instead of closing it. On a PC nothing changes. */
     (() => {
@@ -2949,7 +3014,7 @@
         const rows = r.rows, t = r.total;
         $('regReprintAll').classList.toggle('hidden', !(regMode === 'cut' && canReprint() && rows.length));
         $('regCount').textContent = r.truncated ? `first ${rows.length} of ${t.bundles} shown` : `${rows.length} shown`;
-        const bl = Object.keys(r.byLine || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byLine[k].pcs)}</b>`).join(' &nbsp;·&nbsp; ');
+        const bl = Object.keys(r.byLine || {}).sort().map(k => `${esc(k)}:&nbsp;<b>${fmtN(r.byLine[k].pcs)}</b>`).join(' &nbsp;·&nbsp; ');
         const head = regMode === 'cut' ? 'WAITING FOR LINE IN' : regMode === 'wip' ? 'LINE WIP NOW' : regMode === 'pack' ? 'TOTAL PACKED IN' : 'TOTAL LINE IN';
         $('regTotals').innerHTML = `<span style="font-size:1.25em;">${head}: ${fmtN(t.pcs)} pcs</span> &nbsp;|&nbsp; ${fmtN(t.bundles)} bundles` + (regMode === 'pack' ? ` &nbsp;|&nbsp; Good ${fmtN(t.good)} pcs &nbsp;|&nbsp; <span style="color:var(--warn);">2nd ${fmtN(t.second)} pcs</span>` : '') + (regMode === 'cut' ? (() => { const days = s => Math.max(0, Math.floor((Date.now() - new Date(String(s).replace(' ', 'T')).getTime()) / 86400000)); return `<div style="font-weight:500; margin-top:4px;">By order (pcs): ` + Object.keys(r.byOrder || {}).sort().map(k => `${esc(k)}: <b>${fmtN(r.byOrder[k].pcs)}</b> <span style="color:var(--warn);">(oldest ${days(r.byOrder[k].oldest)} d)</span>`).join(' &nbsp;·&nbsp; ') + '</div>'; })() : '') + (bl ? `<div style="font-weight:500; margin-top:4px;">By line (pcs): ${bl}</div>` : '') + (r.truncated ? ' &nbsp;<span style="font-weight:500;">(the table shows only the first 1000 rows; the totals count all)</span>' : '');
         $('regBody').innerHTML = rows.length ? rows.map(b => `<tr>
