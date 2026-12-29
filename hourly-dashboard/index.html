@@ -42,12 +42,14 @@
   .c.now { animation: runpulse 2.4s ease-in-out infinite; }
   .c.lab.cur { animation: runpulse 2.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .c.now, .c.lab.cur { animation: none; } }
-  /* PHONE only (the TV and PC views do not change): the board keeps a readable width and slides sideways, the hour / title column stays in place */
+  /* PHONE only: the whole board fits the screen, the page itself never scrolls (TV and PC views do not change) */
   @media (max-width: 700px) {
-    html { overflow: hidden; } body { display: block; overflow: auto; padding: 8px 0 8px 0; -webkit-overflow-scrolling: touch; }
-    #board { width: 1330px; height: 640px; font-size: 13px; }
-    #board:has(.msg) { width: 100%; }
-    #board > .c:first-child, .c.lab, .c.sum.lab { position: sticky; left: 0; z-index: 2; background: var(--bg); border-radius: 0; padding-left: 8px; }
+    body { padding: 5px; }
+    #corner { position: static; justify-content: center; margin-bottom: 4px; display: none; } #corner.show { display: flex; } #corner button { display: none; }
+    #board.ph { display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; }
+    .phs { flex: none; display: grid; grid-template-columns: 58px repeat(3, minmax(0, 1fr)); gap: 2px 8px; background: #000; border-radius: 9px; padding: 4px 9px; align-items: center; }
+    .phs b { grid-row: 1 / span 2; font-size: 15px; color: var(--gold); } .phs span { display: flex; justify-content: space-between; color: var(--mut); font-size: 9.5px; } .phs i { font-style: normal; font-weight: 700; color: #fff; } .phs i.pos { color: #4fe08a; } .phs i.neg { color: #ff3b3b; }
+    .phg { flex: 1; min-height: 0; display: grid; gap: 2px; } .phg .c { border-radius: 4px; min-height: 0; font-variant-numeric: tabular-nums; } .phg .c.h { font-size: 10.5px; } .phg .c.sum { font-size: 10.5px; border-radius: 4px; } .phg .c.sel { outline: 1px solid var(--gold); }
   }
 </style>
 </head>
@@ -89,7 +91,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString('en-US');
-  let data = null;
+  let data = null, pick = '';
   const sgn = n => n == null ? '' : n > 0 ? '+' + fmt(n) : fmt(n);
   const sgnCls = n => n == null ? 'na' : n > 0 ? 'pos' : n < 0 ? 'neg' : 'zer';
   function render() {
@@ -103,7 +105,25 @@
     }
     if ($('sub')) $('sub').textContent = (d.date || '') + '  ·  ' + d.shift.start + ' - ' + d.shift.end;
     const nCols = L.length;
-    const b = $('board');
+    const b = $('board'), phone = window.innerWidth <= 700;
+    b.classList.toggle('ph', phone);
+    if (phone) {                                                     // phone: one row per line, one column per hour; touch a line to see all its figures on top
+      b.style.gridTemplateColumns = b.style.gridTemplateRows = '';
+      const s = L.find(l => l.line === pick), n = v => v == null ? '-' : fmt(v);
+      const f = s ? { e: s.eff, cm: s.lastSlot >= 0 ? s.earned : null, cp: s.lastSlot >= 0 ? s.cumPlan : null, dp: s.fc || null, vp: s.varPcs, vm: s.varMin }
+                  : { e: P.eff, cm: P.cumMin, cp: P.cumPlan, dp: P.dailyPlan, vp: P.cumPcs || P.cumPlan ? P.varPcs : null, vm: P.cumPcs || P.cumPlan ? P.varMin : null };
+      const it = (t, v, c) => '<span>' + t + '<i class="' + (c || '') + '">' + v + '</i></span>', sg = v => v == null ? '-' : sgn(v);
+      const hourCls = (l, k) => { const v = l.hours[k], tg = l.fc > 0 && l.tm > 0; return k === cur ? (tg ? ' now' : ' nxt') : k < cur ? (tg ? (v != null && v >= l.targets[k] ? ' ok' : ' bad') : (v != null ? ' nxt' : ' fut')) : (v != null ? ' nxt' : ' fut'); };
+      const effP = e => e == null ? 'na' : e >= EFF_TARGET ? 'pos' : 'neg';
+      b.innerHTML = '<div class="phs"><b>' + (s ? esc(s.line) : 'PLANT') + '</b>' + it('EFF', f.e == null ? '-' : f.e + '%', effP(f.e)) + it('CUM PLAN', n(f.cp)) + it('VAR PCS', sg(f.vp), sgnCls(f.vp)) + it('CUM MIN', n(f.cm)) + it('DAY PLAN', n(f.dp)) + it('VAR MIN', sg(f.vm), sgnCls(f.vm)) + '</div>' +
+        '<div class="phg" style="grid-template-columns:28px repeat(' + N + ', minmax(0,1fr)) 38px 34px; grid-template-rows:repeat(' + (L.length + 2) + ', minmax(0,1fr));">' +
+        '<div class="c h"></div>' + S.map((x, k) => '<div class="c h' + (k === cur ? ' t' : '') + '">' + (k + 1) + '</div>').join('') + '<div class="c h t">TOTAL</div><div class="c h">EFF</div>' +
+        L.map(l => { const a = ' data-l="' + esc(l.line) + '"'; return '<div class="c h' + (l.line === pick ? ' sel' : '') + '"' + a + '>' + esc(l.line) + '</div>' +
+          S.map((x, k) => { const c = hourCls(l, k); return '<div class="c' + c + '"' + a + (c === ' now' ? ' style="' + PH + '"' : '') + '>' + (l.hours[k] != null ? l.hours[k] : '-') + '</div>'; }).join('') +
+          '<div class="c tot"' + a + '>' + (l.total || '-') + '</div><div class="c sum ' + effP(l.eff) + '"' + a + '>' + (l.eff == null ? '-' : l.eff + '%') + '</div>'; }).join('') +
+        '<div class="c h t">ALL</div>' + S.map((x, k) => '<div class="c tot">' + (P.perSlot[k] || '-') + '</div>').join('') + '<div class="c tot">' + (P.total || P.cumPcs || '-') + '</div><div class="c sum ' + effP(P.eff) + '">' + (P.eff == null ? '-' : P.eff + '%') + '</div></div>';
+      return;
+    }
     b.style.gridTemplateColumns = 'minmax(100px,1.3fr) repeat(' + nCols + ', 1fr) minmax(70px,1.15fr)';
     b.style.gridTemplateRows = '1fr repeat(' + N + ', 2.1fr) repeat(6, .8fr)';
     let h = '<div class="c h"></div>' + L.map(l => '<div class="c h">' + esc(l.line) + '</div>').join('') + '<div class="c h t">TOTAL</div>';
@@ -160,6 +180,7 @@
   }
   function tick() { const d = new Date(); $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   $('fs').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); });
+  $('board').addEventListener('click', e => { if (window.innerWidth > 700) return; const c = e.target.closest('[data-l]'); pick = c && c.dataset.l !== pick ? c.dataset.l : ''; render(); });
   window.addEventListener('resize', render);
   tick(); setInterval(tick, 30000);
   setTimeout(refresh, 50);

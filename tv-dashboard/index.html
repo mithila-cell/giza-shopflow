@@ -63,6 +63,17 @@
   .trims-bar i { display: block; height: 100%; }
   .foot { text-align: center; font-size: 11px; color: #9fb0cf; margin-top: 8px; }
   body:fullscreen { padding: 8px 12px; }
+  /* PHONE only: the whole board fits the screen, the page itself never scrolls (TV and PC views do not change) */
+  @media (max-width: 700px) {
+    html, body { height: 100%; overflow: hidden; } body { padding: 6px; }
+    .brand-logo, h1, #fsBtn, .foot { display: none; } .tv-header { justify-content: center; margin: 0 0 5px; flex: none; } #tvClock { font-size: 10px; padding: 1px 10px; white-space: normal; text-align: center; }
+    .tv-grid-27 { flex: 1; min-height: 0; gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+    .line-tv-card, .line-tv-card.starved { padding: 2px 5px 4px; border-width: 2px; border-radius: 8px; min-height: 0; }
+    .line-tv-card > div:first-child { line-height: 1.2; } .line-tv-card > div:first-child > span:first-child { font-size: 13px !important; }
+    .line-tv-card .pill { font-size: 8px !important; padding: 0 4px !important; white-space: nowrap; }
+    .line-tv-card > div:nth-child(2) { margin: 0 !important; } .line-tv-card > div:nth-child(2) > div, .line-tv-card.nodata > div:nth-child(2) { font-size: 19px !important; line-height: 1 !important; } .line-tv-card > div:nth-child(2) span { font-size: 9px !important; }
+    .progress-bar { height: 5px; margin-top: 0; } .noinput, .trims-top { display: none; } .trims { margin-top: 2px; } .trims-bar { height: 4px; margin: 0; }
+  }
 </style>
 </head>
 <body>

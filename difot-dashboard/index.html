@@ -73,6 +73,31 @@
   .box .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
   .box .top h2 { font-size:20px; font-weight:800; }
   .demo { background:#7c2d12; color:#fff; text-align:center; font-weight:800; padding:6px; border-radius:8px; margin-bottom:10px; letter-spacing:.5px; }
+  /* PHONE only: the whole board fits the screen, the page itself never scrolls (TV and PC views do not change) */
+  @media (max-width: 700px) {
+    html, body { height:100%; overflow:hidden; } body { padding:7px; display:flex; flex-direction:column; gap:6px; }
+    .brand-logo, h1, #fsBtn, .foot, .corner { display:none; } .hdr { margin:0; flex:none; justify-content:center; gap:0; } #clock { font-size:10px; padding:0 10px; }
+    .views, .kpis, .filters { margin:0; flex:none; flex-wrap:nowrap; } .vt { flex:1; padding:6px 2px; font-size:11px; white-space:nowrap; }
+    .kpis { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; } .kpi { grid-column:span 2; padding:2px 8px; border-radius:8px; min-width:0; } .kpi .l { font-size:8.5px; white-space:nowrap; overflow:hidden; letter-spacing:0; } .kpi .v { font-size:16px; }
+    #kpis > :nth-last-child(1):nth-child(5), #kpis > :nth-last-child(2):nth-child(4), #kpis > :nth-child(n+1):nth-last-child(n):only-child { grid-column:span 3; }
+    body[data-view="line"] #kpis > .kpi, #lineBox .kpi { grid-column:span 3; }
+    .filters input, .filters select { font-size:16px; padding:3px 8px; height:32px; min-width:0 !important; flex:1; }
+    #view { flex:1; min-height:0; overflow-y:auto; } #view > .tbl-wrap { overflow:visible; border:0; }
+    /* a table row becomes a small card, so nothing is cut off at the side */
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table), :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody { display:block; } :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > thead { display:none; }
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1px 8px; border:1px solid var(--border); border-radius:9px; padding:5px 9px; margin-bottom:5px; }
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g > td { display:block; border:0; padding:0; font-size:11.5px; line-height:1.35; grid-column:span 2; min-width:0; overflow-wrap:anywhere; text-align:left; }
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g > td.n::before, :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g > td[data-l]::before { content:attr(data-l) ' '; font-size:9px; color:var(--muted); font-weight:600; }
+    #view > .tbl-wrap > table > tbody > tr.g > td:first-child { display:none; }
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g > td:is([data-l="Delivery"],[data-l="Confirmed"]) { font-size:10.5px; white-space:nowrap; letter-spacing:-.2px; } :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g > td[data-l="Confirmed"]::before { content:'CONF. '; }
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) .bar { min-width:0; } :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.g > td:has(> .bar) { grid-column:1 / -1; display:flex; align-items:center; gap:8px; } td > .bar { flex:1; }
+    #view > .tbl-wrap > table .chips { display:inline-flex; vertical-align:top; } .chip { font-size:9.5px; padding:0 4px; } :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) .late, :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) .soon, :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) .sub { font-size:10px; } tr.g .pill { font-size:9px; padding:0 6px; }
+    body[data-view="done"] #view > .tbl-wrap > table > tbody > tr.g > td:nth-child(8) { grid-column:span 4; } body[data-view="done"] #view > .tbl-wrap > table > tbody > tr.g > td:nth-child(13) { grid-column:1 / -1; font-size:10px; color:var(--muted); }
+    :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.sz { display:block; margin:-3px 0 6px; } :is(#view > .tbl-wrap > table, #lineBox > .tbl-wrap > table) > tbody > tr.sz > td { display:block; padding:3px 6px; }
+    table.in { width:100%; font-size:11px; } table.in :is(th,td) { padding:3px 4px; font-size:10px; white-space:normal; min-width:0 !important; } table.in :is(th,td):has(+ .n:last-child) { display:none; }
+    .lgrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; } #view > .sub { font-size:10px; margin-bottom:4px !important; } .ltile { padding:4px 7px; border-radius:8px; } .ltile h3 { font-size:14px; margin:0; } .ltile h3 .pct { font-size:12px !important; } .ltile .bar { height:6px; min-width:0; } .ltile .b { font-size:8.5px; line-height:1.25; }
+    .ov { padding:6px; } .box { padding:9px; max-height:100%; overflow-y:auto; } .box .top { margin-bottom:6px; } .box .top h2 { font-size:15px; } #lineBox .kpis { margin-bottom:6px; } #lineBox > .tbl-wrap { border:0; }
+  }
 </style>
 </head>
 <body>
@@ -219,6 +244,9 @@
 
   // the details box of ONE line (opens when its tile is clicked)
   let selLine = '';
+  function cardLabels() {                                              // phone cards: every cell knows the title of its column
+    document.querySelectorAll('.tbl-wrap > table:not(.in)').forEach(t => { const h = Array.from(t.tHead.rows[0].cells).map(c => c.textContent.replace(' (good)', '')); t.querySelectorAll(':scope > tbody > tr.g').forEach(r => Array.from(r.cells).forEach((c, i) => { if (/Planned|Packed|Shipped|Balance|Delivery|Confirmed$|Lines|Cut/.test(h[i]) && !c.querySelector('.bar')) c.dataset.l = h[i]; })); });
+  }
   function renderLineBox() {
     const ov = $('lineOv');
     const l = selLine && byLine.filter(x => x.line === selLine)[0];
@@ -240,7 +268,7 @@
       kpiHtml([['Customer / PO / Color', l.items.length], ['Cut pcs', fmt(lc)], ['Packed good pcs', fmt(lp), '#2f7d4f'], ['Packed of cut', p.toFixed(0) + '%', '#2f6f8f']]) +
       '<div class="tbl-wrap"><table><thead><tr><th>Customer</th><th>PO</th><th>Color</th><th>Style</th><th>Delivery</th><th class="n">Cut</th><th class="n">Packed (good)</th><th style="min-width:130px;">Packed of cut</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="sub" style="margin-top:8px;">Click a row to see it size by size.</div>';
-    ov.classList.add('on');
+    ov.classList.add('on'); cardLabels();
   }
   $('lineOv').addEventListener('click', e => {
     if (e.target.id === 'lineOv' || e.target.closest('#lineClose')) { selLine = ''; renderLineBox(); return; }
@@ -267,7 +295,9 @@
     $('nOn').textContent = groups.length ? '(' + groups.length + ')' : ''; $('nDone').textContent = done.length ? '(' + done.length + ')' : ''; $('nLine').textContent = byLine.length ? '(' + byLine.length + ')' : '';
     corner();
     renderLineBox();
+    document.body.dataset.view = view;
     $('view').innerHTML = view === 'ongoing' ? renderOngoing(fc, q) : view === 'done' ? renderDone(fc, q) : renderLines(fc, q);
+    cardLabels();
   }
 
   $('view').addEventListener('click', e => {

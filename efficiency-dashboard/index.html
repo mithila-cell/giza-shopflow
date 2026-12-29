@@ -86,18 +86,19 @@
   .msg { padding:3vh; text-align:center; color:var(--muted); font-size:clamp(14px,1.6vw,22px); font-weight:700; }
   .foot { font-size:11px; color:var(--muted); display:flex; justify-content:space-between; gap:12px; }
   .c-ok { color:var(--ok); } .c-warn { color:var(--warn); } .c-bad { color:var(--bad); } .c-na { color:var(--muted); }
-  /* PHONE only: one line under the other and the page scrolls (TV and PC views do not change) */
+  /* PHONE only: the whole board fits the screen, the page itself never scrolls (TV and PC views do not change) */
   @media (max-width: 700px) {
-    html, body { height:auto; } body { overflow:auto; padding:10px; gap:9px; min-height:100%; }
-    .fs, .lh { display:none !important; } .top { gap:8px; } h1 { font-size:16px; } h1 small { display:block; margin:0; font-size:11px; } .meta { gap:8px; } #clock { font-size:16px; } .st { white-space:nowrap; }
-    .warnbar { padding:6px 10px; font-size:11px; }
-    .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .kpi { padding:7px 10px; } .kpi.eff { grid-column:1 / -1; gap:14px; } .kpi .v { font-size:24px; }
-    .shift { padding:7px 10px; } .shift .hd { flex-wrap:wrap; gap:0 10px; }
-    .main { flex:none; } .box { padding:8px 10px; } .box h2 { gap:8px; } .lines { display:block; }
-    .lines .ln { grid-template-columns:38px minmax(0,1fr) 50px 50px; gap:8px; padding:7px 0; }
-    .lines .ln .nm { font-size:18px; } .lines .ach, .lines .ef { font-size:17px; } .ach small, .ef small { font-size:8px; }
-    .bt { height:15px; } .bn { font-size:10.5px; } .bn span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .foot { font-size:10px; }
+    body, body.dense { padding:7px; gap:6px; }
+    .fs, .lh, .foot, .box h2 { display:none !important; } .top { justify-content:center; } h1 { display:none; } .meta { gap:10px; } #clock { font-size:13px; } .st { font-size:10px; padding:1px 10px; white-space:nowrap; }
+    .warnbar { padding:3px 8px; font-size:9.5px; line-height:1.3; max-height:32px; overflow-y:auto; flex:none; }
+    body .kpis, body.dense .kpis { grid-template-columns:86px repeat(2,minmax(0,1fr)); gap:5px; flex:none; } body .kpi, body.dense .kpi { padding:3px 8px; border-radius:9px; }
+    .kpi.eff { grid-row:1 / span 2; flex-direction:column; justify-content:center; gap:2px; } .kpi.eff .l { font-size:8.5px; }
+    body .ring, body.dense .ring { width:58px; } body .ring i, body.dense .ring i { font-size:16px; }
+    .kpi .l { font-size:8.5px; white-space:nowrap; } body .kpi .v, body.dense .kpi .v { font-size:18px; } .kpi:not(.eff) .s { font-size:8px !important; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    body .shift, body.dense .shift { padding:3px 8px 4px; border-radius:9px; flex:none; } .shift .hd { font-size:8.5px; gap:6px; } #shL { display:none; } body .sbar, body.dense .sbar { height:6px; min-height:6px; margin:1px 0 0; }
+    body .box, body.dense .box { padding:3px 6px; border-radius:9px; } .lines.dense { gap:0 10px; }
+    .dh, .dl { grid-template-columns:25px minmax(0,1fr) 33px 31px; gap:4px; padding:0; } .dh { font-size:7.5px; } .dh div:nth-child(2) { visibility:hidden; }
+    .dl .nm { font-size:13px; } .dl .bt { height:7px; border-radius:4px; } .dl .bt .f { border-radius:4px; } .dl .bt .mk { width:2px; top:-2px; bottom:-2px; } .dl .bn { font-size:8px; line-height:1.1; margin-top:2px; } .bn span { white-space:nowrap; } .dl .ach, .dl .ef { font-size:12px; }
   }
 </style>
 </head>
@@ -175,19 +176,19 @@
     // lines
     const L = d.lines || [];
     $('lgl').textContent = L.length + ' lines';
-    const box = $('lines'); let cols = 1;
+    const box = $('lines'); let cols = 1, dense = false;
     if (!L.length) { box.style.gridTemplateRows = ''; box.style.gridTemplateColumns = ''; box.innerHTML = '<div class="msg">No operators or packing yet today.</div>'; }
     else {
-      cols = window.innerWidth <= 700 ? 1 : L.length > 18 ? 3 : L.length > 6 ? 2 : 1, rowsN = Math.ceil(L.length / cols);
+      dense = window.innerWidth <= 700 || L.length > 18; cols = window.innerWidth <= 700 ? (L.length > 12 ? 2 : 1) : L.length > 18 ? 3 : L.length > 6 ? 2 : 1; const rowsN = Math.ceil(L.length / cols);
       box.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))'; box.style.gridTemplateRows = 'repeat(' + rowsN + ', minmax(0, 1fr))';
       box.classList.toggle('two', cols >= 2); box.classList.toggle('three', cols === 3); document.querySelector('.lh').style.display = cols === 1 ? 'grid' : 'none';
-      if (cols !== 3) { document.body.classList.remove('dense'); box.classList.remove('dense'); }
+      if (!dense) { document.body.classList.remove('dense'); box.classList.remove('dense'); }
       const scaleMax = x => Math.max(x.forecast, x.pcs, 1);
-      document.body.classList.toggle('dense', cols === 3); box.classList.toggle('dense', cols === 3);
-      if (cols === 3) {
+      document.body.classList.toggle('dense', dense); box.classList.toggle('dense', dense);
+      if (dense) {
         box.style.gridTemplateRows = 'auto repeat(' + rowsN + ', minmax(0, 1fr))';
         const cells = [];
-        for (let c = 0; c < 3; c++) {
+        for (let c = 0; c < cols; c++) {
           cells.push('<div class="dh"><div>LINE</div><div>PACKED / FORECAST (PCS)</div><div>ACHIEVED</div><div>EFFIC.</div></div>');
           for (let r = 0; r < rowsN; r++) {
             const x = L[c * rowsN + r];
@@ -211,7 +212,7 @@
         const achTxt = x.ach === null ? '-' : x.ach + '%';
         return `<div class="ln"><div class="nm">${esc(x.line)}</div>
           <div class="bw"><div class="bt"><div class="f" style="width:${fillPct}%;background:${paceCol(ratio)}"></div>${x.forecast > 0 ? `<div class="mk" style="left:${mkPct}%"></div>` : ''}</div>
-            <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.pcs)}${window.innerWidth <= 700 ? '' : ' pcs packed'}</span><span>${x.forecast > 0 ? (window.innerWidth <= 700 ? 'of ' + fmt(x.forecast) : 'Forecast ' + fmt(x.forecast) + ' pcs') : 'No forecast'}</span>`}</div></div>
+            <div class="bn">${cols === 3 ? `<span>${fmt(x.em)} / ${x.forecast > 0 ? fmt(x.forecast) : 'no forecast'}</span>` : `<span>${fmt(x.pcs)} pcs packed</span><span>${x.forecast > 0 ? 'Forecast ' + fmt(x.forecast) + ' pcs' : 'No forecast'}</span>`}</div></div>
           <div class="ach" style="color:${paceCol(ratio)}">${achTxt}<small>OF FORECAST</small></div>
           <div class="ef ${effCls(x.eff, T)}">${x.eff === null ? '-' : x.eff + '%'}<small>EFFICIENCY</small></div></div>`;
       }).join('');
