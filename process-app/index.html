@@ -527,6 +527,9 @@
     #ecNow { background: none; border: 0; color: var(--sky); padding: 10px 6px 10px 26px; margin: -12px 0 -7px; }
     /* ===================== PHONE APP: PC and TV views are not touched ===================== */
     .install-box { margin-top: 12px; }
+    #bioBtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 4px; min-height: 56px; } #bioBtn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+    .bio-user { font-size: 18px; font-weight: 700; color: #fff; } .bio-links { display: flex; justify-content: space-between; } .bio-links button { background: none; border: 0; color: #9bbfe0; padding: 10px 2px; font-size: 13px; }
+    .login-box.bio #loginForm { display: none; }
     .install-box button { width: 100%; }
     .install-help { margin-top: 10px; padding: 10px 12px; border: 1px solid #34363e; border-radius: 12px; font-size: 14px; line-height: 1.5; color: #cfd6e0; }
     /* Hourly Production + Line Tablet: these looks were written for wide screens only, phones and small tablets showed plain buttons */
@@ -667,6 +670,11 @@
       <div class="login-brand"><img data-logo="hij" alt="HIJ Consultants" /></div>
       <div class="brand-badge" style="display:inline-block;">SECURE FLOOR ACCESS</div>
       <h2>System Login</h2>
+      <div id="bioBox" class="hidden">
+        <div class="bio-user" id="bioUser"></div>
+        <button type="button" id="bioBtn" class="btn-primary btn-lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.5a8 8 0 0 1-1 4M8.5 19.5c.9-1.5 1.3-3.2 1.3-5v-3.3a2.2 2.2 0 0 1 4.400 0V14c0 1.900-.3 3.800-1 5.500M5.700 17.500c.7-1 .9-2.200.9-3.500v-2.800a5.4 5.4 0 0 1 10.800 0V14c0 1.300-.1 2.500-.4 3.700M4 13v-2a8 8 0 0 1 12.500-6.600M19 7.500c.7 1.100 1 2.300 1 3.500v2"/></svg><span>Fingerprint / Face ID</span></button>
+        <div class="bio-links"><button type="button" id="bioOther">Use password</button><button type="button" id="bioOff">Turn off on this phone</button></div>
+      </div>
       <form id="loginForm">
         <div class="field"><label>Username</label><input type="text" id="loginUser" placeholder="Enter username" autocomplete="username" required /></div>
         <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="Enter password" autocomplete="current-password" required /></div>
@@ -3848,7 +3856,7 @@
       offBanner();
       Object.keys(Q).forEach(k => { Q[k] = []; qRender(k); });
       trSelected.clear(); trGroups = [];
-      $('loginOverlay').classList.remove('hidden');
+      $('loginOverlay').classList.remove('hidden'); bioPaint();
       $('loginError').innerHTML = message ? `<div class="alert alert-warn">${esc(message)}</div>` : '';     // a short note on the login screen only, never a popup window
     }
 
@@ -3912,6 +3920,79 @@
       }, SPLASH_SECONDS * 1000);
     }
 
+    /* ---- PHONE: UNLOCK WITH FINGERPRINT / FACE ID ----
+       After one normal login the phone keeps that user's password LOCKED: it can be opened only with a key that the phone itself gives after a good
+       fingerprint / face / screen lock (passkey + PRF). The fingerprint never leaves the phone and the password is never stored readable.
+       Unlocking then does the normal login, so the server checks the user exactly as before. */
+    const BIO_KEY = 'gf_bio_v1';
+    let bioStop = null;                                     // a fingerprint window that is still open is closed before a new one is asked for
+    const bioRec = () => lsGet(BIO_KEY, null);
+    const bioRsa = { name: 'RSA-OAEP', hash: 'SHA-256' };
+    async function bioCan() {
+      try { return matchMedia('(pointer: coarse)').matches && !!(window.PublicKeyCredential && window.crypto && crypto.subtle) && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
+    }
+    const bioAes = bits => crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']).then(k => crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('shopflow-unlock') }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+    async function bioAsk(id, salt) {                       // the phone shows its fingerprint / face window; the answer is a secret only this passkey can make
+      const c = await navigator.credentials.get({ signal: bioStop && bioStop.signal, publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: b64d(id), transports: ['internal'] }], userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: b64d(salt) } } } } });
+      const x = c.getClientExtensionResults().prf; return x && x.results && x.results.first;
+    }
+    async function bioSeal(pub, pw) { return b64e(await crypto.subtle.encrypt(bioRsa, await crypto.subtle.importKey('spki', b64d(pub), bioRsa, false, ['encrypt']), new TextEncoder().encode(pw))); }
+    async function bioUpdate(username, pw) {                // a new password: locked again without asking for the finger
+      const r = bioRec(); if (!r || r.user.toLowerCase() !== String(username).toLowerCase()) return;
+      try { r.box = await bioSeal(r.pub, pw); lsSet(BIO_KEY, r); } catch (e) { /* the old one stays; the password form still works */ }
+    }
+    async function bioEnrol(username, pw) {
+      const salt = b64e(crypto.getRandomValues(new Uint8Array(32)));
+      const c = await navigator.credentials.create({ publicKey: { rp: { name: 'SHOP FLOW' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: username, displayName: username }, challenge: crypto.getRandomValues(new Uint8Array(32)),
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' }, timeout: 60000, extensions: { prf: { eval: { first: b64d(salt) } } } } });
+      const id = b64e(c.rawId), x = c.getClientExtensionResults().prf;
+      const secret = (x && x.results && x.results.first) || await bioAsk(id, salt);          // some phones give the secret only at the first use
+      if (!secret) { const n = new Error('This phone cannot do it safely.'); n.noPrf = true; throw n; }
+      const kp = await crypto.subtle.generateKey(Object.assign({ modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, bioRsa), true, ['encrypt', 'decrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12)), pub = b64e(await crypto.subtle.exportKey('spki', kp.publicKey)), priv = await crypto.subtle.exportKey('pkcs8', kp.privateKey);
+      const wrap = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, await bioAes(secret), priv));
+      let t = ''; wrap.forEach(b => { t += String.fromCharCode(b); });
+      if (!lsSet(BIO_KEY, { user: username, id: id, salt: salt, pub: pub, iv: b64e(iv), wrap: btoa(t), box: await bioSeal(pub, pw) })) throw new Error('This phone has no storage free.');
+    }
+    async function bioAfterLogin(username, pw) {
+      if (bioRec()) { bioUpdate(username, pw); return; }
+      if (lsGet('gf_bio_no', []).indexOf(username) >= 0 || (session && session.user.pwDue) || !(await bioCan())) return;
+      setTimeout(async () => {
+        if (!session || session.user.username !== username) return;
+        const y = $('askYes'); y.className = 'btn-success';
+        const yes = await askYes('<strong>Next time, unlock with your fingerprint / Face ID?</strong><br><span style="color:var(--muted)">No password to type. Turn it on only on your own phone: every finger or face saved on this phone can open it.</span>', 'Yes, turn on');
+        y.className = 'btn-danger';
+        if (!yes) { lsSet('gf_bio_no', lsGet('gf_bio_no', []).concat(username)); return; }
+        try { await bioEnrol(username, pw); toast('Done. Next time use your fingerprint / Face ID.', 'ok'); }
+        catch (e) { popup(e.noPrf ? 'This phone cannot unlock with fingerprint / Face ID safely. Please keep using the password. (Android: Chrome with Google Password Manager. iPhone: iOS 18.4 or newer.)' : 'Fingerprint / Face ID was not turned on. You will be asked again at the next login.', 'warn'); }
+      }, SPLASH_SECONDS * 1000 + 700);
+    }
+    function bioPaint(form) {                               // login page: the unlock button, or the password form
+      const r = bioRec(), on = !!r && !form;
+      $('bioBox').classList.toggle('hidden', !on); document.querySelector('.login-box').classList.toggle('bio', on);
+      if (r) $('bioUser').textContent = r.user;
+    }
+    async function bioUnlock(quiet) {
+      const r = bioRec(); if (!r || session || bioUnlock.busy) return;
+      if (bioStop) bioStop.abort(); const me = bioStop = new AbortController(); $('loginError').innerHTML = '';
+      try {
+        const secret = await bioAsk(r.id, r.salt); if (!secret) throw new Error('No key.');
+        const priv = await crypto.subtle.importKey('pkcs8', await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(r.iv) }, await bioAes(secret), b64d(r.wrap)), bioRsa, false, ['decrypt']);
+        const pw = new TextDecoder().decode(await crypto.subtle.decrypt(bioRsa, priv, b64d(r.box)));
+        if (session) return;
+        bioUnlock.busy = true;                              // the login itself runs once
+        $('loginUser').value = r.user; $('loginPass').value = pw;
+        await onLogin({ preventDefault() {}, submitter: $('bioBtn') });
+        if (!session) { const net = /internet|reach the server/i.test($('loginError').textContent); $('loginPass').value = ''; if (!net) bioPaint(true); }       // e.g. the password was changed: type the new one once
+      } catch (e) { if (!quiet && bioStop === me) $('loginError').innerHTML = '<div class="alert alert-warn">Not unlocked. Try again, or touch <b>Use password</b>.</div>'; }
+      finally { if (bioStop === me) { bioStop = null; bioUnlock.busy = false; } }
+    }
+    $('bioBtn').addEventListener('click', () => bioUnlock(false));
+    $('bioOther').addEventListener('click', () => { bioPaint(true); $('loginUser').focus(); });
+    $('bioOff').addEventListener('click', async () => { if (await askYes('Turn off fingerprint / Face ID for SHOP FLOW on this phone?', 'Turn off')) { try { localStorage.removeItem(BIO_KEY); localStorage.removeItem('gf_bio_no'); } catch (e) {} bioPaint(); } });
+    bioPaint();
+    if (!session && bioRec() && !document.hidden && (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)) setTimeout(() => bioUnlock(true), 500);       // the app was just opened: ask at once
+
     async function onLogin(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
@@ -3937,6 +4018,7 @@
           setLines(r.lines);
           sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
           showSplashThen(enterApp);
+          bioAfterLogin(r.user.username, pw);
         } catch (err) { $('loginError').innerHTML = `<div class="alert alert-err">${esc(err.message)}</div>`; popup(esc(err.message), 'err'); }
       });
     }
@@ -3952,8 +4034,9 @@
         if ($('pwNew').value !== $('pwNew2').value) { setMsg('pwMsg', 'err', 'New passwords do not match.'); return; }
         try {
           await api('changePassword', { oldPassword: $('pwOld').value, newPassword: $('pwNew').value });
+          const npw = $('pwNew').value;
           $('pwOld').value = ''; $('pwNew').value = ''; $('pwNew2').value = '';
-          ouSave(session.user.username, $('pwNew').value, session.user);
+          ouSave(session.user.username, npw, session.user); bioUpdate(session.user.username, npw);
           setMsg('pwMsg', 'ok', 'Password changed. Use the new password next time you log in.');
           $('pwDueNote').innerHTML = '';
           if (session) { session.user.pwDue = false; sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
