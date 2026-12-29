@@ -3762,7 +3762,7 @@
       { id: 'quality',    name: 'Quality',             color: '#a7c6ed' },
       { id: 'finishing',  name: 'Finishing & Packing', color: '#43d082' },
       { id: 'stores',     name: 'Stores',              color: '#d95f8b' },
-      { id: 'ie',         name: 'IE',                  color: '#00a3e4', menu: true },
+      { id: 'ie',         name: 'Industrial Engineering', color: '#00a3e4', menu: true },
       { id: 'reports',    name: 'Reports',             color: '#f3dee8' },
       { id: 'dash',       name: 'Dashboards',          color: '#6495ed', menu: true },     // no screens yet: opens an empty page until some are added
       { id: 'actions',    name: 'Actions',             color: '#fba3bc' }
@@ -3968,6 +3968,7 @@
       }, SPLASH_SECONDS * 1000);
     }
 
+    try { localStorage.removeItem('gf_bio_v1'); localStorage.removeItem('gf_bio_no'); } catch (e) {}       // left over from the Face ID / fingerprint trial
     async function onLogin(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
@@ -4008,8 +4009,9 @@
         if ($('pwNew').value !== $('pwNew2').value) { setMsg('pwMsg', 'err', 'New passwords do not match.'); return; }
         try {
           await api('changePassword', { oldPassword: $('pwOld').value, newPassword: $('pwNew').value });
+          const npw = $('pwNew').value;
           $('pwOld').value = ''; $('pwNew').value = ''; $('pwNew2').value = '';
-          ouSave(session.user.username, $('pwNew').value, session.user);
+          ouSave(session.user.username, npw, session.user);
           setMsg('pwMsg', 'ok', 'Password changed. Use the new password next time you log in.');
           $('pwDueNote').innerHTML = '';
           if (session) { session.user.pwDue = false; sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
