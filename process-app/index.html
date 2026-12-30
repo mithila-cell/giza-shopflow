@@ -513,6 +513,44 @@
       .size-chip { padding-top: 2px; padding-bottom: 2px; }
       .size-chip button[data-line-del], .size-chip button[data-size-del] { min-width: 36px; min-height: 32px; line-height: 22px; }
     }
+    /* INDUSTRIAL ENGINEERING: Operation Bulletin, Production Study (stopwatch), Yamazumi */
+    .ie-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .ie-bar input, .ie-bar select { height: 34px; min-width: 0; max-width: 100%; }
+    #obStyle { width: 130px; }
+    #obBody td { padding: 3px 4px; } #obBody input { width: 100%; min-width: 0; height: 30px; padding: 2px 6px; }
+    #obBody td:nth-child(2) input { min-width: 150px; } #obBody td:nth-child(1) input, #obBody td:nth-child(5) input { width: 58px; } #obBody td:nth-child(n+4):nth-child(-n+8) input { width: 76px; }
+    #obWrap { max-height: calc(100vh - 330px); min-height: 120px; overflow: auto; }
+    #obPaste { width: 100%; min-height: 70px; }
+    .sw-box { text-align: center; padding: 6px 4px 8px; }
+    .sw-op { font-size: 14px; color: var(--muted); min-height: 20px; }
+    .sw-time { font-size: 56px; line-height: 62px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .sw-btns { display: flex; gap: 8px; justify-content: center; margin: 4px 0 6px; }
+    .sw-b { min-height: 52px; min-width: 76px; font-size: 18px; padding: 8px 14px; }
+    .sw-lap { background: #2f6f8f; color: #fff; border: 0; border-radius: 8px; font-weight: 700; }
+    .sw-lap:disabled, .sw-b:disabled { opacity: .35; }
+    .sw-cyc { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; min-height: 26px; }
+    .sw-cyc span { background: #1d2026; border: 1px solid #333844; border-radius: 12px; padding: 1px 4px 1px 9px; font-size: 13px; }
+    .sw-cyc button { background: none; border: 0; color: var(--muted); font-size: 14px; padding: 0 5px; cursor: pointer; }
+    #stWrap { max-height: calc(100vh - 470px); min-height: 110px; overflow: auto; }
+    #stBody tr { cursor: pointer; } #stBody tr.sel td { background: #1e3a4a; }
+    .yz-in { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; } .yz-in input { width: 64px; }
+    .yz-kpi { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin: 2px 0 6px; }
+    .yz-kpi div { background: #15171c; border: 1px solid #2a2e37; border-radius: 8px; padding: 4px 9px; } .yz-kpi b { font-size: 16px; } .yz-kpi small { color: var(--muted); display: block; font-size: 11px; }
+    .yz-kpi .bad b { color: #d98880; }
+    #yzWrap { max-height: calc(100vh - 360px); min-height: 150px; overflow: auto; }
+    .yz-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 5px; } .yz-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+    @media (max-width: 700px) {
+      :is(#tab-iesob, #tab-iestudy, #tab-ieyam) .card-title > span:first-child { display: none; }
+      .ie-bar { width: 100%; gap: 5px; } .ie-bar select, .ie-bar input { flex: 1 1 38%; height: 38px; font-size: 16px; } .ie-bar .btn-sm { flex: 1 1 auto; }
+      #obStyle { width: auto; flex: 1 1 45%; }
+      .yz-in { flex: 1 1 22%; gap: 3px; } .yz-in input { width: 100%; min-width: 0; padding: 4px 6px; }
+      .sw-box { padding: 0 0 4px; } .sw-op { font-size: 13px; min-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .sw-time { font-size: 40px; line-height: 44px; } .sw-btns { gap: 5px; margin: 2px 0 4px; }
+      .sw-b { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 15px; padding: 6px 4px; }
+      .sw-cyc { max-height: 52px; overflow-y: auto; min-height: 0; }
+      .yz-kpi { flex-wrap: nowrap; overflow-x: auto; gap: 5px; margin: 0 0 4px; } .yz-kpi div { flex: none; padding: 3px 7px; } .yz-kpi b { font-size: 14px; }
+      .yz-leg { font-size: 11px; gap: 2px 10px; margin-top: 3px; }
+    }
     /* ===================== EFFICIENCY CALCULATOR (IE) ===================== */
     #tab-effcalc .card { max-width: 660px; margin-left: auto; margin-right: auto; }
     .ec-result { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; background: #08090b; border: 1px solid #33363e; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
@@ -612,15 +650,15 @@
       .home-grid, .home-grid.dense { height: 100%; grid-auto-rows: minmax(62px, 150px); align-content: start; }
       .home-grid:has(.sub-back) { grid-template-rows: auto; } .sub-back { align-self: start; }
       /* a list that fills the screen: filters, totals, then the table. The table slides both ways in its box, its head row and first column stay in view */
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv).active { display: flex; flex-direction: column; overflow: hidden; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 10px; margin: 0; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card > * { flex: none; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .card-title { gap: 6px; margin-bottom: 7px; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) > .card > .table-wrap { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap :is(th, td) { padding: 6px 8px; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap thead th { position: sticky; top: 0; z-index: 2; background: #000; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: #131419; }
-      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv) .table-wrap thead th:first-child { z-index: 3; background: #000; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam).active { display: flex; flex-direction: column; overflow: hidden; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) > .card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 10px; margin: 0; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) > .card > * { flex: none; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) .card-title { gap: 6px; margin-bottom: 7px; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) > .card > .table-wrap { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) .table-wrap :is(th, td) { padding: 6px 8px; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) .table-wrap thead th { position: sticky; top: 0; z-index: 2; background: #000; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) .table-wrap :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: #131419; }
+      :is(#tab-register, #tab-secrep, #tab-trimsum, #tab-dupt, #tab-planned, #tab-effin, #tab-iesmv, #tab-iesob, #tab-iestudy, #tab-ieyam) .table-wrap thead th:first-child { z-index: 3; background: #000; }
       /* the open tab above already says the name of the report: the room goes to the filters */
       :is(#tab-register, #tab-secrep, #tab-planned) .card-title > span:first-child { display: none; }
       :is(#tab-register, #tab-secrep, #tab-planned) .card-title > span:last-child { width: 100%; gap: 6px !important; }
@@ -902,6 +940,9 @@
     <button class="tab-btn" data-tab="iesmv" data-dept="ie">SMV Add or Change</button>
     <button class="tab-btn" data-tab="effin" data-dept="ie">TM Allocation</button>
     <button class="tab-btn" data-tab="effcalc" data-dept="ie">Efficiency Calculator</button>
+    <button class="tab-btn" data-tab="iesob" data-dept="ie">Operation Bulletin</button>
+    <button class="tab-btn" data-tab="iestudy" data-dept="ie">Production Study</button>
+    <button class="tab-btn" data-tab="ieyam" data-dept="ie">Yamazumi</button>
     <button class="tab-btn" data-tab="hourly" data-dept="production">Hourly Production</button>
     <button class="tab-btn" data-tab="hrtab" data-dept="production">Line Tablet</button>
     <button class="tab-btn" data-tab="dashtv" data-dept="dash">WIP Monitor</button>
@@ -1188,6 +1229,90 @@
       </div>
     </section>
 
+    <!-- INDUSTRIAL ENGINEERING: Operation Bulletin (OB) per Style -->
+    <section id="tab-iesob" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>Operation Bulletin</span>
+          <span class="ie-bar">
+            <input type="text" class="caps" id="obStyle" list="obStyles" placeholder="Style No" autocomplete="off" /><datalist id="obStyles"></datalist>
+            <button class="btn-ghost btn-sm" id="obOpen" type="button">Open</button>
+            <button class="btn-ghost btn-sm wo" id="obUploadBtn" type="button">Upload</button><input type="file" id="obFile" accept=".csv,.txt,.xlsx,.xls" hidden />
+            <button class="btn-ghost btn-sm wo" id="obPasteBtn" type="button">Paste</button>
+            <button class="btn-ghost btn-sm" id="obTemplate" type="button">Template</button>
+            <button class="btn-success btn-sm wo" id="obSave" type="button">Save</button>
+            <button class="btn-ghost btn-sm wo" id="obDel" type="button">Delete</button>
+          </span>
+        </div>
+        <div id="obMsg"></div>
+        <div id="obPasteBox" class="hidden">
+          <textarea id="obPaste" rows="4" placeholder="Copy the OB rows from Excel and paste here. Columns: Op No, Operation, Machine, SMV (min), Operators, VA, NNVA, NVA (sec). A header row is fine."></textarea>
+          <div style="display:flex; gap:8px; margin:6px 0;"><button class="btn-success btn-sm" id="obPasteOk" type="button">Use these rows</button><button class="btn-ghost btn-sm" id="obPasteNo" type="button">Cancel</button><span class="hint" style="margin:0;">This replaces the rows below (nothing is saved until you press Save).</span></div>
+        </div>
+        <div class="hint" id="obSum" style="margin:2px 0 6px;"></div>
+        <div class="table-wrap" id="obWrap">
+          <table>
+            <thead><tr><th>Op</th><th>Operation</th><th>Machine</th><th>SMV (min)</th><th>Operators</th><th title="Value added, seconds">VA s</th><th title="Necessary non value added, seconds">NNVA s</th><th title="Waste, seconds">NVA s</th><th></th></tr></thead>
+            <tbody id="obBody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:6px;"><button class="btn-ghost btn-sm wo" id="obAdd" type="button">+ Add operation</button></div>
+      </div>
+    </section>
+
+    <!-- INDUSTRIAL ENGINEERING: Production Study (stopwatch) -->
+    <section id="tab-iestudy" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>Production Study</span>
+          <span class="ie-bar">
+            <select id="stStyle"></select>
+            <select id="stLine"></select>
+            <select id="stPast" title="Earlier studies of this style"></select>
+            <button class="btn-success btn-sm wo" id="stSave" type="button">Save study</button>
+          </span>
+        </div>
+        <div id="stMsg"></div>
+        <div class="sw-box">
+          <div class="sw-op" id="stOp">Pick a style, then an operation</div>
+          <div class="sw-time" id="stTime">0.0</div>
+          <div class="sw-btns">
+            <button type="button" class="btn-success sw-b" id="stStart">Start</button>
+            <button type="button" class="sw-b sw-lap" id="stLap" disabled>Lap</button>
+            <button type="button" class="btn-ghost sw-b" id="stStop" disabled>Stop</button>
+            <button type="button" class="btn-ghost sw-b" id="stUndo">Undo</button>
+          </div>
+          <div class="sw-cyc" id="stCyc"></div>
+        </div>
+        <div class="table-wrap" id="stWrap">
+          <table>
+            <thead><tr><th>Op</th><th>Operation</th><th>Cycles</th><th>Avg s</th><th>OB s</th></tr></thead>
+            <tbody id="stBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INDUSTRIAL ENGINEERING: Yamazumi -->
+    <section id="tab-ieyam" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>Yamazumi</span>
+          <span class="ie-bar">
+            <select id="yzStyle"></select>
+            <select id="yzSrc" title="Times taken from the OB or from a study"></select>
+            <select id="yzLine" title="Line: gives TM, Forecast and shift"></select>
+            <label class="yz-in">Takt<input type="text" inputmode="decimal" id="yzTakt" autocomplete="off" /></label>
+            <label class="yz-in">TM<input type="text" inputmode="numeric" id="yzTm" autocomplete="off" /></label>
+          </span>
+        </div>
+        <div id="yzMsg"></div>
+        <div class="yz-kpi" id="yzKpi"></div>
+        <div class="table-wrap" id="yzWrap"><div id="yzChart"></div></div>
+        <div class="yz-leg" id="yzLeg"></div>
+      </div>
+    </section>
+
     <!-- INDUSTRIAL ENGINEERING: SMV per Style -->
     <section id="tab-iesmv" class="tab-pane">
       <div class="card">
@@ -1421,7 +1546,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-29.76';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-30.77';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -3677,6 +3802,271 @@
       if (!$('ecStart').value) ecReset(); else ecCalc();
       if (Date.now() - ecAt > 60000) ecRead();
     }
+    /* ================= OPERATION BULLETIN / PRODUCTION STUDY / YAMAZUMI (IE) ================= */
+    let obList = null, obRows = [], obCur = '';
+    const obNum = v => { const n = Number(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(n) ? n : NaN; };
+    const obFmt = n => String(Math.round(n * 1000) / 1000);
+    async function obRefreshList() {
+      try { const r = await api('obList'); obList = { rows: (r && r.rows) || [], planned: (r && r.planned) || [] }; } catch (e) { toast(e.message); return; }
+      const names = {}; obList.rows.forEach(r => { names[r.styleNo.toUpperCase()] = r.styleNo; }); (obList.planned || []).forEach(r => { names[r.styleNo.toUpperCase()] = names[r.styleNo.toUpperCase()] || r.styleNo; });
+      $('obStyles').innerHTML = Object.keys(names).sort().map(k => `<option value="${esc(names[k])}"></option>`).join('');
+    }
+    function obRender() {
+      $('obBody').innerHTML = obRows.map((r, i) => `<tr data-i="${i}"><td><input data-f="opNo" value="${esc(r.opNo)}"></td><td><input data-f="operation" value="${esc(r.operation)}"></td><td><input data-f="machine" value="${esc(r.machine)}"></td>
+        <td><input data-f="smv" inputmode="decimal" value="${esc(r.smv)}"></td><td><input data-f="operators" inputmode="numeric" value="${esc(r.operators)}"></td><td><input data-f="va" inputmode="decimal" value="${esc(r.va)}"></td>
+        <td><input data-f="nnva" inputmode="decimal" value="${esc(r.nnva)}"></td><td><input data-f="nva" inputmode="decimal" value="${esc(r.nva)}"></td><td class="wo"><button class="btn-ghost btn-sm" data-obdel="${i}" type="button">\u2715</button></td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">No operations yet. Upload the OB, paste it from Excel, or add operations.</td></tr>';
+      obSum();
+    }
+    function obRead() {
+      document.querySelectorAll('#obBody tr[data-i]').forEach(tr => { const r = obRows[+tr.dataset.i]; if (r) tr.querySelectorAll('input[data-f]').forEach(i => { r[i.dataset.f] = i.value; }); });
+    }
+    function obSum() {
+      obRead();
+      let t = 0; obRows.forEach(r => { const n = obNum(r.smv); if (n > 0) t += n; });
+      const st = ($('obStyle').value || '').trim().toUpperCase(), pl = ((obList && obList.planned) || []).find(p => p.styleNo.toUpperCase() === st);
+      let h = obRows.length ? `<strong>${obRows.length}</strong> operations, total SMV <strong>${obFmt(t)}</strong> min` : '';
+      if (pl && pl.smv) h += ` &middot; Planning SMV <strong>${esc(pl.smv)}</strong>` + (obRows.length && Math.abs(Number(pl.smv) - t) > 0.05 ? ' <span style="color:#d9a35a;">(different from the OB total: change it in SMV Add or Change if the OB is right)</span>' : '');
+      $('obSum').innerHTML = h;
+    }
+    function obBlank() { return { opNo: '', operation: '', machine: '', smv: '', operators: '1', va: '', nnva: '', nva: '' }; }
+    // text / csv / excel rows -> operation rows
+    function obParse(aoa) {
+      aoa = aoa.map(r => r.map(c => String(c == null ? '' : c).trim())).filter(r => r.some(c => c !== ''));
+      if (!aoa.length) return [];
+      let map = { opNo: 0, operation: 1, machine: 2, smv: 3, operators: 4, va: 5, nnva: 6, nva: 7 }, start = 0;
+      const head = aoa[0];
+      if (!head.some(c => c !== '' && isFinite(obNum(c)))) {
+        start = 1; const m = {};
+        head.forEach((c, i) => {
+          const t = c.toLowerCase().replace(/\(.*?\)/g, '').trim();
+          if (/nnva|necessary/.test(t)) m.nnva = i; else if (/^nva|waste|non.?value/.test(t)) m.nva = i; else if (/^va\b|^value/.test(t)) m.va = i;
+          else if (/machine|m\/c|^mc/.test(t)) m.machine = i; else if (/operator|^mp$|man ?power|worker|^opr/.test(t)) m.operators = i;
+          else if (/smv|\bsam\b|std|^time|^min/.test(t)) m.smv = i; else if (/operation|description|process|^name|^work/.test(t)) m.operation = i;
+          else if (/^op\.?\s*(no|#)?$|^no\.?$|^s\.?\s*no|^#$|^seq|^sl/.test(t)) m.opNo = i;
+        });
+        if (m.operation !== undefined || m.smv !== undefined) map = Object.assign({ opNo: -1, operation: -1, machine: -1, smv: -1, operators: -1, va: -1, nnva: -1, nva: -1 }, m);
+      }
+      const get = (r, k) => (map[k] >= 0 && map[k] !== undefined ? (r[map[k]] || '') : '');
+      return aoa.slice(start).map(r => ({ opNo: get(r, 'opNo'), operation: get(r, 'operation'), machine: get(r, 'machine'), smv: get(r, 'smv'), operators: get(r, 'operators') || '1', va: get(r, 'va'), nnva: get(r, 'nnva'), nva: get(r, 'nva') })).filter(r => r.operation !== '');
+    }
+    function csvToAoa(txt) {
+      txt = txt.replace(/^\uFEFF/, '');
+      const first = txt.split(/\r?\n/)[0] || '', d = first.indexOf('\t') >= 0 ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+      const out = []; let row = [], cur = '', q = false;
+      for (let i = 0; i < txt.length; i++) {
+        const c = txt[i];
+        if (q) { if (c === '"') { if (txt[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === d) { row.push(cur); cur = ''; }
+        else if (c === '\n') { row.push(cur); out.push(row); row = []; cur = ''; }
+        else if (c !== '\r') cur += c;
+      }
+      row.push(cur); out.push(row);
+      return out;
+    }
+    function obTemplate() {
+      const rows = [['Op No', 'Operation', 'Machine', 'SMV (min)', 'Operators', 'VA (sec)', 'NNVA (sec)', 'NVA (sec)'], ['1', 'Join shoulder', 'OL', '0.45', '1', '', '', ''], ['2', 'Attach collar', 'SNLS', '0.80', '2', '', '', '']];
+      const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\r\n')], { type: 'text/csv' }), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'OB-template.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+    function obUse(rows, from) {
+      if (!rows.length) { setMsg('obMsg', 'err', 'No operations found. Columns needed: Op No, Operation, Machine, SMV (min), Operators.'); return; }
+      obRows = rows.slice(0, 300); obRender(); $('obPasteBox').classList.add('hidden');
+      setMsg('obMsg', 'ok', `${rows.length} operations read from ${esc(from)}. Check them, then press <strong>Save</strong>.`);
+    }
+    async function obOpen() {
+      const st = ($('obStyle').value || '').trim();
+      if (!st) { setMsg('obMsg', 'err', 'Type the Style No first.'); return; }
+      try {
+        const r = await api('obGet', { styleNo: st });
+        obRows = ((r && r.rows) || []).map(x => ({ opNo: x.opNo, operation: x.operation, machine: x.machine, smv: String(x.smv), operators: String(x.operators), va: x.va === '' ? '' : String(x.va), nnva: x.nnva === '' ? '' : String(x.nnva), nva: x.nva === '' ? '' : String(x.nva) }));
+        obCur = st; obRender();
+        setMsg('obMsg', 'ok', obRows.length ? `OB of <strong>${esc(st)}</strong> opened.` : `No OB saved for <strong>${esc(st)}</strong> yet. Upload or paste it.`);
+      } catch (e) { setMsg('obMsg', 'err', esc(e.message)); }
+    }
+    async function obSave() {
+      obRead();
+      const st = ($('obStyle').value || '').trim();
+      if (!st) { setMsg('obMsg', 'err', 'Type the Style No first.'); return; }
+      const rows = obRows.filter(r => String(r.operation).trim() !== '' || String(r.smv).trim() !== '');
+      for (let i = 0; i < rows.length; i++) { if (String(rows[i].smv).trim() === '' || !(obNum(rows[i].smv) >= 0)) { setMsg('obMsg', 'err', `Row ${i + 1} (${esc(rows[i].operation || 'no name')}): the SMV is missing or not a number.`); return; } }
+      await guarded($('obSave'), async () => {
+        try {
+          const r = await api('obSave', { styleNo: st, rows: rows });
+          $('obStyle').value = r.styleNo; obCur = r.styleNo; await obRefreshList(); await obOpen();
+          setMsg('obMsg', 'ok', `<strong>Saved.</strong> ${r.ops} operations, total SMV ${obFmt(r.smv)} min, for style ${esc(r.styleNo)}.`);
+        } catch (e) { setMsg('obMsg', 'err', esc(e.message)); }
+      });
+    }
+    async function obDelete() {
+      const st = ($('obStyle').value || '').trim();
+      if (!st || !confirm('Delete the whole OB of style ' + st + '?')) return;
+      try { await api('obDelete', { styleNo: st }); obRows = []; obRender(); await obRefreshList(); setMsg('obMsg', 'ok', 'OB deleted.'); } catch (e) { setMsg('obMsg', 'err', esc(e.message)); }
+    }
+    async function loadOb() { await obRefreshList(); if (!obRows.length) obRender(); else obSum(); }
+    $('obOpen').addEventListener('click', obOpen);
+    $('obStyle').addEventListener('change', obOpen);
+    $('obSave').addEventListener('click', obSave);
+    $('obDel').addEventListener('click', obDelete);
+    $('obTemplate').addEventListener('click', obTemplate);
+    $('obAdd').addEventListener('click', () => { obRead(); obRows.push(obBlank()); obRender(); });
+    $('obBody').addEventListener('click', e => { const b = e.target.closest('[data-obdel]'); if (b) { obRead(); obRows.splice(+b.dataset.obdel, 1); obRender(); } });
+    $('obBody').addEventListener('input', obSum);
+    $('obPasteBtn').addEventListener('click', () => { $('obPasteBox').classList.toggle('hidden'); $('obPaste').focus(); });
+    $('obPasteNo').addEventListener('click', () => $('obPasteBox').classList.add('hidden'));
+    $('obPasteOk').addEventListener('click', () => obUse(obParse(csvToAoa($('obPaste').value)), 'the pasted text'));
+    $('obUploadBtn').addEventListener('click', () => $('obFile').click());
+    $('obFile').addEventListener('change', async () => {
+      const f = $('obFile').files[0]; $('obFile').value = ''; if (!f) return;
+      try {
+        if (/\.xlsx?$/i.test(f.name)) {
+          try { await loadXlsxLib(); } catch (e) { setMsg('obMsg', 'err', 'The Excel reader could not load (no internet?). Save the sheet as CSV, or copy the rows and use Paste.'); return; }
+          const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+          obUse(obParse(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' })), f.name);
+        } else obUse(obParse(csvToAoa(await f.text())), f.name);
+      } catch (e) { setMsg('obMsg', 'err', 'This file could not be read: ' + esc(e.message)); }
+    });
+
+    /* ---- Production Study: stopwatch ---- */
+    let stOps = [], stCyc = {}, stSel = -1, stRun = false, stT0 = 0, stTick = null, stStyle = '';
+    function stFill(sel, html) { const k = sel.value; sel.innerHTML = html; if ([].some.call(sel.options, o => o.value === k)) sel.value = k; }
+    async function loadSt() {
+      if (!obList) await obRefreshList();
+      stFill($('stStyle'), '<option value="">\u2014 Style \u2014</option>' + ((obList && obList.rows) || []).map(r => `<option value="${esc(r.styleNo)}">${esc(r.styleNo)} (${r.ops} ops)</option>`).join(''));
+      stFill($('stLine'), '<option value="">\u2014 Line \u2014</option>' + LINES.map(l => `<option>${esc(l)}</option>`).join(''));
+      if (!stOps.length) stRender();
+    }
+    async function stPick() {
+      stStop(); stStyle = $('stStyle').value; stOps = []; stCyc = {}; stSel = -1;
+      $('stPast').innerHTML = '<option value="">Earlier studies</option>';
+      if (stStyle) {
+        try {
+          stOps = ((await api('obGet', { styleNo: stStyle })) || {}).rows || [];
+          const p = ((await api('studyList', { styleNo: stStyle })) || {}).rows || [];
+          $('stPast').innerHTML = '<option value="">Earlier studies (' + p.length + ')</option>' + p.map(x => `<option value="${esc(x.studyId)}">${esc(x.studyId.slice(0, 16))} ${esc(x.line)} (${x.ops} ops)</option>`).join('');
+        } catch (e) { setMsg('stMsg', 'err', esc(e.message)); }
+        if (!stOps.length) setMsg('stMsg', 'warn', 'This style has no OB yet. Save it in Operation Bulletin first.'); else $('stMsg').innerHTML = '';
+      }
+      stRender();
+    }
+    function stAvg(a) { return a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; }
+    function stRender() {
+      $('stBody').innerHTML = stOps.map((o, i) => { const c = stCyc[i] || []; return `<tr data-i="${i}" class="${i === stSel ? 'sel' : ''}"><td>${esc(o.opNo)}</td><td>${esc(o.operation)}</td><td>${c.length}</td><td>${c.length ? stAvg(c).toFixed(1) : '-'}</td><td>${(o.smv * 60 / (o.operators || 1)).toFixed(1)}</td></tr>`; }).join('') || '<tr><td colspan="5" style="color:var(--muted);">Pick a style that has an OB.</td></tr>';
+      const o = stOps[stSel];
+      $('stOp').textContent = o ? `${o.opNo}. ${o.operation}` + (o.machine ? ` (${o.machine})` : '') : (stOps.length ? 'Tap an operation below' : 'Pick a style, then an operation');
+      const c = stCyc[stSel] || [];
+      $('stCyc').innerHTML = c.map((x, k) => `<span>${x.toFixed(1)}<button type="button" data-stdel="${k}" aria-label="delete">\u2715</button></span>`).join('');
+      $('stStart').disabled = !o || stRun; $('stLap').disabled = !stRun; $('stStop').disabled = !stRun; $('stUndo').disabled = !c.length;
+    }
+    function stShow() { $('stTime').textContent = (stRun ? (performance.now() - stT0) / 1000 : 0).toFixed(1); }
+    function stStop() { stRun = false; clearInterval(stTick); $('stTime').textContent = '0.0'; }
+    function stStart() { if (stSel < 0) return; stRun = true; stT0 = performance.now(); clearInterval(stTick); stTick = setInterval(stShow, 100); stRender(); }
+    function stLap() {
+      if (!stRun) return; const now = performance.now(), t = (now - stT0) / 1000;
+      if (t < 0.5) return;
+      stT0 = now; (stCyc[stSel] = stCyc[stSel] || []).push(Math.round(t * 10) / 10); stRender();
+    }
+    async function stSave() {
+      const rows = stOps.map((o, i) => ({ opNo: o.opNo, operation: o.operation, operators: o.operators, cycles: stCyc[i] || [] })).filter(r => r.cycles.length);
+      if (!stStyle || !rows.length) { setMsg('stMsg', 'err', 'Time at least one operation first.'); return; }
+      await guarded($('stSave'), async () => {
+        try { const r = await api('studySave', { styleNo: stStyle, line: $('stLine').value, rows: rows }); const k = stStyle; await stPick(); setMsg('stMsg', 'ok', `<strong>Study saved</strong> (${r.ops} operations). It is in the Yamazumi screen now.`); }
+        catch (e) { setMsg('stMsg', 'err', esc(e.message)); }
+      });
+    }
+    $('stStyle').addEventListener('change', stPick);
+    $('stBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; stStop(); stSel = +tr.dataset.i; stRender(); });
+    $('stStart').addEventListener('click', stStart);
+    $('stLap').addEventListener('click', stLap);
+    $('stStop').addEventListener('click', () => { stStop(); stRender(); });
+    $('stUndo').addEventListener('click', () => { const c = stCyc[stSel]; if (c && c.length) { c.pop(); stRender(); } });
+    $('stCyc').addEventListener('click', e => { const b = e.target.closest('[data-stdel]'); if (b) { stCyc[stSel].splice(+b.dataset.stdel, 1); stRender(); } });
+    $('stSave').addEventListener('click', stSave);
+    $('stPast').addEventListener('change', async () => {
+      const id = $('stPast').value; if (!id || !stStyle) return;
+      try {
+        const r = ((await api('studyGet', { styleNo: stStyle, studyId: id })) || {}).rows || []; stCyc = {};
+        r.forEach(x => { const i = stOps.findIndex(o => String(o.opNo) === String(x.opNo) && o.operation === x.operation); if (i >= 0) stCyc[i] = x.cycles.slice(); });
+        stSel = -1; stRender(); setMsg('stMsg', 'ok', 'Earlier study loaded. Add more cycles or save it again as a new study.');
+      } catch (e) { setMsg('stMsg', 'err', esc(e.message)); }
+    });
+
+    /* ---- Yamazumi ---- */
+    let yzOps = [], yzStudies = [], yzEff = null, yzStudyRows = null;
+    const YZ_COL = { va: '#5f9e82', nnva: '#c3a560', nva: '#b8706a', cyc: '#6d8fb0' };
+    async function loadYz() {
+      if (!obList) await obRefreshList();
+      stFill($('yzStyle'), '<option value="">\u2014 Style \u2014</option>' + ((obList && obList.rows) || []).map(r => `<option value="${esc(r.styleNo)}">${esc(r.styleNo)}</option>`).join(''));
+      stFill($('yzLine'), '<option value="">\u2014 Line (optional) \u2014</option>' + LINES.map(l => `<option>${esc(l)}</option>`).join(''));
+      if (!$('yzSrc').options.length) $('yzSrc').innerHTML = '<option value="ob">Times from the OB (SMV)</option>';
+      try { yzEff = await api('effInputGet'); } catch (e) { yzEff = null; }
+      yzDraw();
+    }
+    async function yzPickStyle() {
+      const st = $('yzStyle').value; yzOps = []; yzStudies = [];
+      let h = '<option value="ob">Times from the OB (SMV)</option>';
+      if (st) {
+        try {
+          yzOps = ((await api('obGet', { styleNo: st })) || {}).rows || [];
+          yzStudies = ((await api('studyList', { styleNo: st })) || {}).rows || [];
+          h += yzStudies.map(x => `<option value="${esc(x.studyId)}">Study ${esc(x.studyId.slice(0, 16))} ${esc(x.line)}</option>`).join('');
+        } catch (e) { setMsg('yzMsg', 'err', esc(e.message)); }
+      }
+      $('yzSrc').innerHTML = h; $('yzTm').value = ''; await yzPickSrc();
+    }
+    async function yzPickSrc() {
+      const v = $('yzSrc').value, st = $('yzStyle').value; yzStudyRows = null;
+      if (v && v !== 'ob' && st) { try { yzStudyRows = ((await api('studyGet', { styleNo: st, studyId: v })) || {}).rows || []; const s = yzStudies.find(x => x.studyId === v); if (s && s.line && !$('yzLine').value) $('yzLine').value = s.line; } catch (e) { setMsg('yzMsg', 'err', esc(e.message)); } }
+      yzLineTakt(); yzDraw();
+    }
+    function yzLineTakt() {
+      const ln = $('yzLine').value, e = yzEff && yzEff.lines && yzEff.lines.find(x => x.line === ln);
+      if (!e || !yzEff.shift) return;
+      const hm = t => { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }, avail = hm(yzEff.shift.end) - hm(yzEff.shift.start) - (yzEff.breakMin || 0);
+      if (e.fc > 0 && avail > 0) $('yzTakt').value = (Math.round(avail * 60 / e.fc * 10) / 10).toString();
+      if (e.ops > 0) $('yzTm').value = String(e.ops);
+    }
+    function yzDraw() {
+      const ch = $('yzChart'), kpi = $('yzKpi'), leg = $('yzLeg');
+      const useStudy = !!yzStudyRows, base = yzOps;
+      let bars = [];
+      if (useStudy) bars = yzStudyRows.map(r => ({ opNo: r.opNo, name: r.operation, opr: r.operators || 1, sec: r.avgSec, ob: base.find(o => String(o.opNo) === String(r.opNo) && o.operation === r.operation) }));
+      else bars = base.map(o => ({ opNo: o.opNo, name: o.operation, opr: o.operators || 1, sec: o.smv * 60, ob: o }));
+      if (!bars.length) { ch.innerHTML = '<div class="hint" style="padding:14px;">Pick a style that has an OB (Operation Bulletin tab).</div>'; kpi.innerHTML = ''; leg.innerHTML = ''; return; }
+      bars.forEach(b => {
+        b.eff = b.sec / b.opr; const o = b.ob, sp = o ? [Number(o.va) || 0, Number(o.nnva) || 0, Number(o.nva) || 0] : [0, 0, 0], tot = sp[0] + sp[1] + sp[2];
+        b.parts = tot > 0 ? [['va', b.eff * sp[0] / tot], ['nnva', b.eff * sp[1] / tot], ['nva', b.eff * sp[2] / tot]] : [['cyc', b.eff]];
+      });
+      const total = bars.reduce((a, b) => a + b.sec, 0), sumOpr = bars.reduce((a, b) => a + b.opr, 0), tm = obNum($('yzTm').value) > 0 ? obNum($('yzTm').value) : sumOpr, takt = obNum($('yzTakt').value) > 0 ? obNum($('yzTakt').value) : 0;
+      const pitch = total / tm, mx = bars.reduce((a, b) => b.eff > a.eff ? b : a, bars[0]), balance = total / (sumOpr * mx.eff) * 100, over = takt ? bars.filter(b => b.eff > takt + 0.05).length : 0;
+      const cell = (k, v, s, cls) => `<div class="${cls || ''}"><small>${k}</small><b>${v}</b>${s ? ' <small style="display:inline">' + s + '</small>' : ''}</div>`;
+      kpi.innerHTML = cell('Work content', total.toFixed(0) + ' s', (total / 60).toFixed(2) + ' min') + cell('Operators (TM)', tm, tm !== sumOpr ? 'OB: ' + sumOpr : '') + cell('Pitch (work \u00f7 TM)', pitch.toFixed(1) + ' s')
+        + (takt ? cell('Takt', takt.toFixed(1) + ' s', 'bundle pitch ' + (takt * 12 / 60).toFixed(1) + ' min') + cell('Operators needed', (total / takt).toFixed(1), 'at takt, 100%') + cell('Over takt', over + ' ops', '', over ? 'bad' : '') : cell('Takt', '\u2014', 'type it, or pick a line with a Forecast'))
+        + cell('Bottleneck', 'Op ' + esc(mx.opNo), mx.eff.toFixed(1) + ' s') + cell('Line balance', balance.toFixed(0) + ' %');
+      const W = Math.max(ch.parentElement.clientWidth - 6, bars.length * 26 + 70), H = Math.max(innerWidth <= 700 ? 150 : 190, Math.min((ch.parentElement.clientHeight || 300) - 6, 420)), L = 38, T = 10, B = 24, R = 52;
+      const top = Math.max(mx.eff, takt, pitch) * 1.12, y = v => T + (H - T - B) * (1 - v / top), bw = (W - L - R) / bars.length;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="10">`;
+      const step = top > 120 ? 30 : top > 60 ? 15 : top > 30 ? 10 : 5;
+      for (let v = 0; v <= top; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2e37"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end" fill="#8b94a3">${v}</text>`;
+      bars.forEach((b, i) => {
+        const x = L + i * bw + bw * 0.14, w = bw * 0.72; let acc = 0;
+        b.parts.forEach(p => { if (p[1] <= 0) return; const y1 = y(acc + p[1]), y0 = y(acc); svg += `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(0, y0 - y1)}" fill="${YZ_COL[p[0]]}"><title>${esc(b.opNo)}. ${esc(b.name)}: ${p[0].toUpperCase()} ${p[1].toFixed(1)} s</title></rect>`; acc += p[1]; });
+        const isOver = takt && b.eff > takt + 0.05;
+        svg += `<text x="${x + w / 2}" y="${y(b.eff) - 3}" text-anchor="middle" fill="${isOver ? '#d98880' : '#aab2bf'}" font-size="9">${b.eff.toFixed(0)}</text><text x="${x + w / 2}" y="${H - B + 12}" text-anchor="middle" fill="#8b94a3">${esc(String(b.opNo).slice(0, 4))}</text>`;
+      });
+      if (takt) svg += `<line x1="${L}" x2="${W - R}" y1="${y(takt)}" y2="${y(takt)}" stroke="#c9605a" stroke-width="2"/><text x="${W - R + 4}" y="${y(takt) + 3}" fill="#d98880">Takt ${takt.toFixed(0)}</text>`;
+      svg += `<line x1="${L}" x2="${W - R}" y1="${y(pitch)}" y2="${y(pitch)}" stroke="#a9b4c2" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W - R + 4}" y="${y(pitch) + (takt && Math.abs(y(pitch) - y(takt)) < 11 ? 12 : 3)}" fill="#a9b4c2">Pitch ${pitch.toFixed(0)}</text></svg>`;
+      ch.innerHTML = svg;
+      const hasSplit = bars.some(b => b.parts[0][0] !== 'cyc');
+      leg.innerHTML = (hasSplit ? `<span><i style="background:${YZ_COL.va}"></i>VA</span><span><i style="background:${YZ_COL.nnva}"></i>NNVA</span><span><i style="background:${YZ_COL.nva}"></i>NVA</span>` : `<span><i style="background:${YZ_COL.cyc}"></i>Cycle time per operator (s)</span>`)
+        + (takt ? '<span style="color:#d98880;">\u2014 Takt (demand)</span>' : '') + '<span>- - Pitch (total work \u00f7 TM)</span>' + (useStudy ? '<span>Times from the study</span>' : '');
+    }
+    $('yzStyle').addEventListener('change', yzPickStyle);
+    $('yzSrc').addEventListener('change', yzPickSrc);
+    $('yzLine').addEventListener('change', () => { yzLineTakt(); yzDraw(); });
+    $('yzTakt').addEventListener('input', yzDraw); $('yzTm').addEventListener('input', yzDraw);
+    window.addEventListener('resize', () => { if ($('tab-ieyam').classList.contains('active')) yzDraw(); });
+
     async function loadIeSmv() {
       try { ieRows = (await api('ieStyles')).rows; renderIe(); } catch (e) { toast(e.message); }
     }
@@ -3706,7 +4096,7 @@
     }
 
     /* ================= TABS ================= */
-    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, effcalc: loadEc, hourly: loadHourly, hrtab: () => loadTb(false), deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
+    const LOADERS = { planning: loadPlanning, planned: loadPlanning, cutting: loadCutting, trims: loadTrims, trimsum: loadTrims, iesmv: loadIeSmv, effin: loadEff, effcalc: loadEc, iesob: loadOb, iestudy: loadSt, ieyam: loadYz, hourly: loadHourly, hrtab: () => loadTb(false), deliv: loadDeliv, regline: () => openRegister('line'), regwip: () => openRegister('wip'), regcut: () => openRegister('cut'), regpack: () => openRegister('pack'), secrep: loadSecRep, barcheck: loadLineDetails, linein: loadLineIn, seconds: loadSeconds, packing: loadPacking, register: loadRegister, shipment: loadShipment };
     const FOCUS = { planned: 'plSearch', barcheck: 'bcCode', reprint: 'rpCodes', correct: 'corrBarcode', planning: 'plOrder', cutting: 'gOrder', linein: 'lineInInput', seconds: 'secBarcode', packing: 'packInput', reprint: 'rpCodes' };
 
     let myTabs = [];
@@ -3714,7 +4104,7 @@
       const u = session && session.user;
       if (tab === 'planned') tab = 'planning';
       if (tab === 'trimsum') tab = 'trims';
-      if (tab === 'iesmv' || tab === 'effin' || tab === 'effcalc') tab = 'ie';
+      if (tab === 'iesmv' || tab === 'effin' || tab === 'effcalc' || tab === 'iesob' || tab === 'iestudy' || tab === 'ieyam') tab = 'ie';
       if (tab === 'regline' || tab === 'regpack' || tab === 'regwip' || tab === 'regcut' || tab === 'secrep') tab = 'register';
       if (tab === 'barcheck' || tab === 'correct' || tab === 'dupt') tab = 'reprint';
       document.body.classList.toggle('readonly', !!(u && u.readOnly && (u.editTabs || []).indexOf(tab === 'reprint' ? 'reprint' : tab) < 0));
@@ -3909,7 +4299,7 @@
       myTabs = user.tabs;
       const has = k => user.tabs.indexOf(k) >= 0;
       document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        const ok = btn.dataset.tab === 'hrtab' ? has('hourly') : btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' || btn.dataset.tab === 'effcalc' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
+        const ok = btn.dataset.tab === 'hrtab' ? has('hourly') : btn.dataset.tab === 'barcheck' ? has('linedetails') : btn.dataset.tab === 'reprint' ? has('reprint') : btn.dataset.tab === 'dupt' ? has('reprint') : btn.dataset.tab === 'correct' ? (has('reprint') || has('linedetails')) : btn.dataset.tab === 'planned' ? has('planning') : btn.dataset.tab === 'regline' || btn.dataset.tab === 'regpack' || btn.dataset.tab === 'regwip' || btn.dataset.tab === 'regcut' ? has('register') : btn.dataset.tab === 'secrep' ? (has('register') || has('seconds')) : btn.dataset.tab === 'trimsum' ? has('trims') : btn.dataset.tab === 'iesmv' || btn.dataset.tab === 'effin' || btn.dataset.tab === 'effcalc' || btn.dataset.tab === 'iesob' || btn.dataset.tab === 'iestudy' || btn.dataset.tab === 'ieyam' ? has('ie') : btn.dataset.dept === 'dash' ? has('dash') : has(btn.dataset.tab);
         btn.classList.toggle('hidden', !ok);
         if (ok && !first) first = btn.dataset.tab;
         if (ok && btn.classList.contains('active')) activeOk = true;
