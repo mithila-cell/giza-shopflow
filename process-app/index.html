@@ -4230,7 +4230,7 @@
       { id: 'stores',     name: 'Stores',              color: '#d95f8b' },
       { id: 'ie',         name: 'Industrial Engineering', color: '#00a3e4', menu: true },
       { id: 'reports',    name: 'Reports',             color: '#f3dee8' },
-      { id: 'dash',       name: 'Dashboards',          color: '#6495ed', menu: true },     // no screens yet: opens an empty page until some are added
+      { id: 'dash',       name: 'Dashboards',          color: '#6495ed', menu: true },     // its buttons (TV, DIFOT, Sub Stores, Efficiency, Hourly) are added from DASH_PAGES below
       { id: 'actions',    name: 'Actions',             color: '#fba3bc' }
     ];
     const inkOf = h => { const n = parseInt(String(h).slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#14161a' : '#ffffff'; };   // dark lettering on light tiles, white on dark ones
