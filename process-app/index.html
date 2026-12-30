@@ -321,6 +321,23 @@
     .alert-ok { background: rgba(31,180,87,.16); border-color: #1fa851; color: #7ee2a0; }
     .alert-err { background: rgba(229,56,59,.16); border-color: #e5383b; color: #ff9c9e; }
     .alert-warn { background: rgba(224,165,38,.12); border-color: #a87c1e; color: #e8c777; }
+    /* Barcode Generate: the choices of Style / PO / Color as buttons you can see and tap */
+    #genChoices { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .gch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .gch-l { min-width: 46px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .gch { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--text, #e5e7eb); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .gch.on { border-color: var(--accent); background: rgba(47,140,255,.18); color: #fff; }
+    #orderSizes .os-wrap { overflow: auto; max-height: 44vh; margin-top: 6px; border: 1px solid var(--border); border-radius: 10px; }
+    #orderSizes .os-wrap thead th { position: sticky; top: 0; background: var(--card, #14171c); z-index: 1; }
+    #orderSizes tr.osc td { background: rgba(255,255,255,.05); font-weight: 800; }
+    #orderSizes tr.osc.on td { background: rgba(47,140,255,.18); }
+    #orderSizes tr.osz td:first-child { padding-left: 20px; }
+    @media (max-width: 520px) {            /* phone: the 6 columns of the size table fit the width (header words may wrap) */
+      #orderSizes .os-wrap table { font-size: 12px !important; }
+      #orderSizes .os-wrap th, #orderSizes .os-wrap td { padding: 6px 4px !important; }
+      #orderSizes .os-wrap th { font-size: 10px !important; letter-spacing: 0 !important; line-height: 1.15; white-space: normal; vertical-align: bottom; }
+      #orderSizes tr.osz td:first-child { padding-left: 12px !important; }
+    }
     .modal-card { background: #0c0c0d; border: 1px solid #4a4a50; border-radius: 12px; }
     summary { color: #c4d9ee; font-weight: 700; font-size: 16px; text-transform: uppercase; }
     details { border-top-color: #3d3d42; }
@@ -1045,6 +1062,7 @@
             <div class="field"><label>Size</label><input type="text" class="caps" id="gSize" maxlength="20" required /></div>
             <div class="field"><label>Qty (pcs)</label><input type="number" id="gQty" min="1" required /></div>
           </div>
+          <div id="genChoices"></div>
           <div id="orderSizes"></div>
           <div id="splitPreview" class="hint" style="margin:12px 0 0;"></div>
           <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><button type="submit" class="btn-primary btn-lg">Generate Bundles &amp; Barcodes</button><button type="button" id="cutClear" class="btn-sm" style="background:#e5383b; color:#fff; border:0; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer;">Clear</button></div>
@@ -1546,7 +1564,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-30.77';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-30.78';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1634,7 +1652,17 @@
     }
     async function apiRaw(action, payload) {
       connBusy(1);
-      try { return await apiRaw0(action, payload); } finally { connBusy(-1); }
+      try {
+        for (let tries = 0; ; tries++) {
+          try { return await apiRaw0(action, payload); }
+          catch (e) {
+            // the server could not get its save lock within 20 s (many people saving at the same moment): nothing ran, so asking again is safe
+            if (!e.busy || tries >= 2) throw e;
+            if (tries === 0) toast('Server is busy - trying again...', 'info');   // a small note, not a pop-up that has to be closed
+            await new Promise(res => setTimeout(res, 2500 + Math.random() * 3500));
+          }
+        }
+      } finally { connBusy(-1); }
     }
     async function apiRaw0(action, payload) {
       if (API_URL.indexOf('PASTE_') === 0) throw new Error('API_URL is not set in index.html yet.');
@@ -1671,9 +1699,11 @@
       if (!j.ok) {
         if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : '');
         let em = j.error || 'Error';
-        if (/server error/i.test(em) && /lock/i.test(em) && /obtain|timeout|timed out|holding/i.test(em)) em = 'The server is busy (many people are saving at the same moment). Nothing was saved. Wait a few seconds and press the button again.';
+        const busy = j.code === 'BUSY' || (/server error/i.test(em) && /lock/i.test(em) && /obtain|timeout|timed out|holding/i.test(em));
+        if (busy) em = 'The server is busy (many people are saving at the same moment). Nothing was saved. Wait a few seconds and press the button again.';
         const err = new Error(em);
         err.code = j.code;
+        if (busy) err.busy = true;
         throw err;
       }
       if (cached) { try { const s = JSON.stringify(j.data); if (s.length < 900000) localStorage.setItem(rcKey(action, payload), s); } catch (e) {} if (action === 'listBundles') OFF.snapMap = null; }
@@ -1915,6 +1945,11 @@
           } catch (e) {
             if (e.network || !session) break;
             if (e.code === 'AUTH') break;
+            if (e.busy) {                                                 // the server was too busy to take it (nothing was saved): keep every item of this batch and send again in a few seconds
+              run.forEach(o => { o.holdUntil = Date.now() + 8000 + Math.floor(Math.random() * 6000); o.msg = 'Waiting: the server is busy (many people saving at the same moment). Sending again in a few seconds.'; });
+              offSave();
+              continue;
+            }
             if (/not found/i.test(e.message) && first.type === 'trims') offRetryLater(first, 'Waiting: ' + e.message);
             else if (/do not match Planning/i.test(e.message) && first.type === 'cut') offRetryLater(first, 'Waiting for Planning: ' + e.message);   // Planning may be entered/fixed a little later: try again for up to 24 h
             else { first.state = 'fail'; first.msg = e.message; }
@@ -2601,7 +2636,35 @@
       $('dgStyle').innerHTML = uniq(all, p => p.styleNo).map(x => `<option value="${esc(x)}">`).join('');
       $('dgPo').innerHTML = uniq(bySt, p => p.poNo).map(x => `<option value="${esc(x)}">`).join('');
       $('dgColor').innerHTML = uniq(byPo, p => p.color).map(x => `<option value="${esc(x)}">`).join('');
+      genChoices(all, bySt, byPo, uniq);
       return { all, bySt, byPo, uniq };
+    }
+    // The choices as buttons you can see and tap (the grey drop-down of a text box is easy to miss, and some phones do not show it at all).
+    // Shown only where there is a real choice: a Style / PO / Color that has 2 or more values for what is typed above it.
+    function genChoices(all, bySt, byPo, uniq) {
+      const el = $('genChoices'); if (!el) return;
+      const row = (label, id, vals) => {
+        if (vals.length < 2) return '';
+        const cur = $(id).value.trim().toUpperCase();
+        return `<div class="gch-row"><span class="gch-l">${label}</span>${vals.map(v => `<button type="button" class="gch${String(v).toUpperCase() === cur ? ' on' : ''}" data-gid="${id}" data-gval="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
+      };
+      const srt = a => a.slice().sort((x, y) => String(x).localeCompare(String(y), undefined, { numeric: true }));
+      el.innerHTML = row('Style', 'gStyle', srt(uniq(all, p => p.styleNo)))
+        + ($('gStyle').value.trim() ? row('PO', 'gPo', srt(uniq(bySt, p => p.poNo))) : '')              // PO buttons once the Style is known, Color buttons once the PO is known
+        + ($('gPo').value.trim() ? row('Color', 'gColor', srt(uniq(byPo, p => p.color))) : '');
+    }
+    // one of the buttons was tapped: put it in the box, drop what no longer fits it, fill what follows from it
+    function genPick(id, val) {
+      const U = x => String(x || '').trim().toUpperCase();
+      $(id).value = val;
+      let L = genLists();
+      if (id === 'gStyle' && $('gPo').value.trim() && !L.uniq(L.bySt, p => p.poNo).some(x => U(x) === U($('gPo').value))) { $('gPo').value = ''; L = genLists(); }
+      if (id === 'gStyle') { genFillFrom('gPo', L.uniq(L.bySt, p => p.poNo)); L = genLists(); }
+      if (id !== 'gColor') {
+        if ($('gColor').value.trim() && !L.uniq(L.byPo, p => p.color).some(x => U(x) === U($('gColor').value))) { $('gColor').value = ''; L = genLists(); }
+        genFillFrom('gColor', L.uniq(L.byPo, p => p.color));
+      }
+      genLists(); orderSizesSoon();
     }
     function genFillFrom(id, vals) { if (!$(id).value.trim() && vals.length === 1) $(id).value = vals[0]; }
     async function onGenOrderEntered() {
@@ -2617,34 +2680,58 @@
     }
 
     // size wise Planned / Cut / Packing In / Balance for the order typed in the Generate form
-    let osTimer = null, osSeq = 0;
-    function orderSizesSoon() { clearTimeout(osTimer); osTimer = setTimeout(loadOrderSizes, 450); }
-    async function loadOrderSizes() {
+    let osTimer = null, osSeq = 0, osData = null;
+    function orderSizesSoon() { clearTimeout(osTimer); osTimer = setTimeout(() => loadOrderSizes(), 450); }
+    const osKey3 = () => ['gOrder', 'gStyle', 'gPo'].map(id => $(id).value.trim().toUpperCase()).join('|');
+    async function loadOrderSizes(force) {
       const box = $('orderSizes'), f = { orderNo: $('gOrder').value.trim(), styleNo: $('gStyle').value.trim(), poNo: $('gPo').value.trim(), color: $('gColor').value.trim() };
-      if (!f.orderNo || !f.styleNo || !f.poNo || !f.color || OFF.offline) { box.innerHTML = ''; return; }
+      if (!f.orderNo || !f.styleNo || !f.poNo || OFF.offline) { osSeq++; osData = null; box.innerHTML = ''; return; }          // the Color is optional: without one every colour of that PO is listed
+      if (!force && osData && osData.k3 === osKey3() && Date.now() - osData.at < 20000) { drawOrderSizes(); return; }            // only the Color changed: same numbers, no new request
       const my = ++osSeq;
       box.innerHTML = `<div class="hint" style="margin:12px 0 0;">Loading size wise details…</div>`;
       let r;
       try { r = await api('orderSizes', f); } catch (e) { if (my === osSeq) box.innerHTML = ''; return; }
       if (my !== osSeq) return;
-      if (!r.found) { box.innerHTML = `<div class="hint" style="margin:12px 0 0; color:var(--warn);">This Order / Style / PO / Color is not in Planning.</div>`; return; }
-      let tp = 0, tl = 0, tk = 0, tt = 0;
-      const hasLI = r.sizes.every(z => typeof z.toLineIn === 'number');      // an old Code.gs sends no Line In: show a dash, not NaN
+      osData = { k3: osKey3(), at: Date.now(), r: r };
+      drawOrderSizes();
+    }
+    // Planned / Line In / Packing In / Balance size by size. A PO with 2 or more colours lists them all (one line of totals per colour, its sizes under it, and a total of all colours).
+    function drawOrderSizes() {
+      const box = $('orderSizes'); if (!osData) { box.innerHTML = ''; return; }
+      const r = osData.r, U = x => String(x || '').trim().toUpperCase(), cur = U($('gColor').value);
+      const list = (r.colors && r.colors.length ? r.colors : (r.found ? [{ color: r.color, sizes: r.sizes, updates: r.updates }] : [])).slice().sort((x, y) => String(x.color).localeCompare(String(y.color), undefined, { numeric: true }));
+      if (!list.length) { box.innerHTML = `<div class="hint" style="margin:12px 0 0; color:var(--warn);">This Order / Style / PO / Color is not in Planning.</div>`; return; }
+      const multi = list.length > 1;
+      const hasLI = list.every(c => c.sizes.every(z => typeof z.toLineIn === 'number'));      // an old Code.gs sends no Line In: show a dash, not NaN
       const fx = v => hasLI ? esc(fmtN(v)) : '–';
       const td = 'padding:6px 8px; text-align:right;';
-      const body = r.sizes.map(z => {
-        tp += z.planned; tl += z.lineIn || 0; tk += z.packed; tt += z.toLineIn || 0;
+      const sum = sizes => sizes.reduce((a, z) => ({ p: a.p + z.planned, l: a.l + (z.lineIn || 0), k: a.k + z.packed, t: a.t + (z.toLineIn || 0) }), { p: 0, l: 0, k: 0, t: 0 });
+      const totCells = (t, strong) => `<td style="${td}">${esc(fmtN(t.p))}</td><td style="${td}">${fx(t.l)}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(t.k))}</td><td style="${td}">${esc(fmtN(t.p - t.k))}</td><td style="${td}">${fx(t.t)}</td>`;
+      const rowsOf = c => c.sizes.map(z => {
         const bal = z.balance, col = bal > 0 ? 'var(--warn)' : bal < 0 ? '#93c5fd' : 'var(--accent-2)';
         const bg = bal > 0 && z.packed > 0 ? 'background:rgba(245,158,11,.10);' : '';
-        return `<tr data-ossize="${esc(z.size)}" style="cursor:pointer; ${bg}"><td style="padding:6px 8px;"><strong>${esc(z.size)}</strong></td>
+        return `<tr class="osz" data-ossize="${esc(z.size)}" data-oscolor="${esc(c.color)}" style="cursor:pointer; ${bg}"><td style="padding:6px 8px;"><strong>${esc(z.size)}</strong></td>
           <td style="${td}">${esc(fmtN(z.planned))}</td><td style="${td}">${fx(z.lineIn)}</td><td style="${td} color:var(--accent-2); font-weight:700;">${esc(fmtN(z.packed))}</td>
           <td style="${td} color:${col}; font-weight:800;">${esc(fmtN(bal))}</td><td style="${td} color:${z.toLineIn > 0 ? 'var(--warn)' : 'var(--muted)'};">${fx(z.toLineIn)}</td></tr>`;
       }).join('');
-      const upd = (r.updates && r.updates[0]) ? `<div style="margin-top:10px; font-size:12px; color:var(--sky);"><b>UPDATED</b> by <b>${esc(r.updates[0].by)}</b> on ${esc(String(r.updates[0].at).slice(0, 16))} · ${esc(r.updates[0].action)}${r.updates[0].details ? ' · ' + esc(r.updates[0].details) : ''}</div>` : '';
-      box.innerHTML = upd + `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise · ${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(r.color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span></div>
-        <div style="overflow-x:auto; margin-top:6px; border:1px solid var(--border); border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;">
+      const grand = { p: 0, l: 0, k: 0, t: 0 };
+      let body = '';
+      list.forEach(c => {
+        const t = sum(c.sizes); grand.p += t.p; grand.l += t.l; grand.k += t.k; grand.t += t.t;
+        if (multi) body += `<tr class="osc${U(c.color) === cur ? ' on' : ''}" data-oscolor="${esc(c.color)}" style="cursor:pointer;"><td style="padding:6px 8px;">${esc(c.color)}</td>${totCells(t)}</tr>` + rowsOf(c);
+        else body += rowsOf(c);
+      });
+      body += `<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">${multi ? 'All colors' : 'Total'}</td>${totCells(grand)}</tr>`;
+      const sel = list.find(c => U(c.color) === cur) || (multi ? null : list[0]);
+      const u0 = sel && sel.updates && sel.updates[0];
+      const upd = u0 ? `<div style="margin-top:10px; font-size:12px; color:var(--sky);"><b>UPDATED</b> by <b>${esc(u0.by)}</b> on ${esc(String(u0.at).slice(0, 16))} · ${esc(u0.action)}${u0.details ? ' · ' + esc(u0.details) : ''}</div>` : '';
+      const warn = !r.found && cur && multi ? `<div class="hint" style="margin:12px 0 0; color:var(--warn);">Color ${esc($('gColor').value.trim())} is not in Planning for this PO: tap one of these colors.</div>` : '';
+      const title = multi ? `${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} · ${list.length} colors <span style="font-weight:400; color:var(--muted);">(tap a color or a size to fill it in)</span>`
+        : `${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(list[0].color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span>`;
+      box.innerHTML = warn + upd + `<div style="margin-top:14px; font-weight:700; font-size:13px;">Size wise · ${title}</div>
+        <div class="os-wrap"><table style="width:100%; border-collapse:collapse; font-size:13px;">
         <thead><tr style="color:var(--muted); font-size:11.5px;"><th style="padding:6px 8px; text-align:left;">Size</th><th style="padding:6px 8px; text-align:right;">Planned</th><th style="padding:6px 8px; text-align:right;">Line In</th><th style="padding:6px 8px; text-align:right;">Packing In</th><th style="padding:6px 8px; text-align:right;">Balance</th><th style="padding:6px 8px; text-align:right;">Left to Line In</th></tr></thead>
-        <tbody>${body}<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">Total</td><td style="${td}">${esc(fmtN(tp))}</td><td style="${td}">${fx(tl)}</td><td style="${td} color:var(--accent-2);">${esc(fmtN(tk))}</td><td style="${td}">${esc(fmtN(tp - tk))}</td><td style="${td}">${fx(tt)}</td></tr></tbody></table></div>`;
+        <tbody>${body}</tbody></table></div>`;
     }
 
     // The answer to a live Generate was lost (slow server, signal dropped): the server may still have saved the cut.
@@ -2672,7 +2759,7 @@
           renderBatch(); openTicketModal();
           setMsg('cutMsg', 'ok', `${note || ''}Created ${split.length} barcode(s) for ${esc(cutQty)} pcs: [${esc(split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
           $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
-          loadOrderSizes();
+          loadOrderSizes(true);
           offTopUp();
         };
         try {
@@ -4550,12 +4637,18 @@
       ['gOrder', 'gStyle', 'gPo', 'gColor'].forEach(id => $(id).addEventListener('input', orderSizesSoon));
       $('cutClear').addEventListener('click', () => {
         ['gOrder', 'gStyle', 'gPo', 'gColor', 'gCut', 'gSize', 'gQty'].forEach(id => { $(id).value = ''; });
-        ['dgStyle', 'dgPo', 'dgColor', 'orderSizes', 'splitPreview', 'cutMsg'].forEach(id => { $(id).innerHTML = ''; });
-        $('gLine').selectedIndex = 0; osSeq++; $('gOrder').focus();
+        ['dgStyle', 'dgPo', 'dgColor', 'genChoices', 'orderSizes', 'splitPreview', 'cutMsg'].forEach(id => { $(id).innerHTML = ''; });
+        $('gLine').selectedIndex = 0; osSeq++; osData = null; $('gOrder').focus();
       });
       $('gOrder').addEventListener('change', onGenOrderEntered); $('gOrder').addEventListener('blur', onGenOrderEntered);
       ['gStyle', 'gPo'].forEach(id => $(id).addEventListener('change', () => { const L = genLists(); if (id === 'gStyle') { genFillFrom('gPo', L.uniq(L.bySt, p => p.poNo)); } const M = genLists(); genFillFrom('gColor', M.uniq(M.byPo, p => p.color)); genLists(); orderSizesSoon(); }));
-      $('orderSizes').addEventListener('click', ev => { const tr = ev.target.closest('[data-ossize]'); if (tr) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); } });
+      $('orderSizes').addEventListener('click', ev => {
+        const tr = ev.target.closest('[data-ossize], [data-oscolor]'); if (!tr) return;
+        if (tr.dataset.oscolor && tr.dataset.oscolor.toUpperCase() !== $('gColor').value.trim().toUpperCase()) { $('gColor').value = tr.dataset.oscolor; genLists(); drawOrderSizes(); }     // a row of a colour also chooses that colour
+        if (tr.dataset.ossize) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); }
+      });
+      $('genChoices').addEventListener('click', ev => { const b = ev.target.closest('.gch'); if (b) genPick(b.dataset.gid, b.dataset.gval); });
+      $('gColor').addEventListener('input', () => { genLists(); if (osData) drawOrderSizes(); });
       $('printBatchBtn').addEventListener('click', onPrintOriginal);
       $('ticketModalClose').addEventListener('click', closeTicketModal);
       $('ticketModal').addEventListener('click', ev => { if (ev.target === $('ticketModal')) closeTicketModal(); });
