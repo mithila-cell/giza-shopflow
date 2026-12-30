@@ -1564,7 +1564,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-30.78';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-30.79';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2724,7 +2724,7 @@
       body += `<tr style="border-top:1px solid var(--border); font-weight:800;"><td style="padding:6px 8px;">${multi ? 'All colors' : 'Total'}</td>${totCells(grand)}</tr>`;
       const sel = list.find(c => U(c.color) === cur) || (multi ? null : list[0]);
       const u0 = sel && sel.updates && sel.updates[0];
-      const upd = u0 ? `<div style="margin-top:10px; font-size:12px; color:var(--sky);"><b>UPDATED</b> by <b>${esc(u0.by)}</b> on ${esc(String(u0.at).slice(0, 16))} · ${esc(u0.action)}${u0.details ? ' · ' + esc(u0.details) : ''}</div>` : '';
+      const upd = '';   // (the 'UPDATED by ...' line was removed on request)
       const warn = !r.found && cur && multi ? `<div class="hint" style="margin:12px 0 0; color:var(--warn);">Color ${esc($('gColor').value.trim())} is not in Planning for this PO: tap one of these colors.</div>` : '';
       const title = multi ? `${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} · ${list.length} colors <span style="font-weight:400; color:var(--muted);">(tap a color or a size to fill it in)</span>`
         : `${esc(r.orderNo)} / ${esc(r.styleNo)} / ${esc(r.poNo)} / ${esc(list[0].color)} <span style="font-weight:400; color:var(--muted);">(tap a size to fill it in)</span>`;
@@ -3235,6 +3235,8 @@
           }
           // a "Duplicate scan blocked" row was told to the user in the popup: it does not stay in the list as a red row
           Q[stage] = Q[stage].filter(i => !(i.state === 'fail' && /^Duplicate scan blocked/i.test(i.msg || '')));
+          // "Packing In blocked" (Delivery Date / SMV missing in Planning) is not a bad barcode: the barcode stays in the list, waiting, and goes in when the button is pressed again after Planning / IE fixed it
+          items.forEach(it => { if (it.state === 'fail' && /^Packing In blocked/i.test(it.msg || '')) { it.state = ''; it.msg = 'WAITING - ' + it.msg; } });
           if (r.refresh) cfg.refresh(r.refresh); else cfg.load();
         } catch (err) {
           items.forEach(it => { if (it.state === 'sending') { it.state = ''; it.msg = ''; } });     // nothing was saved: they wait again
