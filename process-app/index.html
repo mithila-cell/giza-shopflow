@@ -782,7 +782,8 @@
           </div>
         </div>
         <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <button type="submit" class="btn-success btn-sm">+ Save New User</button>
+          <button type="submit" class="btn-success btn-sm" id="userFormSave">+ Save New User</button>
+          <button type="button" class="btn-ghost btn-sm hidden" id="userFormCancel">Cancel edit</button>
           <span id="adminMsg" style="font-size:12px;"></span>
         </div>
       </form>
@@ -1564,7 +1565,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-30.81';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2026-12-30.82';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1691,13 +1692,17 @@
         ne.network = true;
         throw ne;
       }
-      clearTimeout(to);
       connOk();
       let j;
-      try { j = await res.json(); } catch (e) { const ne = new Error('Unexpected response from the server.'); ne.network = !res.ok; if (!res.ok) connFail(); throw ne; }
+      try { j = await res.json(); clearTimeout(to); }
+      catch (e) {                                          // the body never finished (time out) or is not our server's JSON (an error page): the outcome is UNKNOWN, like a lost answer - never "the server refused"
+        clearTimeout(to);
+        const ne = new Error(e && e.name === 'AbortError' ? 'The server did not finish answering. Check Wi-Fi / internet and try again.' : 'Unexpected response from the server.');
+        ne.network = true; connFail(); throw ne;
+      }
       if (OFF.offline) offSetOffline(false);
       if (!j.ok) {
-        if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : '');
+        if (j.code === 'AUTH') forceLogout(session && session.offline ? 'Internet is back. Please log in again - your saved scans are kept and are sent automatically after you log in.' : 'Your login has ended (a long time without use, or the admin changed your user). Please log in again - scans still waiting in your lists are kept.');
         let em = j.error || 'Error';
         const busy = j.code === 'BUSY' || (/server error/i.test(em) && /lock/i.test(em) && /obtain|timeout|timed out|holding/i.test(em));
         if (busy) em = 'The server is busy (many people are saving at the same moment). Nothing was saved. Wait a few seconds and press the button again.';
@@ -1752,6 +1757,19 @@
       return { user: rec.user };
     }
 
+    /* The data of the test period is cleared by startPilot. What a PC still keeps from that time (unsent offline scans, a reserved barcode block, old cached lists,
+       a scan list) must not be sent into the real data: when this number changes, every PC throws them away ONCE, at its first load of the page. */
+    const DATA_EPOCH = '2026-12-31-pilot1';
+    (function dataEpoch() {
+      try {
+        if (localStorage.getItem('gf_epoch') === DATA_EPOCH) return;
+        const drop = (st, re) => { const k = []; for (let i = 0; i < st.length; i++) { const n = st.key(i); if (n && re.test(n)) k.push(n); } k.forEach(n => st.removeItem(n)); };
+        drop(localStorage, /^gf_(off_v1_|rc_|queue_v1_)/);
+        drop(sessionStorage, /^gf_queue_v1_/);
+        localStorage.setItem('gf_epoch', DATA_EPOCH);
+      } catch (e) { /* storage is not available: there is nothing to clear */ }
+    })();
+
     const OFFLINE_ACTIONS = ['createCut', 'lineInMany', 'addSecondsMany', 'trimsReady', 'trimsNotReady', 'printOriginal', 'reserveBarcodes', 'ping'];
     const OFF = { offline: false, stale: false, ops: [], loc: {}, busy: false, lastSnap: 0, snapMap: null };
     const offUser = () => (session && session.user ? session.user.username : '');
@@ -1764,7 +1782,17 @@
     const offHas = k => !!(session && session.user && (session.user.tabs || []).indexOf(k) >= 0);
 
     function offLoad() { OFF.ops = lsGet(offKey('ops'), []); OFF.loc = lsGet(offKey('loc'), {}); OFF.snapMap = null; offBanner(); }
-    function offSave() { lsSet(offKey('ops'), OFF.ops); lsSet(offKey('loc'), OFF.loc); offBanner(); }
+    let offFullWarned = false;
+    function offSave() {
+      let ok = lsSet(offKey('ops'), OFF.ops) && lsSet(offKey('loc'), OFF.loc);
+      if (!ok) {                                           // the browser storage of this PC is full: the cached read-only lists go first (they are fetched again), then try once more
+        try { const k = []; for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (n && n.indexOf('gf_rc_') === 0) k.push(n); } k.forEach(n => localStorage.removeItem(n)); } catch (e) { /* ignore */ }
+        ok = lsSet(offKey('ops'), OFF.ops) && lsSet(offKey('loc'), OFF.loc);
+      }
+      if (!ok && OFF.ops.length && !offFullWarned) { offFullWarned = true; popup('<b>This PC cannot keep the saved scans (its browser storage is full).</b><br>Do NOT reload this page and do NOT log out until the internet is back and the scans are sent. Tell the admin.', 'err'); }
+      if (ok) offFullWarned = false;
+      offBanner();
+    }
     function offSetOffline(f) {
       if (OFF.offline === f) return;
       OFF.offline = f; OFF.stale = false;
@@ -1840,7 +1868,8 @@
           OFF.ops.push({ id: offId(), type: 'linein', code: it.code, at: at, line: b ? b.lineNo : '', qty: b ? b.origQty : 0 });
           if (b) OFF.loc[it.code] = Object.assign({}, b, { status: 'LINE_WIP' });
         } else {
-          OFF.ops.push({ id: offId(), type: 'second', code: it.code, qty: Number(it.qty), reason: it.reason, other: it.other, at: at });
+          const opId = offId();
+          OFF.ops.push({ id: opId, type: 'second', code: it.code, qty: Number(it.qty), reason: it.reason, other: it.other, at: at, rid: it.rid || opId });
           if (b) OFF.loc[it.code] = Object.assign({}, b, { status: 'LINE_WIP', secondQty: (b.secondQty || 0) + Number(it.qty), goodQty: b.goodQty - Number(it.qty) });
         }
         it.state = 'ok'; it.msg = 'saved OFFLINE — will be sent automatically'; ok++;
@@ -1929,7 +1958,7 @@
               const r = await api('lineInMany', { barcodes: run.map(o => o.code), times: run.map(o => o.at), offline: true });
               r.results.forEach((x, i) => offResult(run[i], x));
             } else if (first.type === 'second') {
-              const r = await api('addSecondsMany', { entries: run.map(o => ({ barcode: o.code, qty: o.qty, reason: o.reason, other: o.other, at: o.at })) });
+              const r = await api('addSecondsMany', { entries: run.map(o => ({ barcode: o.code, qty: o.qty, reason: o.reason, other: o.other, at: o.at, rid: o.rid || o.id })) });
               r.results.forEach((x, i) => offResult(run[i], x));
             } else if (first.type === 'cut') {
               await api('createCut', Object.assign({}, first.fields, { codes: first.codes, at: first.at }));
@@ -1945,6 +1974,7 @@
           } catch (e) {
             if (e.network || !session) break;
             if (e.code === 'AUTH') break;
+            if (!e.code && !e.busy) { run.forEach(o => { o.msg = 'Waiting: ' + (e.message || 'no valid answer from the server') + ' It stays saved and is sent again.'; }); break; }      // not an answer of the server: nothing is marked rejected
             if (e.busy) {                                                 // the server was too busy to take it (nothing was saved): keep every item of this batch and send again in a few seconds
               run.forEach(o => { o.holdUntil = Date.now() + 8000 + Math.floor(Math.random() * 6000); o.msg = 'Waiting: the server is busy (many people saving at the same moment). Sending again in a few seconds.'; });
               offSave();
@@ -2376,7 +2406,7 @@
         ${d.scanLimited ? '<div style="font-size:12px; color:var(--muted); margin-top:8px;">Only the newest records were read; very old bundles of this order may be missing here.</div>' : ''}`;
     }
     const extraOf = x => (x === '' || x == null || !isFinite(Number(x))) ? 6 : Number(x);
-    const withExtra = (q, pct) => Math.floor((Number(q) || 0) * (1 + pct / 100));
+    const withExtra = (q, pct) => Math.floor((Number(q) || 0) * (100 + pct) / 100 + 1e-9);
     function openSizeBreakdown(idx) {
       const p = planRows[Number(idx)];
       if (!p) return;
@@ -2747,6 +2777,14 @@
         && U(b0.color) === U(fields.color) && U(b0.size) === U(fields.size) && total === Number(fields.cutQty);
       return { reachable: true, batch: mine ? nb : null };
     }
+    let PENDING_CUT = null;                                // { sig, reqId, t }: a press whose answer was lost. Pressing Generate again with the SAME numbers keeps its id, so the server gives the first batch back instead of making a second one
+    const cutSig = f => ['orderNo', 'styleNo', 'poNo', 'color', 'cutNo', 'lineNo', 'size', 'cutQty'].map(k => String(f[k] == null ? '' : f[k]).trim().toUpperCase()).join('|');
+    function cutReqId(fields) {
+      const sig = cutSig(fields);
+      if (PENDING_CUT && PENDING_CUT.sig === sig && Date.now() - PENDING_CUT.t < 600000) return PENDING_CUT.reqId;
+      PENDING_CUT = { sig: sig, reqId: offId(), t: Date.now() };
+      return PENDING_CUT.reqId;
+    }
     async function onCreateCut(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
@@ -2764,9 +2802,11 @@
         };
         try {
           if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
-          const r = await api('createCut', fields);
-          done(r.bundles, r.split, r.cutQty);
+          const r = await api('createCut', Object.assign({ reqId: cutReqId(fields) }, fields));
+          PENDING_CUT = null;
+          done(r.bundles, r.split, r.cutQty, r.duplicate ? '<strong>This cut was already saved a moment ago (its answer got lost). The FIRST set is shown - nothing was made twice.</strong> ' : '');
         } catch (err) {
+          if (err.code === 'BIZ' || err.code === 'AUTH' || err.busy) PENDING_CUT = null;                  // the server refused: nothing was saved, the next press is a new one
           if (err.network) {
             const rec = wasOffline ? { reachable: false } : await cutRecover(fields, beforeFirst);
             if (rec.batch) {                                                            // the server had saved it, only the answer was lost: show that batch, make nothing twice
@@ -2779,6 +2819,7 @@
             }
             try {
               const r = offCut(fields);
+              PENDING_CUT = null;                                                          // the offline copy was made: that press is finished
               lastBatch = r.rows; renderBatch(); openTicketModal();
               setMsg('cutMsg', 'warn', `<strong>OFFLINE:</strong> ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs made from the reserved numbers and saved on this PC. Print the tickets now; the cut is sent to the server (and Sub Stores) automatically when the internet is back.`);
               $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
@@ -2939,7 +2980,7 @@
       seconds: {
         input: 'secBarcode', list: 'secQList', count: 'secQCount', go: 'secQGo', clear: 'secQClear', result: 'secResult',
         label: 'Deduct All', title: '2ND GARMENT', action: 'addSecondsMany', load: () => loadSeconds(),
-        build: items => ({ entries: items.map(i => { i.at = i.at || localNow(); return { barcode: i.code, qty: i.qty, reason: i.reason, other: i.other, at: i.at }; }) }),
+        build: items => ({ entries: items.map(i => { i.at = i.at || localNow(); i.rid = i.rid || offId(); return { barcode: i.code, qty: i.qty, reason: i.reason, other: i.other, at: i.at, rid: i.rid }; }) }),
         okMsg: (it, r) => `-${r.qty} → ${r.goodQty} good left`,
         refresh: rf => renderSeconds(rf.chips, rf.logs)
       },
@@ -2958,7 +2999,7 @@
       if (!session || !session.user) return;
       try {
         const o = {};
-        Object.keys(Q).forEach(k => { o[k] = Q[k].filter(i => i.state === '' || i.state === 'sending').map(i => ({ code: i.code, qty: i.qty, reason: i.reason, other: i.other })); });
+        Object.keys(Q).forEach(k => { o[k] = Q[k].filter(i => i.state === '' || i.state === 'sending').map(i => ({ code: i.code, qty: i.qty, reason: i.reason, other: i.other, at: i.at, rid: i.rid })); });   // at + rid stay with the entry: if the page is reloaded while it was on its way, the same entry is recognised by the server when it is sent again
         sessionStorage.setItem(qKey(), JSON.stringify(o));
       } catch (e) {}
     }
@@ -2966,7 +3007,7 @@
       Object.keys(Q).forEach(k => { Q[k] = []; });
       try {
         const o = JSON.parse(sessionStorage.getItem(qKey()) || 'null');
-        if (o) Object.keys(Q).forEach(k => { Q[k] = (o[k] || []).filter(i => i && BARCODE_RE.test(i.code)).map(i => ({ code: i.code, qty: i.qty || null, reason: i.reason, other: i.other, state: '', msg: '' })); });
+        if (o) Object.keys(Q).forEach(k => { Q[k] = (o[k] || []).filter(i => i && BARCODE_RE.test(i.code)).map(i => ({ code: i.code, qty: i.qty || null, reason: i.reason, other: i.other, at: /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(i.at || '') ? i.at : undefined, rid: /^[A-Za-z0-9_-]{6,40}$/.test(i.rid || '') ? i.rid : undefined, state: '', msg: '' })); });
       } catch (e) {}
       Object.keys(Q).forEach(qRender);
     }
@@ -3121,7 +3162,17 @@
     }
     /* ---- Summary tab: 2nd garments with reason (date range from the server, filters on this page) ---- */
     let secRep = null;
+    let secAuto = null;
+    function secDefaultDates() {
+      const f0 = $('secFrom').value, t0 = $('secTo').value;
+      if ((f0 || t0) && !(secAuto && f0 === secAuto.f && t0 === secAuto.t)) return;
+      const d = new Date(), p = n => String(n).padStart(2, '0'), f = x => x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate());
+      const to = f(d); d.setDate(d.getDate() - 30);
+      secAuto = { f: f(d), t: to };
+      $('secTo').value = secAuto.t; $('secFrom').value = secAuto.f;
+    }
     async function loadSecRep() {
+      secDefaultDates();
       try {
         secRep = await api('secondsReport', { from: $('secFrom').value, to: $('secTo').value });
         const cur = $('secReasonF').value;
@@ -3218,7 +3269,9 @@
         try {
           items.forEach(it => { it.state = 'sending'; it.msg = 'saving...'; });     // on their way: not counted by the button again, not sent a second time by another press
           qRender(stage);
-          const r = await api(cfg.action, cfg.build(items));
+          const body = cfg.build(items);
+          qSave();                                  // the time + id of every entry on its way are kept in this browser tab BEFORE the request leaves: if the page is reloaded while the answer is still coming, the same entries go out again with the same ids and the server knows them
+          const r = await api(cfg.action, body);
           items.forEach((it, i) => {
             const x = r.results[i];
             if (x && x.ok) { it.state = 'ok'; it.msg = cfg.okMsg(it, x); }
@@ -3270,11 +3323,14 @@
     }
 
     /* ================= 6. TRACEABILITY REGISTER ================= */
+    let regAuto = null;                                    // the dates this page filled in itself: while they are still there untouched they move on with the calendar
     function regDefaultDates() {
-      if ($('regFrom').value || $('regTo').value) return;
+      const f0 = $('regFrom').value, t0 = $('regTo').value;
+      if ((f0 || t0) && !(regAuto && f0 === regAuto.f && t0 === regAuto.t)) return;
       const d = new Date(), f = new Date(Date.now() - 6 * 86400000);
       const iso = x => `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`;
-      $('regFrom').value = iso(f); $('regTo').value = iso(d);
+      regAuto = { f: iso(f), t: iso(d) };
+      $('regFrom').value = regAuto.f; $('regTo').value = regAuto.t;
     }
     let regMode = 'line';
     function canReprint() { return !!(session && session.user && (session.user.tabs || []).indexOf('reprint') >= 0); }
@@ -4368,6 +4424,7 @@
       ['adminModal', 'limitsModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
       lastBatch = []; renderBatch();
       offBanner();
+      DONE_IN.clear(); DONE_PACK.clear(); PENDING_CUT = null;
       Object.keys(Q).forEach(k => { Q[k] = []; qRender(k); });
       trSelected.clear(); trGroups = [];
       $('loginOverlay').classList.remove('hidden');
@@ -4405,6 +4462,8 @@
 
     function enterApp() {
       $('loginOverlay').classList.add('hidden');
+      DONE_IN.clear(); DONE_PACK.clear();
+      try { const mine = 'gf_rc_' + (session && session.user ? session.user.username : '') + '_', k = []; for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (n && n.indexOf('gf_rc_') === 0 && n.indexOf(mine) !== 0) k.push(n); } k.forEach(n => localStorage.removeItem(n)); } catch (e) { /* ignore */ }      // cached lists of OTHER users on this PC are not needed
       const tab = applyUser(session.user);
       if (IS_ADMIN) setTimeout(checkServer, Math.max(0, noPopupUntil - Date.now()) + 150);      // the admin sees: server version, Sheet problem, clock / time zone (after the short quiet time that follows a log-out)
       offLoad();
@@ -4467,6 +4526,8 @@
 
     function onLogout() {
       if (OFF.ops.length && !confirm(`${OFF.ops.length} scan(s) saved on this PC are not sent to the server yet. They stay saved, but are only sent after you log in again with internet. Log out?`)) return;
+      const waiting = Object.keys(Q).reduce((n, k) => n + Q[k].filter(i => i.state === '' || i.state === 'sending').length, 0);
+      if (waiting && !confirm(`${waiting} scanned barcode(s) in your lists have NOT been sent to the server yet (Line In / Packing In / 2nd Garment). If you log out now they are thrown away. Log out anyway?`)) return;
       qClearMemory(); forceLogout('');
     }
 
@@ -4487,14 +4548,16 @@
     }
 
     /* ================= USER MANAGER ================= */
+    let usersList = [], editingUser = null, editKeep = [];
     async function renderUsers() {
       try {
-        const list = await api('listUsers');
+        const list = await api('listUsers'); usersList = list;
         $('usersTableBody').innerHTML = list.map(u => `<tr>
           <td><strong>${esc(u.username)}</strong></td><td>${esc(u.role)}</td>
           <td>${u.isAdmin ? 'All Screens + Admin' : (u.readOnly ? '<span class="pill pill-wait">READ ONLY</span> ' : '') + esc(u.tabs.join(', ')) + (u.readOnly && (u.editTabs || []).length ? '<div style="font-size:11px; color:var(--warn);">can change: ' + esc(u.editTabs.join(', ')) + '</div>' : '')}</td>
           <td>${u.isAdmin ? '<span class="pill pill-open">Protected Admin</span>'
-            : `<button type="button" class="btn-ghost btn-sm" data-reset="${esc(u.username)}">Reset password</button>
+            : `<button type="button" class="btn-ghost btn-sm" data-uedit="${esc(u.username)}">Edit access</button>
+               <button type="button" class="btn-ghost btn-sm" data-reset="${esc(u.username)}">Reset password</button>
                <button type="button" class="btn-danger btn-sm" data-del="${esc(u.username)}">Remove</button>`}</td></tr>`).join('');
       } catch (e) { toast(e.message); }
     }
@@ -4506,10 +4569,47 @@
     }
     $('newFirst').addEventListener('input', previewUser); $('newLast').addEventListener('input', previewUser);
 
+    function syncEditBox() {                      // the "may also change" list = the screens ticked above
+        const ro = $('newReadOnly').checked;
+        $('editBox').classList.toggle('hidden', !ro);
+        const had = new Set(Array.from(document.querySelectorAll('#editCheckboxes input:checked')).map(c => c.value));
+        $('editCheckboxes').innerHTML = Array.from(document.querySelectorAll('#permCheckboxes input:checked')).map(c =>
+          `<label class="perm-check"><input type="checkbox" value="${esc(c.value)}" ${had.has(c.value) ? 'checked' : ''} /> ${esc(c.parentElement.textContent.trim())}</label>`).join('') || '<span style="font-size:12px; color:var(--muted);">Tick the screens above first.</span>';
+      }
+
+    // EDIT ACCESS: the same form is filled with the user's settings; Save sends updateUser instead of addUser
+    function userFormMode(u) {
+      editingUser = u ? u.username : null;
+      const boxes = Array.from(document.querySelectorAll('#permCheckboxes input'));
+      const known = new Set(boxes.map(c => c.value));
+      editKeep = u ? (u.tabs || []).filter(t => !known.has(t)) : [];          // screens this form has no box for stay as they are
+      $('newFirst').disabled = $('newLast').disabled = !!u;
+      $('newFirst').required = $('newLast').required = !u;
+      $('newFirst').value = u ? u.username : ''; $('newLast').value = u ? '(username stays the same)' : ''; $('newUserPreview').value = u ? u.username : '';
+      $('newRoleLabel').value = u ? u.role : 'Floor Operator';
+      boxes.forEach(c => { c.checked = !!u && (u.tabs || []).indexOf(c.value) >= 0; });
+      $('newReadOnly').checked = !!(u && u.readOnly);
+      syncEditBox();
+      if (u && u.readOnly) document.querySelectorAll('#editCheckboxes input').forEach(c => { c.checked = (u.editTabs || []).indexOf(c.value) >= 0; });
+      $('userFormSave').textContent = u ? 'Save changes for ' + u.username : '+ Save New User';
+      $('userFormCancel').classList.toggle('hidden', !u);
+      $('adminMsg').innerHTML = u ? '<span style="color:var(--warn); font-weight:700;">Editing ' + esc(u.username) + ' - the change works at once (the user may need to press F5).</span>' : '';
+      if (u) $('addUserForm').scrollIntoView({ block: 'start' });
+    }
+
     async function onAddUser(e) {
       e.preventDefault();
       await guarded(e.submitter, async () => {
         const tabs = Array.from(document.querySelectorAll('#permCheckboxes input:checked')).map(c => c.value);
+        if (editingUser) {
+          try {
+            await api('updateUser', { username: editingUser, role: $('newRoleLabel').value, tabs: tabs.concat(editKeep), readOnly: $('newReadOnly').checked, editTabs: Array.from(document.querySelectorAll('#editCheckboxes input:checked')).map(c => c.value) });
+            const nm = editingUser; userFormMode(null);
+            $('adminMsg').innerHTML = `<span style="color:var(--accent-2); font-weight:700;">Access of "${esc(nm)}" saved.</span>`;
+            renderUsers();
+          } catch (err) { $('adminMsg').innerHTML = `<span style="color:var(--danger); font-weight:700;">${esc(err.message)}</span>`; }
+          return;
+        }
         try {
           const r = await api('addUser', { firstName: $('newFirst').value, lastName: $('newLast').value, role: $('newRoleLabel').value, tabs: tabs, readOnly: $('newReadOnly').checked, editTabs: Array.from(document.querySelectorAll('#editCheckboxes input:checked')).map(c => c.value) });
           $('newFirst').value = ''; $('newLast').value = ''; $('newUserPreview').value = '';
@@ -4760,7 +4860,7 @@
       $('regBody').addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-rpgo]'); if (b) goReprint([b.dataset.rpgo]); });
       $('regReprintAll').addEventListener('click', () => { const c = Array.from(document.querySelectorAll('#regBody [data-rpgo]')).map(x => x.dataset.rpgo); if (c.length) goReprint(c); });
       secReasonsInit();
-      { const d = new Date(), p = n => String(n).padStart(2, '0'), f = x => x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()); $('secTo').value = f(d); d.setDate(d.getDate() - 30); $('secFrom').value = f(d); }
+      secDefaultDates();
       $('secExport').addEventListener('click', secExport);
       $('shRefresh').addEventListener('click', loadShipment);
       $('shSearch').addEventListener('input', renderShipment);
@@ -4776,15 +4876,9 @@
       $('regSearch').addEventListener('keydown', ev => { if (ev.key === 'Enter') loadRegister(); });
 
       $('userMgrBtn').addEventListener('click', () => { $('adminMsg').innerHTML = ''; $('adminModal').classList.remove('hidden'); renderUsers(); });
-      $('adminClose').addEventListener('click', () => $('adminModal').classList.add('hidden'));
+      $('adminClose').addEventListener('click', () => { userFormMode(null); $('adminModal').classList.add('hidden'); });
       $('addUserForm').addEventListener('submit', onAddUser);
-      const syncEditBox = () => {                      // the "may also change" list = the screens ticked above
-        const ro = $('newReadOnly').checked;
-        $('editBox').classList.toggle('hidden', !ro);
-        const had = new Set(Array.from(document.querySelectorAll('#editCheckboxes input:checked')).map(c => c.value));
-        $('editCheckboxes').innerHTML = Array.from(document.querySelectorAll('#permCheckboxes input:checked')).map(c =>
-          `<label class="perm-check"><input type="checkbox" value="${esc(c.value)}" ${had.has(c.value) ? 'checked' : ''} /> ${esc(c.parentElement.textContent.trim())}</label>`).join('') || '<span style="font-size:12px; color:var(--muted);">Tick the screens above first.</span>';
-      };
+      $('userFormCancel').addEventListener('click', () => userFormMode(null));
       $('newReadOnly').addEventListener('change', syncEditBox);
       $('permCheckboxes').addEventListener('change', syncEditBox);
       $('limitsBtn').addEventListener('click', openLimits);
@@ -4823,6 +4917,8 @@
           try { await api('deleteUser', { username: del.dataset.del }); renderUsers(); } catch (e) { toast(e.message); }
           return;
         }
+        const ued = ev.target.closest('[data-uedit]');
+        if (ued) { const uu = usersList.find(x => x.username === ued.dataset.uedit); if (uu) userFormMode(uu); return; }
         const rst = ev.target.closest('[data-reset]');
         if (rst) {
           const pw = prompt(`New password for "${rst.dataset.reset}" (min 6 characters):`);
