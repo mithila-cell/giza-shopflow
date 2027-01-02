@@ -4661,7 +4661,8 @@
       boxes.forEach(c => { c.checked = !!u && (u.tabs || []).indexOf(c.value) >= 0; });
       $('newReadOnly').checked = !!(u && u.readOnly);
       syncEditBox();
-      if (u && u.readOnly) document.querySelectorAll('#editCheckboxes input').forEach(c => { c.checked = (u.editTabs || []).indexOf(c.value) >= 0; });
+      // every user starts from his OWN "may also change" marks (none for a full user): nothing is carried over from the user edited before
+      document.querySelectorAll('#editCheckboxes input').forEach(c => { c.checked = !!(u && u.readOnly) && (u.editTabs || []).indexOf(c.value) >= 0; });
       $('userFormSave').textContent = u ? 'Save changes for ' + u.username : '+ Save New User';
       $('userFormCancel').classList.toggle('hidden', !u);
       $('adminMsg').innerHTML = u ? '<span style="color:var(--warn); font-weight:700;">Editing ' + esc(u.username) + ' - the change works at once (the user may need to press F5).</span>' : '';
