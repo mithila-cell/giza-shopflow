@@ -809,6 +809,32 @@
     </div>
   </div>
 
+  <!-- Cut without Planning: barcodes made for orders that Planning does not have yet (the Admin allows them order by order) -->
+  <div id="unplModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:1040px;">
+      <div class="card-title" style="margin-bottom:6px;">
+        <span>Cut without Planning</span>
+        <button type="button" class="btn-ghost btn-sm" id="unplClose">✕ Close</button>
+      </div>
+      <div id="unplRules" class="hidden" style="margin-bottom:12px; padding:10px 12px; border:1px dashed var(--warn); border-radius:10px;">
+        <div style="font-weight:700; margin-bottom:6px;">Admin: orders that may get barcodes before Planning has them</div>
+        <div class="form-grid">
+          <div class="field" style="grid-column:1 / -1;"><label>Order Nos (separate with commas; * = every order; empty = none, Planning is needed for every order)</label><input type="text" class="caps" id="unplOrders" maxlength="2000" autocomplete="off" placeholder="e.g. 1042, 1043" /></div>
+          <div class="field"><label>Most pcs per Order + Style without Planning (empty = no limit)</label><input type="number" id="unplMax" min="0" max="1000000" placeholder="e.g. 2000" /></div>
+        </div>
+        <div style="margin-top:8px;"><button type="button" class="btn-success btn-sm" id="unplSave">Save</button><span id="unplMsg" style="font-size:12px; margin-left:8px;"></span></div>
+        <div style="font-size:12px; color:var(--muted); margin-top:6px;">Restrict step by step: take an order off the list, or lower the limit. An order that Planning enters follows the normal rules by itself.</div>
+      </div>
+      <div id="unplInfo" class="hint" style="margin:0 0 8px;"></div>
+      <div class="table-wrap" style="max-height:46vh; overflow:auto;">
+        <table>
+          <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Pcs cut</th><th>Sizes</th><th>Line</th><th>Last cut</th><th></th></tr></thead>
+          <tbody id="unplBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div id="archiveModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:640px;">
       <div class="card-title" style="margin-bottom:6px;">
@@ -1037,6 +1063,7 @@
             <span style="display:flex; gap:8px; align-items:center;">
               <input type="text" class="caps" id="plSearch" placeholder="Search order / style / PO..." />
               <span style="font-size:12px; color:var(--muted);" id="plCount"></span>
+              <button type="button" class="btn-ghost btn-sm hidden" data-unpl title="Barcodes that were made for orders Planning does not have yet">Cut without Planning</button>
             </span>
           </div>
           <div class="table-wrap">
@@ -1051,7 +1078,7 @@
     <!-- 1. BARCODE GENERATE -->
     <section id="tab-cutting" class="tab-pane">
       <div class="card">
-        <div class="card-title">Create Cut &amp; Split Bundle Barcodes</div>
+        <div class="card-title"><span>Create Cut &amp; Split Bundle Barcodes</span><button type="button" class="btn-ghost btn-sm hidden" data-unpl title="Barcodes that were made for orders Planning does not have yet">Cut without Planning</button></div>
         <form id="cutForm">
           <div class="form-grid">
             <div class="field"><label>Order No</label><input type="text" class="caps" id="gOrder" maxlength="30" autocomplete="off" required /></div>
@@ -1565,7 +1592,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2026-12-30.82';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2027-01-02.83';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -1902,7 +1929,7 @@
       if (!plans.length) throw new Error('OFFLINE: the Planning list is not saved on this PC yet. Open this screen once while online.');
       const U = s => String(s || '').trim().toUpperCase();
       const plan = plans.find(p => U(p.orderNo) === U(f.orderNo) && U(p.styleNo) === U(f.styleNo) && U(p.poNo) === U(f.poNo) && U(p.color) === U(f.color));
-      if (!plan) throw new Error('Order No / Style No / PO No / Color do not match Planning. Barcode NOT generated. Ask Planning to enter this order first.');
+      if (!plan) throw new Error('Order No / Style No / PO No / Color do not match Planning. Barcode NOT generated. Ask Planning to enter this order first.' + (UNPL.on ? ' (Barcodes for an order that Planning does not have yet can only be made with internet.)' : ''));
       const names = sizeEntries(plan).map(z => z.size.toUpperCase());
       if (names.length && names.indexOf(U(f.size)) < 0) throw new Error(`Size ${U(f.size)} is not planned for this Order / Style / PO / Color (planned: ${names.join(', ')}). Barcode NOT generated.`);
       const qty = Number(f.cutQty);
@@ -2423,6 +2450,7 @@
     async function loadPlanning() {
       try { planRows = await api('listPlanning'); renderPlanning(); } catch (e) { toast(e.message); }
       loadPdfQuota();
+      unplRefresh();                                   // Planning may have just entered lines that were cut before: the count on the button follows
     }
 
 
@@ -2792,21 +2820,29 @@
         const fields = { orderNo: v('gOrder'), styleNo: v('gStyle'), poNo: v('gPo'), color: v('gColor'), cutNo: v('gCut'), lineNo: v('gLine'), size: v('gSize'), cutQty: v('gQty') };
         const wasOffline = !!OFF.offline;
         const beforeFirst = lastBatch && lastBatch[0] ? lastBatch[0].barcode : '';
-        const done = (bundles, split, cutQty, note) => {
+        const done = (bundles, split, cutQty, note, kind) => {
           lastBatch = bundles;
           renderBatch(); openTicketModal();
-          setMsg('cutMsg', 'ok', `${note || ''}Created ${split.length} barcode(s) for ${esc(cutQty)} pcs: [${esc(split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
+          setMsg('cutMsg', kind || 'ok', `${note || ''}Created ${split.length} barcode(s) for ${esc(cutQty)} pcs: [${esc(split.join(', '))}]. Cut summary sent to Sub Stores (Trims).`);
           $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
           loadOrderSizes(true);
           offTopUp();
         };
         try {
           if (OFF.offline) throw Object.assign(new Error('offline'), { network: true });
-          const r = await api('createCut', Object.assign({ reqId: cutReqId(fields) }, fields));
+          const reqId = cutReqId(fields);
+          let r;
+          try { r = await api('createCut', Object.assign({ reqId }, fields)); }
+          catch (e0) {                                                                 // the order is in Planning but this Style / PO / Color is not (and the Admin allowed such barcodes): most likely a typing mistake, so ask once
+            if (e0.code === 'CONFIRM' && confirm(e0.message + '\n\nThe Admin allowed barcodes for this order before Planning has the line, so they CAN be made.\n\nOK = make the barcodes anyway.   Cancel = go back and correct what you typed.')) r = await api('createCut', Object.assign({ reqId, confirmUnplanned: true }, fields));
+            else throw e0;
+          }
           PENDING_CUT = null;
-          done(r.bundles, r.split, r.cutQty, r.duplicate ? '<strong>This cut was already saved a moment ago (its answer got lost). The FIRST set is shown - nothing was made twice.</strong> ' : '');
+          const un = r.unplanned ? '<strong>NOT IN PLANNING:</strong> the Admin allowed barcodes for this order. Tell Planning to enter it with exactly this Order / Style / PO / Color.' + (r.planHint ? ' <strong>' + esc(r.planHint) + '</strong>' : '') + ' ' : '';
+          done(r.bundles, r.split, r.cutQty, (r.duplicate ? '<strong>This cut was already saved a moment ago (its answer got lost). The FIRST set is shown - nothing was made twice.</strong> ' : '') + un, r.unplanned ? 'warn' : 'ok');
+          if (r.unplanned) unplRefresh();
         } catch (err) {
-          if (err.code === 'BIZ' || err.code === 'AUTH' || err.busy) PENDING_CUT = null;                  // the server refused: nothing was saved, the next press is a new one
+          if (err.code === 'BIZ' || err.code === 'AUTH' || err.code === 'CONFIRM' || err.busy) PENDING_CUT = null;                  // the server refused: nothing was saved, the next press is a new one
           if (err.network) {
             const rec = wasOffline ? { reachable: false } : await cutRecover(fields, beforeFirst);
             if (rec.batch) {                                                            // the server had saved it, only the answer was lost: show that batch, make nothing twice
@@ -2824,7 +2860,8 @@
               setMsg('cutMsg', 'warn', `<strong>OFFLINE:</strong> ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs made from the reserved numbers and saved on this PC. Print the tickets now; the cut is sent to the server (and Sub Stores) automatically when the internet is back.`);
               $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
             } catch (e2) { setMsg('cutMsg', 'err', esc(e2.message)); }
-          } else setMsg('cutMsg', 'err', esc(err.message));
+          } else if (err.code === 'CONFIRM') setMsg('cutMsg', 'warn', esc(err.message) + ' <strong>No barcode was made.</strong>');
+          else setMsg('cutMsg', 'err', esc(err.message));
         }
       });
     }
@@ -2894,6 +2931,61 @@
           document.querySelectorAll('[data-limit-line]').forEach(i => { if (saved && saved[i.dataset.limitLine] !== undefined) i.value = saved[i.dataset.limitLine]; });   // show what the server really kept
           $('limitsMsg').innerHTML = '<span style="color:var(--accent-2); font-weight:700;">STD WIP limits updated.</span>';
         } catch (err) { $('limitsMsg').innerHTML = `<span style="color:var(--danger); font-weight:700;">${esc(err.message)}</span>`; }
+      });
+    }
+
+    /* ================= CUT WITHOUT PLANNING ================= */
+    // Barcodes for orders that Planning does not have yet. The Admin allows them order by order (box at the top of this window);
+    // everybody with Planning / Barcode Generate sees the list of what was cut, so Planning can enter exactly those lines.
+    let UNPL = { ok: false, on: false, total: 0 };
+    function unplBadge() {
+      const show = UNPL.ok && (IS_ADMIN || UNPL.on || UNPL.total > 0);
+      document.querySelectorAll('[data-unpl]').forEach(b => {
+        b.classList.toggle('hidden', !show);
+        b.textContent = 'Cut without Planning' + (UNPL.total > 0 ? ' (' + fmtN(UNPL.total) + ')' : '');
+      });
+    }
+    async function unplRefresh() {
+      const tabs = (session && session.user && session.user.tabs) || [];
+      if (!IS_ADMIN && tabs.indexOf('planning') < 0 && tabs.indexOf('cutting') < 0) { UNPL = { ok: false, on: false, total: 0 }; unplBadge(); return; }      // Line In / Packing users have no use for it: no call
+      try { const r = await api('unplannedCuts'); UNPL = { ok: true, on: !!r.on, total: Number(r.total) || 0 }; }
+      catch (e) { UNPL = { ok: false, on: false, total: 0 }; }         // no right to see it, or an older server: the buttons stay hidden
+      unplBadge();
+    }
+    function renderUnpl(r) {
+      const g = r.groups || [];
+      UNPL = { ok: true, on: !!r.on, total: Number(r.total) || 0 }; unplBadge();
+      $('unplInfo').innerHTML = g.length
+        ? `<strong>${esc(fmtN(r.total))}</strong> order line${r.total === 1 ? '' : 's'} (${esc(fmtN(r.pcs))} pcs) cut while Planning did not have ${r.total === 1 ? 'it' : 'them'}. <strong>Planning:</strong> enter each line with <strong>exactly</strong> the same Order / Style / PO / Color as shown here. A line leaves this list as soon as Planning has it, and the pcs already cut count on it.`
+        : 'Nothing is waiting: every cut so far has a Planning line.';
+      $('unplBody').innerHTML = g.map(x => `<tr>
+        <td><strong>${esc(x.orderNo)}</strong></td><td>${esc(x.styleNo)}</td><td>${esc(x.poNo)}</td><td>${esc(x.color)}</td>
+        <td style="text-align:right; font-weight:700;">${esc(fmtN(x.pcs))}</td>
+        <td style="font-size:12px;">${esc((x.sizes || []).map(z => z.size + ': ' + fmtN(z.pcs)).join(' · '))}</td>
+        <td>${esc((x.lines || []).join(', '))}</td><td style="font-size:12px;">${esc(fmtDT(x.last))}</td>
+        <td>${x.allowed ? '<span class="pill pill-open">allowed</span>' : '<span class="pill pill-wait">not allowed now</span>'}</td></tr>`).join('');
+    }
+    async function unplLoad() {
+      try { renderUnpl(await api('unplannedCuts')); } catch (e) { $('unplInfo').textContent = e.message; }
+    }
+    async function openUnpl() {
+      $('unplMsg').innerHTML = ''; $('unplInfo').textContent = 'Loading...'; $('unplBody').innerHTML = '';
+      $('unplRules').classList.toggle('hidden', !IS_ADMIN);
+      $('unplModal').classList.remove('hidden');
+      if (IS_ADMIN) {
+        try { const g = await api('unplannedGet'); $('unplOrders').value = g.orders || ''; $('unplMax').value = g.maxPcs || ''; }
+        catch (e) { $('unplMsg').innerHTML = `<span style="color:var(--danger); font-weight:700;">${esc(e.message)}</span>`; }
+      }
+      await unplLoad();
+    }
+    async function onUnplSave(e) {
+      await guarded(e.currentTarget, async () => {
+        try {
+          const g = await api('unplannedSet', { orders: $('unplOrders').value, maxPcs: $('unplMax').value });
+          $('unplOrders').value = g.orders || ''; $('unplMax').value = g.maxPcs || '';       // what the server really kept
+          $('unplMsg').innerHTML = '<span style="color:var(--accent-2); font-weight:700;">Saved. It works at once for everybody.</span>';
+          await unplLoad();
+        } catch (err) { $('unplMsg').innerHTML = `<span style="color:var(--danger); font-weight:700;">${esc(err.message)}</span>`; }
       });
     }
 
@@ -4421,7 +4513,7 @@
       clearTimeout(idleTimerId);
       session = null; dashStop();
       sessionStorage.removeItem(SESSION_KEY);
-      ['adminModal', 'limitsModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
+      ['adminModal', 'limitsModal', 'unplModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
       lastBatch = []; renderBatch();
       offBanner();
       DONE_IN.clear(); DONE_PACK.clear(); PENDING_CUT = null;
@@ -4469,6 +4561,7 @@
       offLoad();
       qLoad();
       loadLines();
+      unplRefresh();
       offSnapshot(true);
       offSync();
       if (tab) { if (document.querySelectorAll('.tab-btn[data-tab]:not(.hidden)').length > 1) goHome(); else activateTab(tab); }
@@ -4890,6 +4983,9 @@
       $('archiveKeepSave').addEventListener('click', onArchiveKeepSave);
       $('limitsClose').addEventListener('click', () => $('limitsModal').classList.add('hidden'));
       $('saveLimitsBtn').addEventListener('click', onSaveLimits);
+      document.querySelectorAll('[data-unpl]').forEach(b => b.addEventListener('click', openUnpl));
+      $('unplClose').addEventListener('click', () => $('unplModal').classList.add('hidden'));
+      $('unplSave').addEventListener('click', onUnplSave);
       $('changePwBtn').addEventListener('click', () => openPwModal(session && session.user.pwDue));
       $('pwClose').addEventListener('click', () => $('pwModal').classList.add('hidden'));
       $('pwForm').addEventListener('submit', onChangePw);
