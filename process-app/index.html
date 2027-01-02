@@ -811,7 +811,7 @@
 
   <!-- Cut without Planning: barcodes made for orders that Planning does not have yet (the Admin allows them order by order) -->
   <div id="unplModal" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width:1040px;">
+    <div class="modal-card" style="max-width:1240px;">
       <div class="card-title" style="margin-bottom:6px;">
         <span>Cut without Planning</span>
         <button type="button" class="btn-ghost btn-sm" id="unplClose">✕ Close</button>
@@ -828,9 +828,22 @@
       <div id="unplInfo" class="hint" style="margin:0 0 8px;"></div>
       <div class="table-wrap" style="max-height:46vh; overflow:auto;">
         <table>
-          <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Pcs cut</th><th>Sizes</th><th>Line</th><th>Last cut</th><th></th></tr></thead>
+          <thead><tr><th>Order No</th><th>Style</th><th>PO No</th><th>Color</th><th>Pcs cut</th><th>Sizes</th><th>Line</th><th>Last cut</th><th></th><th></th></tr></thead>
           <tbody id="unplBody"></tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- the question "typing mistake?" of Cut without Planning: its own window, because in the browser's confirm() the Enter key means OK; here Enter means "go back and check" -->
+  <div id="unplAskModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="unplAskTitle">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="card-title" style="margin-bottom:8px;"><span id="unplAskTitle">Check what you typed</span></div>
+      <div id="unplAskText" style="font-size:14px; line-height:1.55;"></div>
+      <div class="hint" style="margin:12px 0 0;">The Admin allowed barcodes for this order before Planning has the line, so they CAN be made, but only when what you typed is really a new line and spelled correctly.</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+        <button type="button" class="btn-primary btn-lg" id="unplAskBack">Go back and check</button>
+        <button type="button" class="btn-ghost btn-lg" id="unplAskGo">It is correct - make the barcodes</button>
       </div>
     </div>
   </div>
@@ -1592,7 +1605,7 @@
     let LINES = Array.from({ length: 26 }, (_, i) => `B${i + 1}`);    // the real list comes from the server (Planning tab can add / remove a line)
     try { const ls = JSON.parse(localStorage.getItem('gf_lines') || 'null'); if (Array.isArray(ls) && ls.length) LINES = ls; } catch (e) { /* default */ }
     const SESSION_KEY = 'gf_process_session_v2';
-    const EXPECTED_API_VERSION = '2027-01-02.83';     // must match API_VERSION in Code.gs
+    const EXPECTED_API_VERSION = '2027-01-02.84';     // must match API_VERSION in Code.gs
     const BUNDLE_SIZE = 12;                          // fixed split size (same as Code.gs)
 
     /* ================= LOGOS (inside this file, no extra files needed) ================= */
@@ -2691,9 +2704,11 @@
       const bySt = st ? all.filter(p => String(p.styleNo).toUpperCase() === st) : all;
       const po = $('gPo').value.trim().toUpperCase(), byPo = po ? bySt.filter(p => String(p.poNo).toUpperCase() === po) : bySt;
       const uniq = (a, f) => Array.from(new Set(a.map(f))).filter(Boolean);
-      $('dgStyle').innerHTML = uniq(all, p => p.styleNo).map(x => `<option value="${esc(x)}">`).join('');
-      $('dgPo').innerHTML = uniq(bySt, p => p.poNo).map(x => `<option value="${esc(x)}">`).join('');
-      $('dgColor').innerHTML = uniq(byPo, p => p.color).map(x => `<option value="${esc(x)}">`).join('');
+      // what earlier cutters typed for this order while Planning did not have it: typing suggestions only (never filled in by themselves, so a slip is not copied)
+      const un = genUnplLines(), unSt = st ? un.filter(g => String(g.styleNo).toUpperCase() === st) : un, unPo = po ? unSt.filter(g => String(g.poNo).toUpperCase() === po) : unSt;
+      $('dgStyle').innerHTML = uniq(all.concat(un), p => p.styleNo).map(x => `<option value="${esc(x)}">`).join('');
+      $('dgPo').innerHTML = uniq(bySt.concat(unSt), p => p.poNo).map(x => `<option value="${esc(x)}">`).join('');
+      $('dgColor').innerHTML = uniq(byPo.concat(unPo), p => p.color).map(x => `<option value="${esc(x)}">`).join('');
       genChoices(all, bySt, byPo, uniq);
       return { all, bySt, byPo, uniq };
     }
@@ -2707,9 +2722,12 @@
         return `<div class="gch-row"><span class="gch-l">${label}</span>${vals.map(v => `<button type="button" class="gch${String(v).toUpperCase() === cur ? ' on' : ''}" data-gid="${id}" data-gval="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
       };
       const srt = a => a.slice().sort((x, y) => String(x).localeCompare(String(y), undefined, { numeric: true }));
+      const un = genUnplLines();                                                                          // lines of this order already cut without Planning: one tap = the same spelling
+      const unRow = un.length ? `<div class="gch-row"><span class="gch-l">Cut before (not in Planning)</span>${un.slice(0, 12).map((g, i) => `<button type="button" class="gch" data-unpl-use="${i}" title="Use exactly this Style / PO / Color">${esc(g.styleNo)} / ${esc(g.poNo)} / ${esc(g.color)}</button>`).join('')}</div>` : '';
       el.innerHTML = row('Style', 'gStyle', srt(uniq(all, p => p.styleNo)))
         + ($('gStyle').value.trim() ? row('PO', 'gPo', srt(uniq(bySt, p => p.poNo))) : '')              // PO buttons once the Style is known, Color buttons once the PO is known
-        + ($('gPo').value.trim() ? row('Color', 'gColor', srt(uniq(byPo, p => p.color))) : '');
+        + ($('gPo').value.trim() ? row('Color', 'gColor', srt(uniq(byPo, p => p.color))) : '')
+        + unRow;
     }
     // one of the buttons was tapped: put it in the box, drop what no longer fits it, fill what follows from it
     function genPick(id, val) {
@@ -2729,6 +2747,7 @@
       $('gOrder').value = $('gOrder').value.replace(/^[#\s]+/, '');
       if (!$('gOrder').value.trim()) return;
       if (!OFF.offline) { try { planRows = await api('listPlanning'); } catch (e) {} }     // fresh Planning, so a just-saved order is found
+      if (!OFF.offline && UNPL.ok && (UNPL.on || UNPL.total > 0)) unplRefresh().then(() => { try { genLists(); } catch (e) { /* the page has moved on */ } });      // what other cutters cut for this order meanwhile (not waited for)
       let L = genLists();
       if (!L.all.length) return;
       genFillFrom('gStyle', L.uniq(L.all, p => p.styleNo)); L = genLists();
@@ -2834,7 +2853,7 @@
           let r;
           try { r = await api('createCut', Object.assign({ reqId }, fields)); }
           catch (e0) {                                                                 // the order is in Planning but this Style / PO / Color is not (and the Admin allowed such barcodes): most likely a typing mistake, so ask once
-            if (e0.code === 'CONFIRM' && confirm(e0.message + '\n\nThe Admin allowed barcodes for this order before Planning has the line, so they CAN be made.\n\nOK = make the barcodes anyway.   Cancel = go back and correct what you typed.')) r = await api('createCut', Object.assign({ reqId, confirmUnplanned: true }, fields));
+            if (e0.code === 'CONFIRM' && await askUnplanned(e0.message)) r = await api('createCut', Object.assign({ reqId, confirmUnplanned: true }, fields));
             else throw e0;
           }
           PENDING_CUT = null;
@@ -2860,7 +2879,12 @@
               setMsg('cutMsg', 'warn', `<strong>OFFLINE:</strong> ${r.split.length} barcode(s) for ${esc(r.cutQty)} pcs made from the reserved numbers and saved on this PC. Print the tickets now; the cut is sent to the server (and Sub Stores) automatically when the internet is back.`);
               $('gSize').value = ''; $('gQty').value = ''; onQtyInput();
             } catch (e2) { setMsg('cutMsg', 'err', esc(e2.message)); }
-          } else if (err.code === 'CONFIRM') setMsg('cutMsg', 'warn', esc(err.message) + ' <strong>No barcode was made.</strong>');
+          } else if (err.code === 'CONFIRM') {
+            $('cutMsg').innerHTML = `<div class="alert alert-warn">${esc(err.message)} <strong>No barcode was made.</strong></div>`;      // (no second pop-up: the cutter has just answered the question in its own window)
+            const bad =/^(Style|PO|Color) /.exec(String(err.message || ''));                          // the server names the box it does not know: go there
+            const fid = bad ? { Style: 'gStyle', PO: 'gPo', Color: 'gColor' }[bad[1]] : 'gStyle';
+            if ($(fid)) $(fid).focus();
+          }
           else setMsg('cutMsg', 'err', esc(err.message));
         }
       });
@@ -2937,7 +2961,43 @@
     /* ================= CUT WITHOUT PLANNING ================= */
     // Barcodes for orders that Planning does not have yet. The Admin allows them order by order (box at the top of this window);
     // everybody with Planning / Barcode Generate sees the list of what was cut, so Planning can enter exactly those lines.
-    let UNPL = { ok: false, on: false, total: 0 };
+    let UNPL = { ok: false, on: false, total: 0, groups: [] };
+    let UNPL_ASK = null;                                  // the open "typing mistake?" question (its answer function), so a log out can close it
+    // The question "typing mistake?" in our own window. The browser's confirm() has OK as its default (Enter = OK), which invites a reflex tap;
+    // here the focused button, and so Enter / Space / Esc, is "Go back and check". Resolves true only when the cutter taps "It is correct".
+    function askUnplanned(text) {
+      return new Promise(res => {
+        const m = $('unplAskModal'), back = $('unplAskBack'), go = $('unplAskGo');
+        const done = ok => { UNPL_ASK = null; m.classList.add('hidden'); back.onclick = go.onclick = null; m.onkeydown = null; res(ok); };
+        UNPL_ASK = done;
+        $('unplAskText').textContent = text;              // textContent: what the cutter typed can never become markup
+        back.onclick = () => done(false); go.onclick = () => done(true);
+        m.onkeydown = ev => { if (ev.key === 'Escape') { ev.preventDefault(); done(false); } };
+        m.classList.remove('hidden');
+        back.focus();
+      });
+    }
+    // lines already cut for THIS order while Planning did not have them: offered to the next cutter, so the same line is not typed a second way
+    function genUnplLines() {
+      const o = $('gOrder').value.trim().toUpperCase().replace(/^[#\s]+/, '');
+      return o && UNPL.ok ? (UNPL.groups || []).filter(g => String(g.orderNo).toUpperCase() === o) : [];
+    }
+    function unplCanEnter() {                              // may this user enter Planning lines?
+      const u = session && session.user; if (!u) return false;
+      return IS_ADMIN || ((u.tabs || []).indexOf('planning') >= 0 && !(u.readOnly && (u.editTabs || []).indexOf('planning') < 0));
+    }
+    // the list's button: open Planning with the Order / Style / PO / Color of that line filled in exactly as it was cut (nothing to retype, so no second spelling)
+    function unplEnterInPlanning(x) {
+      $('unplModal').classList.add('hidden');
+      activateTab('planning');
+      resetPlanForm();
+      $('plOrder').value = x.orderNo; $('plStyle').value = x.styleNo; $('plPo').value = x.poNo; $('plColor').value = x.color;
+      onPlanOrderEntered();                                // customer / country / date of the order's other lines, when it has any
+      const sz = (x.sizes || []).map(z => z.size + ' ' + fmtN(z.pcs)).join(', ');
+      const note = `<div class="hint" style="margin-top:8px;"><strong>From the Cut without Planning list:</strong> ${esc(fmtN(x.pcs))} pcs are already cut (${esc(sz)}). Order / Style / PO / Color are filled in exactly as they were cut. <strong>Check the spelling first:</strong> it is what the cutter typed, and a typing mistake must not become a Planning line. Enter the planned sizes and Qty, then save: the pcs already cut count on this line at once.</div>`;
+      // after the tab's own focus on the Order box (50 ms) has happened, and after its blur has written its own hint: the note is written last
+      setTimeout(() => { if ($('plSize')) { $('plSize').focus(); $('planMsg').innerHTML = note; } }, 150);
+    }
     function unplBadge() {
       const show = UNPL.ok && (IS_ADMIN || UNPL.on || UNPL.total > 0);
       document.querySelectorAll('[data-unpl]').forEach(b => {
@@ -2947,23 +3007,25 @@
     }
     async function unplRefresh() {
       const tabs = (session && session.user && session.user.tabs) || [];
-      if (!IS_ADMIN && tabs.indexOf('planning') < 0 && tabs.indexOf('cutting') < 0) { UNPL = { ok: false, on: false, total: 0 }; unplBadge(); return; }      // Line In / Packing users have no use for it: no call
-      try { const r = await api('unplannedCuts'); UNPL = { ok: true, on: !!r.on, total: Number(r.total) || 0 }; }
-      catch (e) { UNPL = { ok: false, on: false, total: 0 }; }         // no right to see it, or an older server: the buttons stay hidden
+      if (!IS_ADMIN && tabs.indexOf('planning') < 0 && tabs.indexOf('cutting') < 0) { UNPL = { ok: false, on: false, total: 0, groups: [] }; unplBadge(); return; }      // Line In / Packing users have no use for it: no call
+      try { const r = await api('unplannedCuts'); UNPL = { ok: true, on: !!r.on, total: Number(r.total) || 0, groups: r.groups || [] }; }
+      catch (e) { UNPL = { ok: false, on: false, total: 0, groups: [] }; }         // no right to see it, or an older server: the buttons stay hidden
       unplBadge();
     }
     function renderUnpl(r) {
       const g = r.groups || [];
-      UNPL = { ok: true, on: !!r.on, total: Number(r.total) || 0 }; unplBadge();
+      UNPL = { ok: true, on: !!r.on, total: Number(r.total) || 0, groups: g }; unplBadge();
+      const canEnter = unplCanEnter();
       $('unplInfo').innerHTML = g.length
         ? `<strong>${esc(fmtN(r.total))}</strong> order line${r.total === 1 ? '' : 's'} (${esc(fmtN(r.pcs))} pcs) cut while Planning did not have ${r.total === 1 ? 'it' : 'them'}. <strong>Planning:</strong> enter each line with <strong>exactly</strong> the same Order / Style / PO / Color as shown here. A line leaves this list as soon as Planning has it, and the pcs already cut count on it.`
         : 'Nothing is waiting: every cut so far has a Planning line.';
-      $('unplBody').innerHTML = g.map(x => `<tr>
+      $('unplBody').innerHTML = g.map((x, i) => `<tr>
         <td><strong>${esc(x.orderNo)}</strong></td><td>${esc(x.styleNo)}</td><td>${esc(x.poNo)}</td><td>${esc(x.color)}</td>
         <td style="text-align:right; font-weight:700;">${esc(fmtN(x.pcs))}</td>
         <td style="font-size:12px;">${esc((x.sizes || []).map(z => z.size + ': ' + fmtN(z.pcs)).join(' · '))}</td>
         <td>${esc((x.lines || []).join(', '))}</td><td style="font-size:12px;">${esc(fmtDT(x.last))}</td>
-        <td>${x.allowed ? '<span class="pill pill-open">allowed</span>' : '<span class="pill pill-wait">not allowed now</span>'}</td></tr>`).join('');
+        <td>${x.allowed ? '<span class="pill pill-open">allowed</span>' : '<span class="pill pill-wait">not allowed now</span>'}</td>
+        <td>${canEnter ? `<button type="button" class="btn-ghost btn-sm" data-unpl-plan="${i}">Enter in Planning</button>` : ''}</td></tr>`).join('');
     }
     async function unplLoad() {
       try { renderUnpl(await api('unplannedCuts')); } catch (e) { $('unplInfo').textContent = e.message; }
@@ -4513,7 +4575,8 @@
       clearTimeout(idleTimerId);
       session = null; dashStop();
       sessionStorage.removeItem(SESSION_KEY);
-      ['adminModal', 'limitsModal', 'unplModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
+      ['adminModal', 'limitsModal', 'unplModal', 'unplAskModal', 'archiveModal', 'pwModal'].forEach(id => $(id).classList.add('hidden'));
+      if (UNPL_ASK) UNPL_ASK(false);                                  // an open "typing mistake?" question is answered "no" (nothing is made)
       lastBatch = []; renderBatch();
       offBanner();
       DONE_IN.clear(); DONE_PACK.clear(); PENDING_CUT = null;
@@ -4843,7 +4906,20 @@
         if (tr.dataset.oscolor && tr.dataset.oscolor.toUpperCase() !== $('gColor').value.trim().toUpperCase()) { $('gColor').value = tr.dataset.oscolor; genLists(); drawOrderSizes(); }     // a row of a colour also chooses that colour
         if (tr.dataset.ossize) { $('gSize').value = tr.dataset.ossize; $('gQty').focus(); }
       });
-      $('genChoices').addEventListener('click', ev => { const b = ev.target.closest('.gch'); if (b) genPick(b.dataset.gid, b.dataset.gval); });
+      $('genChoices').addEventListener('click', ev => {
+        const b = ev.target.closest('.gch'); if (!b) return;
+        if (b.dataset.unplUse !== undefined) {                      // a line already cut without Planning: take its Style / PO / Color exactly as they are
+          const g = genUnplLines().slice(0, 12)[Number(b.dataset.unplUse)];
+          if (g) { $('gStyle').value = g.styleNo; $('gPo').value = g.poNo; $('gColor').value = g.color; genLists(); orderSizesSoon(); $('gSize').focus(); }
+          return;
+        }
+        genPick(b.dataset.gid, b.dataset.gval);
+      });
+      $('unplBody').addEventListener('click', ev => {
+        const b = ev.target.closest('[data-unpl-plan]'); if (!b) return;
+        const x = (UNPL.groups || [])[Number(b.dataset.unplPlan)];
+        if (x) unplEnterInPlanning(x);
+      });
       $('gColor').addEventListener('input', () => { genLists(); if (osData) drawOrderSizes(); });
       $('printBatchBtn').addEventListener('click', onPrintOriginal);
       $('ticketModalClose').addEventListener('click', closeTicketModal);
